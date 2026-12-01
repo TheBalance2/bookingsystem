@@ -1,10 +1,10 @@
 {
-  "7": "Staff Portal Login Page",
+  "7": "Public Landing Page HTML",
   "16": "Reservation Booking Page",
-  "20": "login-app.js",
+  "20": "MVC Architectural Rules",
   "29": "email-service.js",
   "52": "send-email.php",
-  "53": "Public Landing Page HTML",
-  "54": "MVC Architectural Rules",
+  "53": "build-prod.js",
+  "54": "protect.js",
   "55": "navbar.js"
 }

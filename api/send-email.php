@@ -8,7 +8,7 @@
 
 header('Content-Type: application/json; charset=UTF-8');
 
-// ---- Allowed Origins (CORS support for sicreservations.com & testing) ----
+// ---- Allowed Origins & Anti-Abuse Guards (sicreservations.com & local testing) ----
 $allowedOrigins = [
     'https://sicreservations.com',
     'https://www.sicreservations.com',
@@ -17,16 +17,25 @@ $allowedOrigins = [
     'http://127.0.0.1'
 ];
 
-$origin = isset($_SERVER['HTTP_ORIGIN']) ? rtrim($_SERVER['HTTP_ORIGIN'], '/') : '';
-$allowOriginHeader = '';
-foreach ($allowedOrigins as $allowed) {
-    if ($origin === $allowed || strpos($origin, 'http://localhost:') === 0 || strpos($origin, 'http://127.0.0.1:') === 0) {
-        $allowOriginHeader = $origin;
-        break;
+function isAllowedHostUrl($url, $allowedList) {
+    if (!$url) return false;
+    $clean = rtrim((string)$url, '/');
+    foreach ($allowedList as $allowed) {
+        if ($clean === $allowed || strpos($clean, $allowed . '/') === 0) {
+            return true;
+        }
     }
+    if (preg_match('#^http://(localhost|127\.0\.0\.1)(:\d+)?(/|$)#i', $clean)) {
+        return true;
+    }
+    return false;
 }
-if ($allowOriginHeader !== '') {
-    header('Access-Control-Allow-Origin: ' . $allowOriginHeader);
+
+$origin  = isset($_SERVER['HTTP_ORIGIN']) ? rtrim($_SERVER['HTTP_ORIGIN'], '/') : '';
+$referer = isset($_SERVER['HTTP_REFERER']) ? $_SERVER['HTTP_REFERER'] : '';
+
+if ($origin !== '' && isAllowedHostUrl($origin, $allowedOrigins)) {
+    header('Access-Control-Allow-Origin: ' . $origin);
     header('Access-Control-Allow-Methods: POST, OPTIONS');
     header('Access-Control-Allow-Headers: Content-Type');
     header('Vary: Origin');
@@ -40,6 +49,46 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
     echo json_encode(['ok' => false, 'error' => 'Method not allowed']);
+    exit;
+}
+
+// Block unauthorized external callers (prevents open email relay abuse)
+if (!isAllowedHostUrl($origin, $allowedOrigins) && !isAllowedHostUrl($referer, $allowedOrigins)) {
+    http_response_code(403);
+    echo json_encode(['ok' => false, 'error' => 'Forbidden origin']);
+    exit;
+}
+
+// Lightweight per-IP rate limiting (max 20 emails per 10 minutes per IP)
+$clientIp = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : 'unknown';
+$rlFile   = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'sic_mail_rl_' . md5($clientIp) . '.json';
+$nowTs    = time();
+$rlWindow = 600; // 10 minutes
+$rlMax    = 20;
+$rlHits   = [];
+if (is_file($rlFile)) {
+    $decodedRl = json_decode((string)@file_get_contents($rlFile), true);
+    if (is_array($decodedRl)) {
+        foreach ($decodedRl as $ts) {
+            if (is_int($ts) && ($nowTs - $ts) < $rlWindow) {
+                $rlHits[] = $ts;
+            }
+        }
+    }
+}
+if (count($rlHits) >= $rlMax) {
+    http_response_code(429);
+    echo json_encode(['ok' => false, 'error' => 'Too many email requests. Please wait a few minutes and try again.']);
+    exit;
+}
+$rlHits[] = $nowTs;
+@file_put_contents($rlFile, json_encode($rlHits), LOCK_EX);
+
+// Enforce safe payload size limit (4 MB max)
+$rawInput = file_get_contents('php://input', false, null, 0, 4 * 1024 * 1024 + 1);
+if ($rawInput === false || strlen($rawInput) > 4 * 1024 * 1024) {
+    http_response_code(413);
+    echo json_encode(['ok' => false, 'error' => 'Payload too large']);
     exit;
 }
 
@@ -65,7 +114,6 @@ foreach ($candidateCredentialFiles as $credPath) {
 }
 
 // ---- Parse JSON Payload ----
-$rawInput = file_get_contents('php://input');
 $data = json_decode($rawInput, true);
 if (!is_array($data)) {
     http_response_code(400);

@@ -1,0 +1,33 @@
+# ============================================================
+# San Isidro College Reservation System — Apache Hardening
+# ============================================================
+
+# 1. Prevent directory browsing
+Options -Indexes
+ServerSignature Off
+
+# 2. Block direct HTTP access to raw source, tooling & repo folders
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^(js|scripts|graphify-out|node_modules|\.git|\.agents)(/|$) - [F,L,NC]
+</IfModule>
+
+# 3. Block direct HTTP access to sensitive configuration, rules, docs & credentials
+<FilesMatch "(^\.|^firestore\.rules$|^firebase\.json$|^package(-lock)?\.json$|^skills-lock\.json$|^README\.md$|^FACILITY_IN_CHARGE_MANUAL\.md$|^smtp-credentials\.php$|\.map$|\.bak$|\.log$|\.docx$)">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+# 4. Production HTTP Security Headers
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+  Header always unset X-Powered-By
+</IfModule>

@@ -1,0 +1,14 @@
+{
+  "name": "sic-booking-system",
+  "version": "1.0.0",
+  "private": true,
+  "description": "San Isidro College Digital Facility & Vehicle Reservation System",
+  "scripts": {
+    "build": "node scripts/build-prod.js"
+  },
+  "devDependencies": {
+    "clean-css": "^5.3.3",
+    "javascript-obfuscator": "^4.1.1",
+    "terser": "^5.36.0"
+  }
+}
