@@ -451,8 +451,8 @@
     try {
       const notif = new Notification(title, {
         body: body,
-        icon: 'images/logo.jpg',
-        badge: 'images/logo.jpg',
+        icon: 'images/sic-header-logo.png',
+        badge: 'images/sic-header-logo.png',
         tag: booking.id || `sic-booking-${Date.now()}`,
         renotify: true
       });
