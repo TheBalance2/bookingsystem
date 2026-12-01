@@ -61,6 +61,13 @@
     });
   }
 
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeEventModal();
+      closeDateAvailModal();
+    }
+  });
+
   window.goToBooking = function (date, facilityEncoded) {
     const facility = decodeURIComponent(facilityEncoded);
     window.location.href = `booking.html?date=${date}&facility=${encodeURIComponent(facility)}`;

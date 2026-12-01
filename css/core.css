@@ -151,6 +151,25 @@ ul, ol {
   border: 0;
 }
 
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: var(--space-md);
+  z-index: 9999;
+  background: var(--gold);
+  color: var(--navy);
+  font-weight: 700;
+  font-size: 0.875rem;
+  padding: 0.65rem 1.1rem;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lg);
+  transition: top var(--transition-fast);
+}
+
+.skip-link:focus-visible {
+  top: var(--space-md);
+}
+
 [v-cloak] {
   display: none !important;
 }
@@ -274,33 +293,52 @@ ul, ol {
   margin-bottom: var(--space-2xl);
 }
 
+.section-eyebrow {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold-dark);
+  margin-bottom: 0.5rem;
+}
+
 .section-header h2 {
   font-family: var(--font-heading);
-  font-size: clamp(1.8rem, 3vw, 2.5rem);
+  font-size: clamp(1.75rem, 3vw, 2.35rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
   color: var(--navy);
-  margin-bottom: var(--space-sm);
+  margin-bottom: 0.65rem;
+  text-wrap: balance;
 }
 
 .section-header p {
-  font-size: 1.05rem;
+  font-size: 1rem;
   color: var(--gray-400);
-  max-width: 550px;
+  max-width: 56ch;
   margin: 0 auto;
+  line-height: 1.65;
+  text-wrap: pretty;
 }
 
 .section-header .accent-line {
   display: block;
-  width: 60px;
+  width: 52px;
   height: 3px;
   background: linear-gradient(90deg, var(--gold), var(--gold-light));
   border-radius: 3px;
   margin: var(--space-md) auto 0;
 }
 
-/* Smooth dark-to-light transition bridge above facilities */
-#facilities-section {
+#facilities-section,
+#calendar-section {
   position: relative;
-  padding-top: calc(var(--space-3xl) + 60px);
+  scroll-margin-top: 84px;
+}
+
+#facilities-section {
+  padding-top: var(--space-3xl);
 }
 
 /* Facilities transition removed in favor of SVG divider */

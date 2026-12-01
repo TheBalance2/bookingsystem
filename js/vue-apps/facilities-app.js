@@ -44,6 +44,12 @@
       window.openFacilityDetail = (facOrId) => this.openFacilityDetail(facOrId);
       window.closeFacilityDetailModal = () => this.closeFacilityDetailModal();
 
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && this.modalVisible) {
+          this.closeFacilityDetailModal();
+        }
+      });
+
       try {
         const activeFacilities = await FacilityModel.getActive();
         this.facilities = activeFacilities;
