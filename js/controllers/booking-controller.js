@@ -394,32 +394,44 @@
   linkTimeRange('int');
   linkTimeRange('ext');
 
-  async function checkConflictAndRender(facility, startDate, endDate, startTime, endTime, warningId, textId, classroom = '') {
-    const hasConflict = await BookingModel.hasScheduleConflict(facility, startDate, endDate, startTime, endTime, classroom);
-    const displayLabel = (Utils.isClassroomFacilityName(facility) && classroom)
-      ? `${facility} (${classroom})`
-      : facility;
+  async function checkConflictAndRender(facility, startDate, endDate, startTime, endTime, warningId, textId, classroom = '', vehicles = []) {
+    const hasConflict = await BookingModel.hasScheduleConflict(facility, startDate, endDate, startTime, endTime, classroom, vehicles);
+    const displayLabel = (Array.isArray(vehicles) && vehicles.length > 0)
+      ? vehicles.join(', ')
+      : ((Utils.isClassroomFacilityName(facility) && classroom)
+          ? `${facility} (${classroom})`
+          : facility);
     BookingFormView.renderConflictWarning(warningId, textId, hasConflict, displayLabel, startDate, endDate, startTime, endTime);
     return hasConflict;
   }
 
   function runIntConflictCheck() {
-    const choice = document.getElementById('intFacility').value;
+    const choice    = document.getElementById('intFacility').value;
+    const isVeh     = choice === VEHICLE_OPTION;
     const classroom = document.getElementById('intClassroom') ? document.getElementById('intClassroom').value : '';
+    const vehicles  = isVeh ? getCheckedEquipment('vehicle') : [];
     checkConflictAndRender(
-      choice === VEHICLE_OPTION ? '' : choice,
+      isVeh ? '' : choice,
       document.getElementById('intStartDate').value,
       document.getElementById('intEndDate').value,
       document.getElementById('intStartTime').value,
       document.getElementById('intEndTime').value,
       'intConflictWarning', 'intConflictText',
-      classroom
+      classroom,
+      vehicles
     );
   }
   ['intFacility', 'intClassroom', 'intStartDate', 'intEndDate', 'intStartTime', 'intEndTime'].forEach(id => {
     const el = document.getElementById(id);
-    if (el) el.addEventListener('change', runIntConflictCheck);
+    if (el) {
+      el.addEventListener('change', runIntConflictCheck);
+      el.addEventListener('input', runIntConflictCheck);
+    }
   });
+  const intVehicleOptionsEl = document.getElementById('vehicleOptions');
+  if (intVehicleOptionsEl) {
+    intVehicleOptionsEl.addEventListener('change', runIntConflictCheck);
+  }
 
   function runExtConflictCheck() {
     const fac = document.getElementById('extFacility').value;
@@ -436,7 +448,10 @@
   }
   ['extFacility', 'extClassroom', 'extStartDate', 'extEndDate', 'extStartTime', 'extEndTime'].forEach(id => {
     const el = document.getElementById(id);
-    if (el) el.addEventListener('change', runExtConflictCheck);
+    if (el) {
+      el.addEventListener('change', runExtConflictCheck);
+      el.addEventListener('input', runExtConflictCheck);
+    }
   });
 
   // ---- Input Formatting & Conditional Fields ----

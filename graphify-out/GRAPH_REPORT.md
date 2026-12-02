@@ -1,17 +1,17 @@
-# Graph Report - bookingsystem  (2026-12-01)
+# Graph Report - bookingsystem  (2026-12-02)
 
 ## Corpus Check
-- 48 files · ~67,810 words
+- 48 files · ~67,978 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 10 file(s) not represented in the graph (top: .css 7, (none) 2, .rules 1)
 
 ## Summary
-- 586 nodes · 853 edges · 56 communities (38 shown, 18 thin omitted)
+- 586 nodes · 854 edges · 56 communities (38 shown, 18 thin omitted)
 - Extraction: 81% EXTRACTED · 19% INFERRED · 0% AMBIGUOUS · INFERRED: 165 edges (avg confidence: 0.87)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `b6008a45`
+- Built from commit: `e3efd665`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -111,8 +111,8 @@ Cohesion: 0.08
 Nodes (10): formatFacilityVisibilityLabel(), formatFilingDate(), formatTime12(), formatTimeRange12(), formatVehicleList(), getBookingLocation(), getBookingVehicleArray(), getFilingDate() (+2 more)
 
 ### Community 4 - "Public Booking Form Controller"
-Cohesion: 0.11
-Nodes (14): applyDateRangeMinConstraints(), applyPrefillFacilityIfNeeded(), checkConflictAndRender(), handleExtLoiFileChange(), hasPdfMagicBytes(), isAllowedDate(), isPdfFile(), linkDateRange() (+6 more)
+Cohesion: 0.12
+Nodes (15): applyDateRangeMinConstraints(), applyPrefillFacilityIfNeeded(), checkConflictAndRender(), getCheckedEquipment(), handleExtLoiFileChange(), hasPdfMagicBytes(), isAllowedDate(), isPdfFile() (+7 more)
 
 ### Community 5 - "PDF Generation Service"
 Cohesion: 0.13
@@ -248,7 +248,7 @@ Nodes (27): description, devDependencies, clean-css@^5.3.3, javascript-obfuscato
 
 ## Knowledge Gaps
 - **62 isolated node(s):** `activity-log-model.js Data Model`, `admin-crud-view.js View Module`, `auth-model.js Data Model`, `Reservations Search & Filter Controls`, `booking-model.js Data Model` (+57 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 239 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 238 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **18 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions

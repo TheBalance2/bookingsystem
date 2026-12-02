@@ -304,28 +304,50 @@
       }
     },
 
-    // Check if facility (and specific classroom if Classroom is chosen) has overlapping Pending or Approved bookings
-    async hasScheduleConflict(facility, startDate, endDate, startTime, endTime, classroom = '') {
+    // Check if facility (and specific classroom if Classroom is chosen) or any requested vehicle
+    // has overlapping Pending / Payment Under Review / Approved bookings.
+    // Uses a single-field Firestore query (.where('status', 'in', ...)) so NO composite index is required.
+    async hasScheduleConflict(facility, startDate, endDate, startTime, endTime, classroom = '', vehicles = []) {
       const effectiveEnd = endDate || startDate;
       const newStart = Utils.toDateTimeMs(startDate, startTime);
       const newEnd   = Utils.toDateTimeMs(effectiveEnd, endTime);
 
-      if (!facility || Number.isNaN(newStart) || Number.isNaN(newEnd) || newEnd <= newStart) {
+      const requestedVehicles = Array.isArray(vehicles)
+        ? vehicles.map(v => String(v || '').trim().toLowerCase()).filter(Boolean)
+        : [];
+      const isVehicleCheck = requestedVehicles.length > 0;
+      const cleanFacility  = String(facility || '').trim();
+      const normFacility   = cleanFacility.toLowerCase();
+      const normClassroom  = String(classroom || '').trim().toLowerCase();
+
+      if ((!isVehicleCheck && !cleanFacility) || Number.isNaN(newStart) || Number.isNaN(newEnd) || newEnd <= newStart) {
         return false;
       }
 
-      const isClassroom = Utils.isClassroomFacilityName(facility);
-      if (isClassroom && !classroom) {
+      const isClassroom = !isVehicleCheck && Utils.isClassroomFacilityName(cleanFacility);
+      if (isClassroom && !normClassroom) {
         return false;
       }
 
       const evaluateSnapshot = (snapshot) => {
         let conflict = false;
         snapshot.forEach(doc => {
-          const d = doc.data();
-          if (isClassroom && classroom && d.classroom !== classroom) {
-            return;
+          if (conflict) return;
+          const d = doc.data() || {};
+
+          if (isVehicleCheck) {
+            const docVehicles = Utils.getBookingVehicleArray(d).map(v => v.toLowerCase());
+            const sharesVehicle = requestedVehicles.some(v => docVehicles.includes(v));
+            if (!sharesVehicle) return;
+          } else {
+            const docFac = String(d.facility || '').trim().toLowerCase();
+            if (docFac !== normFacility) return;
+            if (isClassroom) {
+              const docRoom = String(d.classroom || '').trim().toLowerCase();
+              if (docRoom !== normClassroom) return;
+            }
           }
+
           const exStartDate = d.startDate || d.date;
           const exEndDate   = d.endDate || exStartDate;
           const existingStart = Utils.toDateTimeMs(exStartDate, d.startTime);
@@ -339,23 +361,25 @@
         return conflict;
       };
 
+      const activeStatuses = ['Pending', 'Payment Under Review', 'Approved'];
+
       try {
         const pubSnap = await db.collection(PUBLIC_SCHEDULE_COLLECTION)
-          .where('facility', '==', facility)
-          .where('status', 'in', ['Pending', 'Approved'])
+          .where('status', 'in', activeStatuses)
           .get();
 
         return evaluateSnapshot(pubSnap);
-      } catch (_) { /* fall through to legacy bookings check if not yet migrated */ }
+      } catch (pubErr) {
+        Logger.warn(LAYER, 'public_schedule conflict query failed, trying bookings fallback:', pubErr?.code || pubErr);
+      }
 
       try {
         const snapshot = await db.collection('bookings')
-          .where('facility', '==', facility)
-          .where('status', 'in', ['Pending', 'Approved'])
+          .where('status', 'in', activeStatuses)
           .get();
         return evaluateSnapshot(snapshot);
       } catch (err) {
-        Logger.warn(LAYER, 'Conflict check completed via public_schedule only:', err?.code || err);
+        Logger.warn(LAYER, 'Conflict check fallback unavailable:', err?.code || err);
         return false;
       }
     },
