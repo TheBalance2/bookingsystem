@@ -13,7 +13,7 @@ ServerSignature Off
 </IfModule>
 
 # 3. Block direct HTTP access to sensitive configuration, rules, docs & credentials
-<FilesMatch "(^\.|^firestore\.rules$|^firebase\.json$|^package(-lock)?\.json$|^skills-lock\.json$|^README\.md$|^FACILITY_IN_CHARGE_MANUAL\.md$|^smtp-credentials\.php$|\.map$|\.bak$|\.log$|\.docx$)">
+<FilesMatch "(^\.|^firestore\.rules$|^firebase\.json$|^package(-lock)?\.json$|^skills-lock\.json$|^smtp-credentials\.php$|\.md$|\.map$|\.bak$|\.log$|\.docx$)">
   <IfModule mod_authz_core.c>
     Require all denied
   </IfModule>
