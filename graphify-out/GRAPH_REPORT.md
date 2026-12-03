@@ -1,17 +1,17 @@
 # Graph Report - bookingsystem  (2026-12-03)
 
 ## Corpus Check
-- 48 files · ~69,186 words
+- 50 files · ~70,715 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 10 file(s) not represented in the graph (top: .css 7, (none) 2, .rules 1)
 
 ## Summary
-- 589 nodes · 859 edges · 55 communities (38 shown, 17 thin omitted)
-- Extraction: 81% EXTRACTED · 19% INFERRED · 0% AMBIGUOUS · INFERRED: 167 edges (avg confidence: 0.87)
+- 605 nodes · 882 edges · 60 communities (41 shown, 19 thin omitted)
+- Extraction: 81% EXTRACTED · 19% INFERRED · 0% AMBIGUOUS · INFERRED: 169 edges (avg confidence: 0.87)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `4b144081`
+- Built from commit: `c14fed6b`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -23,7 +23,7 @@
 - Public Booking Form Controller
 - PDF Generation Service
 - Booking Firestore Data Model
-- Public Landing Page HTML
+- Staff Portal Login Page
 - Admin Dashboard Controller Logic
 - Booking Form Input View
 - Data Management & Export Controller
@@ -36,11 +36,12 @@
 - Activity Log Controller Logic
 - Admin Resource Catalog Views
 - Dashboard Table & Pagination Views
-- MVC Architectural Rules
+- login-app.js
 - Settings & Signatories Controller
 - Activity Logs Management Section
 - Session Idle Timeout Security
 - User Session Management
+- Public Landing Page HTML
 - Department & Office Data Model
 - Facility Firestore Data Model
 - email-service.js
@@ -63,6 +64,9 @@
 - Web Interface Guidelines
 - Branding Assets & Logo
 - build-prod.js
+- rate-limit-service.js
+- calendar-controller.js
+- MVC Architectural Rules
 
 ## God Nodes (most connected - your core abstractions)
 1. `Dashboard Management Portal Page` - 75 edges
@@ -81,17 +85,17 @@
   FACILITY_IN_CHARGE_MANUAL.md → js/models/booking-model.js
 - `Reservation Booking Page` --references--> `San Isidro College Logo`  [EXTRACTED]
   booking.html → images/logo.jpg
+- `Public Landing Page HTML` --references--> `San Isidro College Logo`  [EXTRACTED]
+  index.html → images/logo.jpg
 - `Staff Portal Login Page` --references--> `San Isidro College Logo`  [EXTRACTED]
   admin.html → images/logo.jpg
 - `Landing Hero Section (#hero)` --references--> `San Isidro College Campus Background Image`  [EXTRACTED]
   index.html → images/campus-bg.jpg
-- `Public Landing Page HTML` --references--> `San Isidro College Logo`  [EXTRACTED]
-  index.html → images/logo.jpg
 
 ## Import Cycles
 - None detected.
 
-## Communities (55 total, 17 thin omitted)
+## Communities (60 total, 19 thin omitted)
 
 ### Community 0 - "Dashboard Page & Core Integrations"
 Cohesion: 0.05
@@ -110,7 +114,7 @@ Cohesion: 0.08
 Nodes (10): formatFacilityVisibilityLabel(), formatFilingDate(), formatTime12(), formatTimeRange12(), formatVehicleList(), getBookingLocation(), getBookingVehicleArray(), getFilingDate() (+2 more)
 
 ### Community 4 - "Public Booking Form Controller"
-Cohesion: 0.12
+Cohesion: 0.10
 Nodes (15): applyDateRangeMinConstraints(), applyPrefillFacilityIfNeeded(), checkConflictAndRender(), getCheckedEquipment(), handleExtLoiFileChange(), hasPdfMagicBytes(), isAllowedDate(), isPdfFile() (+7 more)
 
 ### Community 5 - "PDF Generation Service"
@@ -121,9 +125,9 @@ Nodes (26): applySignatoriesData(), buildBookingPdfDoc(), buildBookingPdfDownloa
 Cohesion: 0.17
 Nodes (12): bulkRemove(), computeLookupKey(), create(), fallbackSha256Hex(), findByReferenceAndEmail(), findForReceipt(), listenApprovedAndPending(), restoreMany() (+4 more)
 
-### Community 7 - "Public Landing Page HTML"
-Cohesion: 0.14
-Nodes (14): Staff Portal Login Page, Staff Login Form (#loginForm), Vue 3 Login App Container (#loginApp), San Isidro College Campus Background Image, San Isidro College Logo, Availability Calendar Section (#calendar-section), Date Availability Modal (#dateAvailModal), Calendar Event Details Modal (#eventModal) (+6 more)
+### Community 7 - "Staff Portal Login Page"
+Cohesion: 0.25
+Nodes (6): Staff Portal Login Page, Staff Login Form (#loginForm), Vue 3 Login App Container (#loginApp), San Isidro College Logo, db, firebaseConfig
 
 ### Community 8 - "Admin Dashboard Controller Logic"
 Cohesion: 0.16
@@ -150,8 +154,8 @@ Cohesion: 0.27
 Nodes (6): createProfile(), getAll(), getProfile(), listenAll(), listenProfile(), normalizeProfile()
 
 ### Community 15 - "Facilities Showcase Vue Application"
-Cohesion: 0.13
-Nodes (6): onDateClick(), openDateAvailability(), closeFacilityDetailModal(), mounted(), openFacilityDetail(), renderCalendarLegend()
+Cohesion: 0.24
+Nodes (4): closeFacilityDetailModal(), mounted(), openFacilityDetail(), renderCalendarLegend()
 
 ### Community 16 - "Reservation Booking Page"
 Cohesion: 0.22
@@ -169,9 +173,9 @@ Nodes (7): canEditCatalog(), renderClassroomsTable(), renderDepartmentsTable(), 
 Cohesion: 0.29
 Nodes (6): buildPageNumbers(), getExternalOrgName(), isCollegeBooking(), isCollegeSchoolName(), populateFilterDropdowns(), renderBookingsTable()
 
-### Community 20 - "MVC Architectural Rules"
-Cohesion: 0.24
-Nodes (7): getReasonMessage(), login(), mounted(), Debugging Guide (Symptom to File), Project Folder Structure, System Overview, Technology Stack & Frameworks
+### Community 20 - "login-app.js"
+Cohesion: 0.60
+Nodes (3): getReasonMessage(), login(), mounted()
 
 ### Community 21 - "Settings & Signatories Controller"
 Cohesion: 0.39
@@ -188,6 +192,10 @@ Nodes (7): evaluateIdleState(), hideWarningModal(), init(), recordActivity(), sh
 ### Community 24 - "User Session Management"
 Cohesion: 0.32
 Nodes (4): isAdmin(), isFacilityInCharge(), requireAdmin(), requireFic()
+
+### Community 25 - "Public Landing Page HTML"
+Cohesion: 0.25
+Nodes (8): San Isidro College Campus Background Image, Availability Calendar Section (#calendar-section), Date Availability Modal (#dateAvailModal), Calendar Event Details Modal (#eventModal), Vue 3 Facilities Showcase Container (#facilitiesApp), Facility Detail Gallery Modal (#facilityDetailModal), Landing Hero Section (#hero), Public Landing Page HTML
 
 ### Community 27 - "Department & Office Data Model"
 Cohesion: 0.38
@@ -245,25 +253,33 @@ Nodes (3): reports-app.js Vue 3 Application, Reports Generation Section (Vue 3),
 Cohesion: 0.09
 Nodes (27): description, devDependencies, clean-css@^5.3.3, javascript-obfuscator@^4.1.1, terser@^5.36.0, name, private, scripts (+19 more)
 
+### Community 56 - "rate-limit-service.js"
+Cohesion: 0.57
+Nodes (7): checkAndConsume(), evaluateLocalLimit(), formatWaitTime(), getServerEndpoint(), loadLocalState(), pruneAndSave(), recordLocalSubmission()
+
+### Community 59 - "MVC Architectural Rules"
+Cohesion: 0.40
+Nodes (4): Debugging Guide (Symptom to File), Project Folder Structure, System Overview, Technology Stack & Frameworks
+
 ## Knowledge Gaps
 - **62 isolated node(s):** `activity-log-model.js Data Model`, `admin-crud-view.js View Module`, `auth-model.js Data Model`, `Reservations Search & Filter Controls`, `booking-model.js Data Model` (+57 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 240 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **17 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 247 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **19 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Reservation Booking Page` connect `Reservation Booking Page` to `Public Booking Form Controller`, `PDF Generation Service`, `Booking Firestore Data Model`, `Public Landing Page HTML`, `Reservation Business Rules & Workflow`, `Philippine Address Geolocation Service`, `MVC Architectural Rules`, `Facility Firestore Data Model`, `email-service.js`?**
-  _High betweenness centrality (0.073) - this node is a cross-community bridge._
+- **Why does `Reservation Booking Page` connect `Reservation Booking Page` to `Public Booking Form Controller`, `PDF Generation Service`, `Booking Firestore Data Model`, `Staff Portal Login Page`, `Reservation Business Rules & Workflow`, `Philippine Address Geolocation Service`, `Public Landing Page HTML`, `MVC Architectural Rules`, `Facility Firestore Data Model`, `email-service.js`?**
+  _High betweenness centrality (0.070) - this node is a cross-community bridge._
 - **What connects `activity-log-model.js Data Model`, `admin-crud-view.js View Module`, `auth-model.js Data Model` to the rest of the system?**
   _62 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Dashboard Page & Core Integrations` be split into smaller, more focused modules?**
   _Cohesion score 0.05128205128205128 - nodes in this community are weakly interconnected._
-- **Why does `MVC Architectural Rules` connect `MVC Architectural Rules` to `Excel Reports Vue Application`, `Public Booking Form Controller`, `Booking Firestore Data Model`, `Public Landing Page HTML`, `Facilities Showcase Vue Application`, `Reservation Booking Page`?**
-  _High betweenness centrality (0.050) - this node is a cross-community bridge._
+- **Why does `MVC Architectural Rules` connect `MVC Architectural Rules` to `Excel Reports Vue Application`, `Public Booking Form Controller`, `Booking Firestore Data Model`, `Staff Portal Login Page`, `Facilities Showcase Vue Application`, `Reservation Booking Page`, `login-app.js`, `Public Landing Page HTML`?**
+  _High betweenness centrality (0.048) - this node is a cross-community bridge._
 - **Should `Excel Reports Vue Application` be split into smaller, more focused modules?**
   _Cohesion score 0.07394957983193277 - nodes in this community are weakly interconnected._
-- **Why does `Public Landing Page HTML` connect `Public Landing Page HTML` to `Booking Firestore Data Model`, `Reservation Business Rules & Workflow`, `Facilities Showcase Vue Application`, `Reservation Booking Page`, `MVC Architectural Rules`, `Facility Firestore Data Model`?**
-  _High betweenness centrality (0.025) - this node is a cross-community bridge._
+- **Why does `Public Landing Page HTML` connect `Public Landing Page HTML` to `Booking Firestore Data Model`, `Staff Portal Login Page`, `Reservation Business Rules & Workflow`, `Facilities Showcase Vue Application`, `Reservation Booking Page`, `calendar-controller.js`, `MVC Architectural Rules`, `Facility Firestore Data Model`?**
+  _High betweenness centrality (0.024) - this node is a cross-community bridge._
 - **Should `Shared Utilities & Helpers` be split into smaller, more focused modules?**
   _Cohesion score 0.07816091954022988 - nodes in this community are weakly interconnected._

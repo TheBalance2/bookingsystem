@@ -45,6 +45,7 @@ const JS_BUNDLES = {
     'js/services/address-service.js',
     'js/services/pdf-service.js',
     'js/services/email-service.js',
+    'js/services/rate-limit-service.js',
     'js/views/booking-form-view.js',
     'js/controllers/booking-controller.js'
   ],

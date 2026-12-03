@@ -1,17 +1,17 @@
-# Graph Report - bookingsystem  (2026-12-02)
+# Graph Report - bookingsystem  (2026-12-03)
 
 ## Corpus Check
-- 48 files · ~67,978 words
+- 48 files · ~69,186 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 10 file(s) not represented in the graph (top: .css 7, (none) 2, .rules 1)
 
 ## Summary
-- 586 nodes · 854 edges · 56 communities (38 shown, 18 thin omitted)
-- Extraction: 81% EXTRACTED · 19% INFERRED · 0% AMBIGUOUS · INFERRED: 165 edges (avg confidence: 0.87)
+- 589 nodes · 859 edges · 55 communities (38 shown, 17 thin omitted)
+- Extraction: 81% EXTRACTED · 19% INFERRED · 0% AMBIGUOUS · INFERRED: 167 edges (avg confidence: 0.87)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `e3efd665`
+- Built from commit: `4b144081`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -41,7 +41,6 @@
 - Activity Logs Management Section
 - Session Idle Timeout Security
 - User Session Management
-- Calendar View Controller Logic
 - Department & Office Data Model
 - Facility Firestore Data Model
 - email-service.js
@@ -92,7 +91,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (56 total, 18 thin omitted)
+## Communities (55 total, 17 thin omitted)
 
 ### Community 0 - "Dashboard Page & Core Integrations"
 Cohesion: 0.05
@@ -127,7 +126,7 @@ Cohesion: 0.14
 Nodes (14): Staff Portal Login Page, Staff Login Form (#loginForm), Vue 3 Login App Container (#loginApp), San Isidro College Campus Background Image, San Isidro College Logo, Availability Calendar Section (#calendar-section), Date Availability Modal (#dateAvailModal), Calendar Event Details Modal (#eventModal) (+6 more)
 
 ### Community 8 - "Admin Dashboard Controller Logic"
-Cohesion: 0.18
+Cohesion: 0.16
 Nodes (12): dataUrlToPdfBlobUrl(), downloadLetterOfIntentPdf(), getBookingDateBounds(), getCreatedAtMs(), getFilteredBookings(), getStatusFilteredBookings(), hasActiveSearchOrFilter(), listenBookings() (+4 more)
 
 ### Community 9 - "Booking Form Input View"
@@ -151,8 +150,8 @@ Cohesion: 0.27
 Nodes (6): createProfile(), getAll(), getProfile(), listenAll(), listenProfile(), normalizeProfile()
 
 ### Community 15 - "Facilities Showcase Vue Application"
-Cohesion: 0.24
-Nodes (4): closeFacilityDetailModal(), mounted(), openFacilityDetail(), renderCalendarLegend()
+Cohesion: 0.13
+Nodes (6): onDateClick(), openDateAvailability(), closeFacilityDetailModal(), mounted(), openFacilityDetail(), renderCalendarLegend()
 
 ### Community 16 - "Reservation Booking Page"
 Cohesion: 0.22
@@ -195,8 +194,8 @@ Cohesion: 0.38
 Nodes (3): getActive(), getActiveByCategory(), getAll()
 
 ### Community 29 - "email-service.js"
-Cohesion: 0.50
-Nodes (8): canSendPublicSubmissionEmail(), getHostingerEmailEndpoint(), init(), isAllowedOrigin(), sendStatusNotification(), sendSubmissionConfirmation(), sendViaEmailJsFallback(), sendViaHostingerPhp()
+Cohesion: 0.40
+Nodes (9): canSendPublicSubmissionEmail(), getHostingerEmailEndpoint(), init(), isAllowedOrigin(), resolveFicContactEmail(), sendStatusNotification(), sendSubmissionConfirmation(), sendViaEmailJsFallback() (+1 more)
 
 ### Community 31 - "Data Cleanup & Backup Modals"
 Cohesion: 0.33
@@ -248,14 +247,14 @@ Nodes (27): description, devDependencies, clean-css@^5.3.3, javascript-obfuscato
 
 ## Knowledge Gaps
 - **62 isolated node(s):** `activity-log-model.js Data Model`, `admin-crud-view.js View Module`, `auth-model.js Data Model`, `Reservations Search & Filter Controls`, `booking-model.js Data Model` (+57 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 238 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **18 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 240 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **17 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Reservation Booking Page` connect `Reservation Booking Page` to `Public Booking Form Controller`, `PDF Generation Service`, `Booking Firestore Data Model`, `Public Landing Page HTML`, `Reservation Business Rules & Workflow`, `Philippine Address Geolocation Service`, `MVC Architectural Rules`, `Facility Firestore Data Model`, `email-service.js`?**
-  _High betweenness centrality (0.071) - this node is a cross-community bridge._
+  _High betweenness centrality (0.073) - this node is a cross-community bridge._
 - **What connects `activity-log-model.js Data Model`, `admin-crud-view.js View Module`, `auth-model.js Data Model` to the rest of the system?**
   _62 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Dashboard Page & Core Integrations` be split into smaller, more focused modules?**
@@ -264,7 +263,7 @@ _Questions this graph is uniquely positioned to answer:_
   _High betweenness centrality (0.050) - this node is a cross-community bridge._
 - **Should `Excel Reports Vue Application` be split into smaller, more focused modules?**
   _Cohesion score 0.07394957983193277 - nodes in this community are weakly interconnected._
-- **Why does `Public Landing Page HTML` connect `Public Landing Page HTML` to `Booking Firestore Data Model`, `Reservation Business Rules & Workflow`, `Facilities Showcase Vue Application`, `Reservation Booking Page`, `MVC Architectural Rules`, `Calendar View Controller Logic`, `Facility Firestore Data Model`?**
+- **Why does `Public Landing Page HTML` connect `Public Landing Page HTML` to `Booking Firestore Data Model`, `Reservation Business Rules & Workflow`, `Facilities Showcase Vue Application`, `Reservation Booking Page`, `MVC Architectural Rules`, `Facility Firestore Data Model`?**
   _High betweenness centrality (0.025) - this node is a cross-community bridge._
 - **Should `Shared Utilities & Helpers` be split into smaller, more focused modules?**
   _Cohesion score 0.07816091954022988 - nodes in this community are weakly interconnected._

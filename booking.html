@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-grid.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-utilities.min.css">
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="dist/booking.min.css?v=19">
+  <link rel="stylesheet" href="dist/booking.min.css?v=22">
 </head>
 <body>
 
@@ -308,6 +308,12 @@
         <!-- Conflict Warning -->
         <div class="conflict-warning" id="intConflictWarning">
           <span id="intConflictText">This facility may have a scheduling conflict for the selected date and time.</span>
+        </div>
+
+        <!-- Rate Limit Alert (NFR-02) -->
+        <div class="rate-limit-banner" id="intRateLimitBanner" role="alert" aria-live="assertive">
+          <strong class="rate-limit-title">Submission Limit Reached</strong>
+          <span id="intRateLimitText"></span>
         </div>
 
         <!-- Actions -->
@@ -616,6 +622,12 @@
           <span id="extConflictText">This facility may have a scheduling conflict for the selected date and time.</span>
         </div>
 
+        <!-- Rate Limit Alert (NFR-02) -->
+        <div class="rate-limit-banner" id="extRateLimitBanner" role="alert" aria-live="assertive">
+          <strong class="rate-limit-title">Submission Limit Reached</strong>
+          <span id="extRateLimitText"></span>
+        </div>
+
         <!-- Actions -->
         <div class="form-actions">
           <button type="reset" class="btn btn-outline">Clear Form</button>
@@ -776,6 +788,6 @@
   <!-- EmailJS SDK -->
   <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4.4.1/dist/email.min.js"></script>
 
-  <script src="dist/booking.min.js?v=21"></script>
+  <script src="dist/booking.min.js?v=22"></script>
 </body>
 </html>

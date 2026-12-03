@@ -1,10 +1,15 @@
 {
-  "7": "Public Landing Page HTML",
+  "7": "Staff Portal Login Page",
   "16": "Reservation Booking Page",
-  "20": "MVC Architectural Rules",
+  "20": "login-app.js",
+  "25": "Public Landing Page HTML",
   "29": "email-service.js",
   "52": "send-email.php",
   "53": "build-prod.js",
   "54": "protect.js",
-  "55": "navbar.js"
+  "55": "navbar.js",
+  "56": "rate-limit-service.js",
+  "57": "calendar-controller.js",
+  "58": "rate-limit.php",
+  "59": "MVC Architectural Rules"
 }

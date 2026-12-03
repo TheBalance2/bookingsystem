@@ -226,9 +226,12 @@
     });
   }
 
+  let isSbSubmitting = false;
+
   if (specialBookingForm) {
     specialBookingForm.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (isSbSubmitting) return;
       if (window.Session && !Session.requireFic('create a special booking')) return;
 
       const firstName      = (sbFirstNameInput ? sbFirstNameInput.value : '').trim().toUpperCase();
@@ -316,6 +319,7 @@
       const filingDateStr = Utils.formatFilingDate(new Date());
 
       const btn = document.getElementById('sbSubmitBtn');
+      isSbSubmitting = true;
       btn.innerHTML = '<span class="spinner"></span> Submitting...';
       btn.classList.add('loading');
       btn.disabled = true;
@@ -383,6 +387,7 @@
           UiView.showToast('error', 'Error', 'Failed to create special booking.');
         }
       } finally {
+        isSbSubmitting = false;
         btn.innerHTML = 'Submit Special Booking';
         btn.classList.remove('loading');
         btn.disabled = false;

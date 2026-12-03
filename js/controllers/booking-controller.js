@@ -647,6 +647,35 @@
     });
   }
 
+  // ---- Rate Limit Banner Helpers & Double-Submit Locks (NFR-02) ----
+  let isIntSubmitting     = false;
+  let isExtSubmitting     = false;
+  let isReceiptSubmitting = false;
+
+  function showRateLimitBanner(prefix, message) {
+    const banner = document.getElementById(prefix + 'RateLimitBanner');
+    const textEl = document.getElementById(prefix + 'RateLimitText');
+    if (textEl) textEl.textContent = message;
+    if (banner) {
+      banner.classList.add('visible');
+      banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else {
+      alert(message);
+    }
+  }
+
+  function hideRateLimitBanner(prefix) {
+    const banner = document.getElementById(prefix + 'RateLimitBanner');
+    if (banner) banner.classList.remove('visible');
+  }
+
+  ['intEmail', 'extEmail'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('input', () => hideRateLimitBanner(id.startsWith('int') ? 'int' : 'ext'));
+    }
+  });
+
   if (intForm) {
     intForm.addEventListener('reset', () => {
       setTimeout(() => {
@@ -655,6 +684,7 @@
         BookingFormView.updateIntDepartmentSchoolVisibility();
         BookingFormView.clearErrors('int');
         document.getElementById('intConflictWarning').classList.remove('visible');
+        hideRateLimitBanner('int');
       }, 0);
     });
   }
@@ -666,6 +696,7 @@
         resetExtLoiUploadUi();
         BookingFormView.clearErrors('ext');
         document.getElementById('extConflictWarning').classList.remove('visible');
+        hideRateLimitBanner('ext');
       }, 0);
     });
   }
@@ -802,6 +833,7 @@
   if (intForm) {
     intForm.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (isIntSubmitting) return;
 
       const currentHour = new Date().getHours();
       if (!TESTING_MODE && (currentHour < 8 || currentHour >= 17)) {
@@ -810,6 +842,7 @@
       }
 
       BookingFormView.clearErrors('int');
+      hideRateLimitBanner('int');
 
       const firstName      = document.getElementById('intFirstName').value.trim().toUpperCase();
       const lastName       = document.getElementById('intLastName').value.trim().toUpperCase();
@@ -880,6 +913,8 @@
       }
 
       const btn = document.getElementById('intSubmitBtn');
+      isIntSubmitting = true;
+      btn.disabled = true;
       btn.innerHTML = '<span class="spinner"></span> Submitting...';
       btn.classList.add('loading');
 
@@ -887,6 +922,14 @@
       const filingDateStr = Utils.formatFilingDate(new Date());
 
       try {
+        if (window.RateLimitService && typeof RateLimitService.checkAndConsume === 'function') {
+          const rl = await RateLimitService.checkAndConsume(email);
+          if (!rl.allowed) {
+            showRateLimitBanner('int', rl.message);
+            return;
+          }
+        }
+
         const refId = await BookingModel.create({
           userType:         'Internal',
           firstName,
@@ -964,6 +1007,8 @@
           alert('Failed to submit reservation. Please make sure Firebase is configured correctly.');
         }
       } finally {
+        isIntSubmitting = false;
+        btn.disabled = false;
         btn.innerHTML = 'Submit Reservation';
         btn.classList.remove('loading');
       }
@@ -974,6 +1019,7 @@
   if (extForm) {
     extForm.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (isExtSubmitting) return;
 
       const currentHour = new Date().getHours();
       if (!TESTING_MODE && (currentHour < 8 || currentHour >= 17)) {
@@ -982,6 +1028,7 @@
       }
 
       BookingFormView.clearErrors('ext');
+      hideRateLimitBanner('ext');
 
       const firstName       = document.getElementById('extFirstName').value.trim().toUpperCase();
       const lastName        = document.getElementById('extLastName').value.trim().toUpperCase();
@@ -1052,6 +1099,8 @@
       const address      = addressInfo.address;
       const shortAddress = addressInfo.shortAddress || addressInfo.address;
       const btn = document.getElementById('extSubmitBtn');
+      isExtSubmitting = true;
+      btn.disabled = true;
       btn.innerHTML = '<span class="spinner"></span> Submitting...';
       btn.classList.add('loading');
 
@@ -1060,6 +1109,14 @@
       const filingDateStr = Utils.formatFilingDate(new Date());
 
       try {
+        if (window.RateLimitService && typeof RateLimitService.checkAndConsume === 'function') {
+          const rl = await RateLimitService.checkAndConsume(email);
+          if (!rl.allowed) {
+            showRateLimitBanner('ext', rl.message);
+            return;
+          }
+        }
+
         const loiBase64DataUrl = await new Promise((resolve, reject) => {
           const reader = new FileReader();
           reader.onload = (ev) => {
@@ -1164,6 +1221,8 @@
           alert('Failed to submit reservation. Please make sure Firebase is configured correctly.');
         }
       } finally {
+        isExtSubmitting = false;
+        btn.disabled = false;
         btn.innerHTML = 'Submit Reservation';
         btn.classList.remove('loading');
       }
@@ -1310,6 +1369,7 @@
   if (receiptForm) {
     receiptForm.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (isReceiptSubmitting) return;
 
       ['receiptRefIdError', 'receiptEmailError', 'receiptFileError'].forEach(id => {
         const el = document.getElementById(id);
@@ -1336,6 +1396,8 @@
       if (!valid) return;
 
       const btn = document.getElementById('receiptSubmitBtn');
+      isReceiptSubmitting = true;
+      btn.disabled = true;
       btn.innerHTML = '<span class="spinner"></span> Verifying...';
       btn.classList.add('loading');
 
@@ -1404,6 +1466,8 @@
         Logger.error(LAYER, 'Receipt upload error:', err);
         alert('Failed to upload receipt. Please try again. Error: ' + err.message);
       } finally {
+        isReceiptSubmitting = false;
+        btn.disabled = false;
         btn.innerHTML = 'Submit Receipt';
         btn.classList.remove('loading');
       }
