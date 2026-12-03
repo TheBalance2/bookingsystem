@@ -9,16 +9,18 @@
   'use strict';
 
   const LAYER = 'SettingsModel';
-  const SETTINGS_COLLECTION = 'settings';
-  const BOOKING_ID_DOC      = 'bookingId';
-  const SIGNATORIES_DOC     = 'signatories';
-  const SYSTEM_DOC          = 'system';
+  const SETTINGS_COLLECTION       = 'settings';
+  const BOOKING_ID_DOC            = 'bookingId';
+  const SIGNATORIES_DOC           = 'signatories';
+  const SYSTEM_DOC                = 'system';
+  const DEFAULT_FIC_CONTACT_EMAIL = 'rgantalao@sic.edu.ph';
 
   const SettingsModel = {
     SETTINGS_COLLECTION,
     BOOKING_ID_DOC,
     SIGNATORIES_DOC,
     SYSTEM_DOC,
+    DEFAULT_FIC_CONTACT_EMAIL,
 
     async getSystemConfig() {
       try {
@@ -140,7 +142,8 @@
           facilitiesInCharge:      String(d.facilitiesInCharge || '').trim(),
           comptroller:             String(d.comptroller || '').trim(),
           generalAdminCoordinator: String(d.generalAdminCoordinator || '').trim(),
-          vpAdminFinance:          String(d.vpAdminFinance || '').trim()
+          vpAdminFinance:          String(d.vpAdminFinance || '').trim(),
+          ficContactEmail:         String(d.ficContactEmail || '').trim() || DEFAULT_FIC_CONTACT_EMAIL
         };
       } catch (err) {
         Logger.warn(LAYER, 'Could not fetch signatories:', err);
@@ -148,7 +151,8 @@
           facilitiesInCharge: '',
           comptroller: '',
           generalAdminCoordinator: '',
-          vpAdminFinance: ''
+          vpAdminFinance: '',
+          ficContactEmail: DEFAULT_FIC_CONTACT_EMAIL
         };
       }
     },
@@ -162,7 +166,8 @@
             facilitiesInCharge:      String(d.facilitiesInCharge || '').trim(),
             comptroller:             String(d.comptroller || '').trim(),
             generalAdminCoordinator: String(d.generalAdminCoordinator || '').trim(),
-            vpAdminFinance:          String(d.vpAdminFinance || '').trim()
+            vpAdminFinance:          String(d.vpAdminFinance || '').trim(),
+            ficContactEmail:         String(d.ficContactEmail || '').trim() || DEFAULT_FIC_CONTACT_EMAIL
           };
           if (typeof onUpdate === 'function') onUpdate(state);
         }, (err) => {
@@ -175,13 +180,14 @@
       }
     },
 
-    async saveSignatories({ facilitiesInCharge, comptroller, generalAdminCoordinator, vpAdminFinance }) {
+    async saveSignatories({ facilitiesInCharge, comptroller, generalAdminCoordinator, vpAdminFinance, ficContactEmail }) {
       try {
         await db.collection(SETTINGS_COLLECTION).doc(SIGNATORIES_DOC).set({
           facilitiesInCharge,
           comptroller,
           generalAdminCoordinator,
           vpAdminFinance: vpAdminFinance || '',
+          ficContactEmail: String(ficContactEmail || '').trim() || DEFAULT_FIC_CONTACT_EMAIL,
           updatedAt: firebase.firestore.FieldValue.serverTimestamp()
         }, { merge: true });
       } catch (err) {

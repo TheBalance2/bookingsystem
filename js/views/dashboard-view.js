@@ -527,6 +527,14 @@
       `<div class="detail-row"><span class="detail-label">${Utils.escapeHtml(label)}</span><span class="detail-value">${Utils.escapeHtml(value)}</span></div>`
     ).join('');
 
+    if (booking.denialReason) {
+      html += `
+        <div style="margin-top:var(--space-sm); padding:10px 12px; background:var(--danger-light); border:1px solid rgba(220,38,38,0.22); border-radius:var(--radius-sm); text-align:left;">
+          <div style="font-size:0.74rem; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:var(--danger); margin-bottom:3px;">Reason for Denial</div>
+          <div style="font-size:0.86rem; color:var(--navy); line-height:1.5; white-space:pre-wrap;">${Utils.escapeHtml(booking.denialReason)}</div>
+        </div>`;
+    }
+
     const bookingFormFileName = (window.PdfService && typeof PdfService.getBookingPdfFilename === 'function')
       ? PdfService.getBookingPdfFilename(booking.userType || 'Internal', booking.referenceId)
       : `${booking.userType === 'External' ? 'External' : 'Internal'}-SIC-${booking.referenceId || '001'}.pdf`;

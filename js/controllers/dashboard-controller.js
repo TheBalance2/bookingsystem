@@ -571,9 +571,10 @@
                 location:    Utils.getBookingLocation(data),
                 driverName:  data.assignedDriverName || '',
                 driverPhone: data.assignedDriverPhone || '',
-                startDate:   data.startDate || data.date || '',
-                endDate:     data.endDate || data.startDate || data.date || '',
-                status:      newStatus
+                startDate:    data.startDate || data.date || '',
+                endDate:      data.endDate || data.startDate || data.date || '',
+                status:       newStatus,
+                denialReason: newStatus === 'Rejected' ? (data.denialReason || extraFields.denialReason || '') : ''
               }
             }
           );
@@ -612,10 +613,132 @@
     await updateBookingStatus(docId, 'Approved', driverPayload || {});
   };
 
+  // ---- Deny Reservation Modal (with required reason) ----
+  const denyBookingModal      = document.getElementById('denyBookingModal');
+  const denyBookingSummary    = document.getElementById('denyBookingSummary');
+  const denyReasonInput       = document.getElementById('denyReasonInput');
+  const denyReasonError       = document.getElementById('denyReasonError');
+  const denyReasonChips       = document.getElementById('denyReasonChips');
+  const cancelDenyBookingBtn  = document.getElementById('cancelDenyBookingBtn');
+  const confirmDenyBookingBtn = document.getElementById('confirmDenyBookingBtn');
+  let pendingDenyDocId = null;
+
+  function closeDenyBookingModal() {
+    if (denyBookingModal) denyBookingModal.classList.remove('visible');
+    pendingDenyDocId = null;
+    if (denyReasonInput) {
+      denyReasonInput.value = '';
+      denyReasonInput.style.borderColor = '';
+    }
+    if (denyReasonError) denyReasonError.style.display = 'none';
+  }
+
+  if (cancelDenyBookingBtn) {
+    cancelDenyBookingBtn.addEventListener('click', closeDenyBookingModal);
+  }
+  if (denyBookingModal) {
+    denyBookingModal.addEventListener('click', (e) => {
+      if (e.target === denyBookingModal) closeDenyBookingModal();
+    });
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && denyBookingModal && denyBookingModal.classList.contains('visible')) {
+      closeDenyBookingModal();
+    }
+  });
+
+  if (denyReasonChips && denyReasonInput) {
+    denyReasonChips.addEventListener('click', (e) => {
+      const chip = e.target.closest('.deny-reason-chip');
+      if (!chip) return;
+      const preset = chip.dataset.reason || chip.textContent || '';
+      denyReasonInput.value = preset.trim();
+      denyReasonInput.style.borderColor = '';
+      if (denyReasonError) denyReasonError.style.display = 'none';
+      denyReasonInput.focus();
+    });
+  }
+
+  if (denyReasonInput) {
+    denyReasonInput.addEventListener('input', () => {
+      if (denyReasonInput.value.trim()) {
+        denyReasonInput.style.borderColor = '';
+        if (denyReasonError) denyReasonError.style.display = 'none';
+      }
+    });
+  }
+
+  if (confirmDenyBookingBtn) {
+    confirmDenyBookingBtn.addEventListener('click', async () => {
+      if (!pendingDenyDocId) return;
+      const reason = denyReasonInput ? denyReasonInput.value.trim() : '';
+      if (!reason) {
+        if (denyReasonError) denyReasonError.style.display = 'block';
+        if (denyReasonInput) {
+          denyReasonInput.style.borderColor = 'var(--danger)';
+          denyReasonInput.focus();
+        }
+        return;
+      }
+
+      const targetDocId = pendingDenyDocId;
+      confirmDenyBookingBtn.innerHTML = '<span class="spinner"></span> Denying...';
+      confirmDenyBookingBtn.classList.add('loading');
+      confirmDenyBookingBtn.disabled = true;
+
+      try {
+        closeDenyBookingModal();
+        await updateBookingStatus(targetDocId, 'Rejected', { denialReason: reason });
+      } finally {
+        confirmDenyBookingBtn.innerHTML = 'Confirm Denial';
+        confirmDenyBookingBtn.classList.remove('loading');
+        confirmDenyBookingBtn.disabled = false;
+      }
+    });
+  }
+
   window.rejectBooking = async function (docId) {
     if (window.Session && !Session.requireFic('deny reservations')) return;
-    if (!confirm('Deny this reservation?')) return;
-    await updateBookingStatus(docId, 'Rejected');
+    const booking = allBookings.find(b => b.id === docId);
+
+    if (!denyBookingModal || !denyReasonInput) {
+      const prompted = prompt('Please enter the reason for denying this reservation:');
+      if (prompted === null) return;
+      const trimmed = prompted.trim();
+      if (!trimmed) {
+        UiView.showToast('warning', 'Reason Required', 'Please provide a reason before denying a reservation.');
+        return;
+      }
+      await updateBookingStatus(docId, 'Rejected', { denialReason: trimmed });
+      return;
+    }
+
+    pendingDenyDocId = docId;
+    if (denyBookingSummary) {
+      const refStr  = booking ? (booking.referenceId || docId) : docId;
+      const reqStr  = booking ? Utils.getBookingRequesterName(booking) : '—';
+      const locStr  = booking ? Utils.getBookingLocation(booking) : '—';
+      const dateStr = booking
+        ? ((booking.startDate && booking.endDate && booking.startDate !== booking.endDate)
+            ? `${booking.startDate} to ${booking.endDate}`
+            : (booking.date || booking.startDate || '—'))
+        : '—';
+      const timeStr = (booking && booking.startTime && booking.endTime)
+        ? `${Utils.formatTime12(booking.startTime)} – ${Utils.formatTime12(booking.endTime)}`
+        : '';
+      denyBookingSummary.innerHTML = `
+        <div class="detail-row"><span class="detail-label">Reference ID</span><span class="detail-value">${Utils.escapeHtml(refStr)}</span></div>
+        <div class="detail-row"><span class="detail-label">Requester</span><span class="detail-value">${Utils.escapeHtml(reqStr)}</span></div>
+        <div class="detail-row"><span class="detail-label">Facility / Vehicle</span><span class="detail-value">${Utils.escapeHtml(locStr)}</span></div>
+        <div class="detail-row"><span class="detail-label">Schedule</span><span class="detail-value">${Utils.escapeHtml(timeStr ? `${dateStr} (${timeStr})` : dateStr)}</span></div>
+      `;
+    }
+
+    denyReasonInput.value = '';
+    denyReasonInput.style.borderColor = '';
+    if (denyReasonError) denyReasonError.style.display = 'none';
+    denyBookingModal.classList.add('visible');
+    setTimeout(() => { try { denyReasonInput.focus(); } catch (_) {} }, 50);
   };
 
   window.closeDetailsModal = function () {

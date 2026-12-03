@@ -139,6 +139,9 @@ $startTime    = cleanHeaderValue($data['start_time'] ?? '—');
 $endTime      = cleanHeaderValue($data['end_time'] ?? '—');
 $purpose      = trim((string)($data['purpose'] ?? '—'));
 $messageText  = trim((string)($data['message'] ?? ''));
+$denialReason = trim((string)($data['denial_reason'] ?? ''));
+$rawContact   = cleanHeaderValue($data['contact_email'] ?? '');
+$contactEmail = filter_var($rawContact, FILTER_VALIDATE_EMAIL) ? $rawContact : 'rgantalao@sic.edu.ph';
 $pdfUrl       = trim((string)($data['pdf_download_url'] ?? ''));
 $pdfBase64Raw = trim((string)($data['pdf_base64'] ?? ''));
 $pdfFilename  = cleanHeaderValue($data['pdf_filename'] ?? 'SIC-Request-Form.pdf');
@@ -224,11 +227,33 @@ if ($pdfUrl !== '' || $pdfBinary !== null) {
     </div>';
 }
 
-// Format paragraph message without duplicate raw URL line in HTML if button is rendered
+// Build dedicated Reason for Denial callout box for HTML emails
+$denialReasonHtml = '';
+if (($status === 'Rejected' || $status === 'Denied') && $denialReason !== '') {
+    $denialReasonHtml = '
+    <div style="margin:18px 0;padding:14px 16px;background-color:#fef2f2;border:1px solid #fecaca;border-left:4px solid #dc2626;border-radius:6px;">
+      <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:#991b1b;margin-bottom:6px;">Reason for Denial</div>
+      <div style="font-size:14px;line-height:1.55;color:#1f2937;">' . nl2br($esc($denialReason)) . '</div>
+    </div>';
+}
+
+// Strip duplicated raw URL, raw denial reason, and raw contact line from HTML intro paragraph
+// because each of those renders as a clean styled block in the HTML layout.
 $cleanHtmlMessage = $messageText;
 if ($pdfUrl !== '') {
     $cleanHtmlMessage = preg_replace('/\s*Click the link below to open and download your Official Request Form \(PDF\):\s*' . preg_quote($pdfUrl, '/') . '/i', '', $cleanHtmlMessage);
 }
+if ($denialReason !== '') {
+    $cleanHtmlMessage = preg_replace('/\s*Reason for Denial:\s*' . preg_quote($denialReason, '/') . '/i', '', $cleanHtmlMessage);
+}
+$cleanHtmlMessage = preg_replace('/\s*For questions or clarifications regarding your reservation, please contact the Facility-In-Charge at\s+[^\s]+\.?/i', '', $cleanHtmlMessage);
+$cleanHtmlMessage = trim($cleanHtmlMessage);
+
+$contactFooterHtml = '
+      <div style="margin-top:20px;padding:12px 14px;background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;font-size:13px;color:#374151;line-height:1.55;">
+        <strong>Questions or clarifications?</strong> Please contact the Facility-In-Charge at
+        <a href="mailto:' . $esc($contactEmail) . '" style="color:#0c165a;font-weight:700;text-decoration:underline;">' . $esc($contactEmail) . '</a>.
+      </div>';
 
 $htmlBody = '<!DOCTYPE html>
 <html>
@@ -245,6 +270,7 @@ $htmlBody = '<!DOCTYPE html>
       </div>
       <p style="margin:0 0 14px;font-size:15px;">Dear <strong>' . $esc($toName) . '</strong>,</p>
       <p style="margin:0 0 18px;font-size:14px;line-height:1.6;color:#374151;">' . nl2br($esc($cleanHtmlMessage)) . '</p>
+      ' . $denialReasonHtml . '
       ' . $pdfActionHtml . '
       <div style="margin-top:18px;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;">
         <div style="background-color:#f9fafb;padding:10px 12px;font-size:13px;font-weight:700;color:#0c165a;border-bottom:1px solid #e5e7eb;">Booking Details</div>
@@ -268,20 +294,31 @@ $htmlBody = '<!DOCTYPE html>
           </tr>
         </table>
       </div>
-      <p style="margin:22px 0 0;font-size:13px;color:#6b7280;line-height:1.5;">Best regards,<br><strong>San Isidro College Reservations</strong></p>
+      ' . $contactFooterHtml . '
+      <p style="margin:20px 0 0;font-size:13px;color:#6b7280;line-height:1.5;">Best regards,<br><strong>San Isidro College Reservations</strong></p>
     </div>
   </div>
 </body>
 </html>';
 
+$plainContactLine = (stripos($messageText, $contactEmail) === false)
+    ? "\nFor questions or clarifications regarding your reservation, please contact the Facility-In-Charge at {$contactEmail}.\n"
+    : '';
+
+$plainDenialLine = (($status === 'Rejected' || $status === 'Denied') && $denialReason !== '' && stripos($messageText, $denialReason) === false)
+    ? "\nReason for Denial:\n{$denialReason}\n"
+    : '';
+
 $plainBody = "Dear {$toName},\n\n"
-    . "{$messageText}\n\n"
+    . "{$messageText}\n"
+    . $plainDenialLine . "\n"
     . "Booking Details:\n"
     . "Reference ID: {$referenceId}\n"
     . $locationAndVehicleRowsText
     . "Date: {$date}\n"
     . "Time: {$timeRange}\n"
-    . "Purpose: {$purpose}\n\n"
+    . "Purpose: {$purpose}\n"
+    . $plainContactLine . "\n"
     . "Best regards,\nSan Isidro College Reservations\n";
 
 // ---- Construct MIME Multipart Message ----
@@ -294,7 +331,7 @@ $encodedSubject  = '=?UTF-8?B?' . base64_encode($subject) . '?=';
 
 $baseHeaders = [
     "From: {$encodedFromName} <{$FROM_EMAIL}>",
-    "Reply-To: {$FROM_EMAIL}",
+    "Reply-To: {$contactEmail}",
     "MIME-Version: 1.0",
     "X-Mailer: SIC-Reservation-System/1.0"
 ];

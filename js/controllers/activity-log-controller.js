@@ -105,6 +105,7 @@
     if (d.headName)       parts.push(`Head/Dean: ${d.headName}`);
     if (d.status)         parts.push(`Status: ${Utils.formatStatusLabel(d.status)}`);
     if (d.newStatus)      parts.push(`New Status: ${Utils.formatStatusLabel(d.newStatus)}`);
+    if (d.denialReason)   parts.push(`Reason: ${d.denialReason}`);
     if (d.count !== undefined) parts.push(`Count: ${d.count}`);
     if (d.restoredCount !== undefined) parts.push(`Restored: ${d.restoredCount} (Skipped: ${d.skippedCount || 0})`);
     if (d.scope)          parts.push(`Scope: ${d.scope}`);

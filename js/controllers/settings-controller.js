@@ -292,11 +292,13 @@
   }
 
   // ---- PDF Signatories Settings State & DOM ----
+  const DEFAULT_FIC_EMAIL = (window.SettingsModel && SettingsModel.DEFAULT_FIC_CONTACT_EMAIL) || 'rgantalao@sic.edu.ph';
   let signatoriesState = {
     facilitiesInCharge: '',
     comptroller: '',
     generalAdminCoordinator: '',
-    vpAdminFinance: ''
+    vpAdminFinance: '',
+    ficContactEmail: DEFAULT_FIC_EMAIL
   };
   let signatoriesFormDirty = false;
 
@@ -305,6 +307,7 @@
   const sigComptrollerInput        = document.getElementById('sigComptroller');
   const sigGeneralAdminInput       = document.getElementById('sigGeneralAdmin');
   const sigVpAdminFinanceInput     = document.getElementById('sigVpAdminFinance');
+  const sigFicContactEmailInput    = document.getElementById('sigFicContactEmail');
   const saveSignatoriesBtn         = document.getElementById('saveSignatoriesBtn');
   const revertSignatoriesBtn       = document.getElementById('revertSignatoriesBtn');
   const clearSignatoriesBtn        = document.getElementById('clearSignatoriesBtn');
@@ -350,6 +353,7 @@
     if (sigComptrollerInput)        sigComptrollerInput.value        = signatoriesState.comptroller;
     if (sigGeneralAdminInput)       sigGeneralAdminInput.value       = signatoriesState.generalAdminCoordinator;
     if (sigVpAdminFinanceInput)     sigVpAdminFinanceInput.value     = signatoriesState.vpAdminFinance;
+    if (sigFicContactEmailInput)    sigFicContactEmailInput.value    = signatoriesState.ficContactEmail || DEFAULT_FIC_EMAIL;
     signatoriesFormDirty = false;
     updateSignatoriesPreview();
   }
@@ -358,6 +362,9 @@
     SettingsModel.listenSignatories(
       (state) => {
         signatoriesState = state;
+        if (window.EmailService && typeof EmailService.setFicContactEmail === 'function') {
+          EmailService.setFicContactEmail(state.ficContactEmail || DEFAULT_FIC_EMAIL);
+        }
         syncSignatoriesFormFromState(false);
       },
       () => {
@@ -366,7 +373,7 @@
     );
   }
 
-  [sigFacilitiesInChargeInput, sigComptrollerInput, sigGeneralAdminInput, sigVpAdminFinanceInput].forEach(inp => {
+  [sigFacilitiesInChargeInput, sigComptrollerInput, sigGeneralAdminInput, sigVpAdminFinanceInput, sigFicContactEmailInput].forEach(inp => {
     if (!inp) return;
     inp.addEventListener('input', () => {
       signatoriesFormDirty = true;
@@ -402,6 +409,14 @@
       const comptroller             = String(sigComptrollerInput ? sigComptrollerInput.value : '').trim();
       const generalAdminCoordinator = String(sigGeneralAdminInput ? sigGeneralAdminInput.value : '').trim();
       const vpAdminFinance          = String(sigVpAdminFinanceInput ? sigVpAdminFinanceInput.value : '').trim();
+      const rawFicEmail             = String(sigFicContactEmailInput ? sigFicContactEmailInput.value : '').trim();
+      const ficContactEmail         = rawFicEmail || DEFAULT_FIC_EMAIL;
+
+      if (!Utils.isValidEmail(ficContactEmail)) {
+        UiView.showToast('error', 'Invalid Contact Email', 'Please enter a valid Facility-In-Charge contact email address.');
+        if (sigFicContactEmailInput) sigFicContactEmailInput.focus();
+        return;
+      }
 
       if (saveSignatoriesBtn) {
         saveSignatoriesBtn.innerHTML = '<span class="spinner"></span> Saving...';
@@ -414,20 +429,24 @@
           facilitiesInCharge,
           comptroller,
           generalAdminCoordinator,
-          vpAdminFinance
+          vpAdminFinance,
+          ficContactEmail
         });
 
-        signatoriesState = { facilitiesInCharge, comptroller, generalAdminCoordinator, vpAdminFinance };
+        signatoriesState = { facilitiesInCharge, comptroller, generalAdminCoordinator, vpAdminFinance, ficContactEmail };
+        if (window.EmailService && typeof EmailService.setFicContactEmail === 'function') {
+          EmailService.setFicContactEmail(ficContactEmail);
+        }
         signatoriesFormDirty = false;
         syncSignatoriesFormFromState(true);
         if (window.ActivityLogModel) {
           ActivityLogModel.log('SETTINGS_SIGNATORIES_UPDATE', 'Settings', {
             targetId:    'signatories',
-            targetLabel: 'PDF Signatories',
-            details:     { facilitiesInCharge, comptroller, generalAdminCoordinator, vpAdminFinance }
+            targetLabel: 'PDF Signatories & Contact',
+            details:     { facilitiesInCharge, comptroller, generalAdminCoordinator, vpAdminFinance, ficContactEmail }
           });
         }
-        UiView.showToast('success', 'Signatories Saved', 'Booking PDFs will now print the updated signatory names.');
+        UiView.showToast('success', 'Settings Saved', 'Booking PDFs and outgoing emails will now use the updated signatories and contact email.');
       } catch (err) {
         Logger.error(LAYER, 'Failed to save PDF signatories:', err);
         if (err && err.code === 'permission-denied') {

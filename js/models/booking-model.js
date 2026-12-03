@@ -30,7 +30,7 @@
     'destination', 'assignedDriverId', 'assignedDriverName', 'assignedDriverPhone',
     'date', 'startDate', 'endDate', 'startTime', 'endTime', 'numPersons',
     'purpose', 'equipment', 'otherEquipment', 'considerations', 'dateSubmitted',
-    'status', 'hasReceipt', 'receiptUploadedAt', 'hasLetterOfIntent',
+    'status', 'denialReason', 'hasReceipt', 'receiptUploadedAt', 'hasLetterOfIntent',
     'letterOfIntentFileName', 'isSpecialBooking', 'createdByAdmin', 'lookupKey',
     'createdAt'
   ]);

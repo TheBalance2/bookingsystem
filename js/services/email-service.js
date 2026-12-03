@@ -24,8 +24,34 @@
   const MAX_SESSION_SUBMISSION_EMAILS = 25;
   const SESSION_COUNT_KEY = 'sic_email_sub_count';
   const SESSION_LAST_TS_KEY = 'sic_email_last_ts';
+  const DEFAULT_FIC_CONTACT_EMAIL = 'rgantalao@sic.edu.ph';
 
   let initialized = false;
+  let cachedFicContactEmail = '';
+
+  function setFicContactEmail(email) {
+    const cleaned = String(email || '').trim();
+    if (cleaned && Utils.isValidEmail(cleaned)) {
+      cachedFicContactEmail = cleaned;
+    }
+  }
+
+  async function resolveFicContactEmail() {
+    if (cachedFicContactEmail && Utils.isValidEmail(cachedFicContactEmail)) {
+      return cachedFicContactEmail;
+    }
+    try {
+      if (typeof SettingsModel !== 'undefined' && typeof SettingsModel.getSignatories === 'function') {
+        const sigs = await SettingsModel.getSignatories();
+        const email = String((sigs && sigs.ficContactEmail) || '').trim();
+        if (email && Utils.isValidEmail(email)) {
+          cachedFicContactEmail = email;
+          return cachedFicContactEmail;
+        }
+      }
+    } catch (_) {}
+    return DEFAULT_FIC_CONTACT_EMAIL;
+  }
 
   function isAllowedOrigin() {
     if (typeof window === 'undefined' || !window.location) return false;
@@ -172,9 +198,12 @@
       ? `\n\nClick the link below to open and download your Official Request Form (PDF):\n${pdfDownloadUrl}`
       : '';
 
-    const submissionMessage = isInternal
+    const ficContactEmail = await resolveFicContactEmail();
+    const contactFooterNote = `\n\nFor questions or clarifications regarding your reservation, please contact the Facility-In-Charge at ${ficContactEmail}.`;
+
+    const submissionMessage = (isInternal
       ? 'Your reservation request (Ref: ' + data.referenceId + ') has been submitted successfully and is currently pending review. You will receive an email notification with your official Request Form (PDF) once your reservation is approved.'
-      : 'Your reservation request (Ref: ' + data.referenceId + ') has been submitted successfully. Your Official Request for the Use of Facilities Form (PDF) is attached to this email so you can secure your Office Head\'s signature early. Please print FOUR (4) copies of the form, attach the original copy of your Letter of Intent, and present them to the Business Office of San Isidro College for payment assessment. After paying, return to the booking page and upload your receipt to confirm your reservation.' + extPdfLinkLine;
+      : 'Your reservation request (Ref: ' + data.referenceId + ') has been submitted successfully. Your Official Request for the Use of Facilities Form (PDF) is attached to this email so you can secure your Office Head\'s signature early. Please print FOUR (4) copies of the form, attach the original copy of your Letter of Intent, and present them to the Business Office of San Isidro College for payment assessment. After paying, return to the booking page and upload your receipt to confirm your reservation.' + extPdfLinkLine) + contactFooterNote;
 
     const isVehicleReq = Utils.isVehicleBooking(data);
     const cleanFacility = isVehicleReq
@@ -198,6 +227,7 @@
       status:            'Booking Submitted',
       reference_id:      data.referenceId,
       message:           submissionMessage,
+      contact_email:     ficContactEmail,
       pdf_download_url:  pdfDownloadUrl,
       download_link:     pdfDownloadUrl,
       pdf_url:           pdfDownloadUrl,
@@ -228,12 +258,21 @@
       ? `\n\nClick the link below to open and download your Official Request Form (PDF):\n${pdfDownloadUrl}`
       : '';
 
+    const ficContactEmail = await resolveFicContactEmail();
+    const denialReason = (status !== 'Approved')
+      ? String(bookingData.denialReason || '').trim()
+      : '';
+    const denialReasonLine = denialReason
+      ? `\n\nReason for Denial:\n${denialReason}`
+      : '';
+    const contactFooterNote = `\n\nFor questions or clarifications regarding your reservation, please contact the Facility-In-Charge at ${ficContactEmail}.`;
+
     const copiesInstruction = isInternal
       ? ' Please download, print, and accomplish TWO (2) copies of your official Request for the Use of Facilities Form (Requesting Person, Facility In-Charge) and secure the required signatures before your scheduled use.'
       : ' Please download, print, and accomplish FOUR (4) copies of your official Request for the Use of Facilities Form (Requesting Person, School Guard, Facility In-Charge, Comptroller) and attach the original copy of your Letter of Intent.';
-    const messageText = status === 'Approved'
+    const messageText = (status === 'Approved'
       ? 'Your reservation request (Ref: ' + (bookingData.referenceId || '—') + ') has been APPROVED by the Facility-In-Charge.' + driverInfoText + copiesInstruction + pdfLinkLine
-      : 'Your reservation request (Ref: ' + (bookingData.referenceId || '—') + ') has been DENIED by the Facility-In-Charge.';
+      : 'Your reservation request (Ref: ' + (bookingData.referenceId || '—') + ') has been DENIED by the Facility-In-Charge.' + denialReasonLine) + contactFooterNote;
 
     const formattedDate = (bookingData.startDate && bookingData.endDate && typeof Utils !== 'undefined' && typeof Utils.formatDateRange === 'function')
       ? Utils.formatDateRange(bookingData.startDate, bookingData.endDate)
@@ -277,6 +316,8 @@
       reference_id:     bookingData.referenceId || '—',
       status:           status,
       message:          messageText,
+      denial_reason:    denialReason,
+      contact_email:    ficContactEmail,
       pdf_download_url: pdfDownloadUrl,
       download_link:    pdfDownloadUrl,
       pdf_url:          pdfDownloadUrl,
@@ -293,6 +334,7 @@
 
   window.EmailService = {
     init,
+    setFicContactEmail,
     sendSubmissionConfirmation,
     sendStatusNotification
   };
