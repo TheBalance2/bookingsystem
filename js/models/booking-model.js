@@ -149,10 +149,23 @@
     return firebase.firestore.FieldValue.serverTimestamp();
   }
 
+  function normalizeFacilityForConflict(name) {
+    const clean = String(name || '').trim().toLowerCase().replace(/\s*\/\s*/g, '/').replace(/\s+/g, ' ');
+    if (!clean) return '';
+    if (clean === 'conference room' || clean === 'smdc conference room' || clean === 'sdmc conference room') {
+      return 'sdmc conference room';
+    }
+    if (/^class\s*rooms?$/.test(clean)) {
+      return 'classroom';
+    }
+    return clean;
+  }
+
   const BookingModel = {
     PUBLIC_FIELDS,
     toPublicSchedule,
     computeLookupKey,
+    normalizeFacilityForConflict,
 
     listenAll(onUpdate, onError) {
       return db.collection('bookings')
@@ -317,7 +330,7 @@
         : [];
       const isVehicleCheck = requestedVehicles.length > 0;
       const cleanFacility  = String(facility || '').trim();
-      const normFacility   = cleanFacility.toLowerCase();
+      const normFacility   = normalizeFacilityForConflict(cleanFacility);
       const normClassroom  = String(classroom || '').trim().toLowerCase();
 
       if ((!isVehicleCheck && !cleanFacility) || Number.isNaN(newStart) || Number.isNaN(newEnd) || newEnd <= newStart) {
@@ -340,7 +353,7 @@
             const sharesVehicle = requestedVehicles.some(v => docVehicles.includes(v));
             if (!sharesVehicle) return;
           } else {
-            const docFac = String(d.facility || '').trim().toLowerCase();
+            const docFac = normalizeFacilityForConflict(d.facility);
             if (docFac !== normFacility) return;
             if (isClassroom) {
               const docRoom = String(d.classroom || '').trim().toLowerCase();
@@ -381,6 +394,121 @@
       } catch (err) {
         Logger.warn(LAYER, 'Conflict check fallback unavailable:', err?.code || err);
         return false;
+      }
+    },
+
+    // Find all existing Approved bookings in bookingsList that overlap in date/time
+    // with targetBooking on the same facility (or exact classroom), same vehicle,
+    // or same assigned driver. Pure & deterministic (no network calls).
+    findApprovedConflicts(targetBooking, bookingsList = [], driverPayload = null) {
+      if (!targetBooking || !Array.isArray(bookingsList) || bookingsList.length === 0) {
+        return [];
+      }
+
+      const tStartDate = targetBooking.startDate || targetBooking.date;
+      const tEndDate   = targetBooking.endDate || tStartDate;
+      const tStartMs   = Utils.toDateTimeMs(tStartDate, targetBooking.startTime);
+      const tEndMs     = Utils.toDateTimeMs(tEndDate, targetBooking.endTime);
+
+      if (Number.isNaN(tStartMs) || Number.isNaN(tEndMs) || tEndMs <= tStartMs) {
+        return [];
+      }
+
+      const tRawFacility  = String(targetBooking.facility || '').trim();
+      const tNormFacility = normalizeFacilityForConflict(tRawFacility);
+      const tHasFacility  = Boolean(tNormFacility && tNormFacility !== 'vehicle');
+      const tIsClassroom  = tHasFacility && tNormFacility === 'classroom';
+      const tNormRoom     = String(targetBooking.classroom || '').trim().toLowerCase();
+
+      const tVehicles      = Utils.getBookingVehicleArray(targetBooking);
+      const tVehiclesLower = tVehicles.map(v => v.toLowerCase());
+
+      const tDriverId = String(
+        (driverPayload && driverPayload.assignedDriverId) || targetBooking.assignedDriverId || ''
+      ).trim();
+      const tDriverNameRaw = String(
+        (driverPayload && driverPayload.assignedDriverName) || targetBooking.assignedDriverName || ''
+      ).trim();
+      const tDriverNameLower = tDriverNameRaw.toLowerCase();
+
+      const conflicts = [];
+
+      bookingsList.forEach(other => {
+        if (!other || other.status !== 'Approved') return;
+        if (targetBooking.id && other.id && other.id === targetBooking.id) return;
+
+        const oStartDate = other.startDate || other.date;
+        const oEndDate   = other.endDate || oStartDate;
+        const oStartMs   = Utils.toDateTimeMs(oStartDate, other.startTime);
+        const oEndMs     = Utils.toDateTimeMs(oEndDate, other.endTime);
+
+        if (Number.isNaN(oStartMs) || Number.isNaN(oEndMs) || oEndMs <= oStartMs) return;
+        // Strict half-open interval overlap (back-to-back bookings do not conflict)
+        if (!(tStartMs < oEndMs && tEndMs > oStartMs)) return;
+
+        const reasons = [];
+
+        // 1. Facility / exact Classroom check
+        const oRawFacility  = String(other.facility || '').trim();
+        const oNormFacility = normalizeFacilityForConflict(oRawFacility);
+        if (tHasFacility && oNormFacility && oNormFacility !== 'vehicle' && tNormFacility === oNormFacility) {
+          if (tIsClassroom) {
+            const oNormRoom = String(other.classroom || '').trim().toLowerCase();
+            if (tNormRoom && oNormRoom && tNormRoom === oNormRoom) {
+              reasons.push(`Same Classroom: ${other.classroom || targetBooking.classroom}`);
+            }
+          } else {
+            reasons.push(`Same Facility: ${oRawFacility || tRawFacility}`);
+          }
+        }
+
+        // 2. Vehicle overlap check
+        if (tVehiclesLower.length > 0) {
+          const oVehicles = Utils.getBookingVehicleArray(other);
+          const sharedVehicles = oVehicles.filter(v => tVehiclesLower.includes(v.toLowerCase()));
+          if (sharedVehicles.length > 0) {
+            reasons.push(`Same Vehicle: ${sharedVehicles.join(', ')}`);
+          }
+        }
+
+        // 3. Assigned Driver overlap check (for vehicle reservations)
+        const oDriverId      = String(other.assignedDriverId || '').trim();
+        const oDriverNameRaw = String(other.assignedDriverName || '').trim();
+        const driverIdMatch   = Boolean(tDriverId && oDriverId && tDriverId === oDriverId);
+        const driverNameMatch = Boolean(tDriverNameLower && oDriverNameRaw && tDriverNameLower === oDriverNameRaw.toLowerCase());
+        if (driverIdMatch || driverNameMatch) {
+          reasons.push(`Same Driver: ${oDriverNameRaw || tDriverNameRaw}`);
+        }
+
+        if (reasons.length > 0) {
+          conflicts.push({
+            booking: other,
+            reasons,
+            startMs: oStartMs
+          });
+        }
+      });
+
+      conflicts.sort((a, b) => a.startMs - b.startMs);
+      return conflicts;
+    },
+
+    // Query fresh Approved bookings directly from Firestore (single-field query, no composite index)
+    // to prevent stale-cache race conditions when multiple FIC tabs are open; falls back to fallbackList.
+    async getApprovedConflictsLive(targetBooking, fallbackList = [], driverPayload = null) {
+      if (!targetBooking) return [];
+      try {
+        const snap = await db.collection('bookings')
+          .where('status', '==', 'Approved')
+          .get();
+        const liveApproved = [];
+        snap.forEach(doc => {
+          liveApproved.push({ id: doc.id, ...doc.data() });
+        });
+        return this.findApprovedConflicts(targetBooking, liveApproved, driverPayload);
+      } catch (err) {
+        Logger.warn(LAYER, 'Live approved conflict query failed, using cached bookings:', err?.code || err);
+        return this.findApprovedConflicts(targetBooking, fallbackList, driverPayload);
       }
     },
 

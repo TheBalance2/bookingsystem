@@ -320,11 +320,38 @@
 
       const btn = document.getElementById('sbSubmitBtn');
       isSbSubmitting = true;
-      btn.innerHTML = '<span class="spinner"></span> Submitting...';
+      btn.innerHTML = '<span class="spinner"></span> Checking schedule...';
       btn.classList.add('loading');
       btn.disabled = true;
 
       try {
+        const candidateBooking = {
+          userType:  'Internal',
+          name:      combinedName,
+          facility,
+          classroom,
+          vehicle,
+          date:      startDate,
+          startDate,
+          endDate,
+          startTime,
+          endTime,
+          purpose
+        };
+        const approvedConflicts = (window.BookingModel && typeof BookingModel.getApprovedConflictsLive === 'function')
+          ? await BookingModel.getApprovedConflictsLive(candidateBooking, window._allBookings || [])
+          : [];
+
+        if (approvedConflicts.length > 0) {
+          if (typeof window.openScheduleConflictModal === 'function') {
+            window.openScheduleConflictModal(candidateBooking, approvedConflicts, { mode: 'special' });
+          } else {
+            alert('Schedule conflict detected with an existing approved reservation. Please choose another date, time, or venue.');
+          }
+          return;
+        }
+
+        btn.innerHTML = '<span class="spinner"></span> Submitting...';
         const refId = await BookingModel.create({
           userType:         'Internal',
           firstName,

@@ -1,17 +1,17 @@
 # Graph Report - bookingsystem  (2026-12-03)
 
 ## Corpus Check
-- 50 files · ~70,715 words
+- 50 files · ~71,426 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 10 file(s) not represented in the graph (top: .css 7, (none) 2, .rules 1)
 
 ## Summary
-- 605 nodes · 882 edges · 60 communities (41 shown, 19 thin omitted)
-- Extraction: 81% EXTRACTED · 19% INFERRED · 0% AMBIGUOUS · INFERRED: 169 edges (avg confidence: 0.87)
+- 611 nodes · 897 edges · 60 communities (43 shown, 17 thin omitted)
+- Extraction: 81% EXTRACTED · 19% INFERRED · 0% AMBIGUOUS · INFERRED: 174 edges (avg confidence: 0.87)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `c14fed6b`
+- Built from commit: `17a5b281`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -87,15 +87,15 @@
   booking.html → images/logo.jpg
 - `Public Landing Page HTML` --references--> `San Isidro College Logo`  [EXTRACTED]
   index.html → images/logo.jpg
-- `Staff Portal Login Page` --references--> `San Isidro College Logo`  [EXTRACTED]
-  admin.html → images/logo.jpg
 - `Landing Hero Section (#hero)` --references--> `San Isidro College Campus Background Image`  [EXTRACTED]
   index.html → images/campus-bg.jpg
+- `Staff Portal Login Page` --references--> `San Isidro College Logo`  [EXTRACTED]
+  admin.html → images/logo.jpg
 
 ## Import Cycles
 - None detected.
 
-## Communities (60 total, 19 thin omitted)
+## Communities (60 total, 17 thin omitted)
 
 ### Community 0 - "Dashboard Page & Core Integrations"
 Cohesion: 0.05
@@ -155,7 +155,7 @@ Nodes (6): createProfile(), getAll(), getProfile(), listenAll(), listenProfile()
 
 ### Community 15 - "Facilities Showcase Vue Application"
 Cohesion: 0.24
-Nodes (4): closeFacilityDetailModal(), mounted(), openFacilityDetail(), renderCalendarLegend()
+Nodes (3): closeFacilityDetailModal(), mounted(), openFacilityDetail()
 
 ### Community 16 - "Reservation Booking Page"
 Cohesion: 0.22
@@ -204,6 +204,10 @@ Nodes (3): getActive(), getActiveByCategory(), getAll()
 ### Community 29 - "email-service.js"
 Cohesion: 0.40
 Nodes (9): canSendPublicSubmissionEmail(), getHostingerEmailEndpoint(), init(), isAllowedOrigin(), resolveFicContactEmail(), sendStatusNotification(), sendSubmissionConfirmation(), sendViaEmailJsFallback() (+1 more)
+
+### Community 30 - "FullCalendar Event Rendering View"
+Cohesion: 0.28
+Nodes (11): buildFacilityColorMap(), createCalendar(), generateOverflowColor(), getFacilityColor(), injectDayCellStyles(), normalizeFacilityKey(), renderApprovedEvents(), renderCalendarLegend() (+3 more)
 
 ### Community 31 - "Data Cleanup & Backup Modals"
 Cohesion: 0.33
@@ -257,26 +261,30 @@ Nodes (27): description, devDependencies, clean-css@^5.3.3, javascript-obfuscato
 Cohesion: 0.57
 Nodes (7): checkAndConsume(), evaluateLocalLimit(), formatWaitTime(), getServerEndpoint(), loadLocalState(), pruneAndSave(), recordLocalSubmission()
 
+### Community 57 - "calendar-controller.js"
+Cohesion: 0.32
+Nodes (4): applyFacilitiesAndRefreshColors(), loadFacilities(), onDateClick(), openDateAvailability()
+
 ### Community 59 - "MVC Architectural Rules"
 Cohesion: 0.40
 Nodes (4): Debugging Guide (Symptom to File), Project Folder Structure, System Overview, Technology Stack & Frameworks
 
 ## Knowledge Gaps
 - **62 isolated node(s):** `activity-log-model.js Data Model`, `admin-crud-view.js View Module`, `auth-model.js Data Model`, `Reservations Search & Filter Controls`, `booking-model.js Data Model` (+57 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 247 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **19 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 243 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **17 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Reservation Booking Page` connect `Reservation Booking Page` to `Public Booking Form Controller`, `PDF Generation Service`, `Booking Firestore Data Model`, `Staff Portal Login Page`, `Reservation Business Rules & Workflow`, `Philippine Address Geolocation Service`, `Public Landing Page HTML`, `MVC Architectural Rules`, `Facility Firestore Data Model`, `email-service.js`?**
-  _High betweenness centrality (0.070) - this node is a cross-community bridge._
+  _High betweenness centrality (0.069) - this node is a cross-community bridge._
 - **What connects `activity-log-model.js Data Model`, `admin-crud-view.js View Module`, `auth-model.js Data Model` to the rest of the system?**
   _62 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Dashboard Page & Core Integrations` be split into smaller, more focused modules?**
   _Cohesion score 0.05128205128205128 - nodes in this community are weakly interconnected._
 - **Why does `MVC Architectural Rules` connect `MVC Architectural Rules` to `Excel Reports Vue Application`, `Public Booking Form Controller`, `Booking Firestore Data Model`, `Staff Portal Login Page`, `Facilities Showcase Vue Application`, `Reservation Booking Page`, `login-app.js`, `Public Landing Page HTML`?**
-  _High betweenness centrality (0.048) - this node is a cross-community bridge._
+  _High betweenness centrality (0.047) - this node is a cross-community bridge._
 - **Should `Excel Reports Vue Application` be split into smaller, more focused modules?**
   _Cohesion score 0.07394957983193277 - nodes in this community are weakly interconnected._
 - **Why does `Public Landing Page HTML` connect `Public Landing Page HTML` to `Booking Firestore Data Model`, `Staff Portal Login Page`, `Reservation Business Rules & Workflow`, `Facilities Showcase Vue Application`, `Reservation Booking Page`, `calendar-controller.js`, `MVC Architectural Rules`, `Facility Firestore Data Model`?**

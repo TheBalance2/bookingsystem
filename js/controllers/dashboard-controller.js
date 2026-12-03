@@ -596,10 +596,99 @@
     }
   }
 
+  // ---- Schedule Conflict Warning Modal (Hard Block on Overlap) ----
+  const approveConflictModal     = document.getElementById('approveConflictModal');
+  const cancelApproveConflictBtn = document.getElementById('cancelApproveConflictBtn');
+  const denyFromConflictBtn      = document.getElementById('denyFromConflictBtn');
+  let pendingConflictAction = null;
+
+  function closeScheduleConflictModal() {
+    if (approveConflictModal) approveConflictModal.classList.remove('visible');
+    pendingConflictAction = null;
+  }
+
+  window.closeScheduleConflictModal = closeScheduleConflictModal;
+
+  window.openScheduleConflictModal = function (targetBooking, conflicts, options = {}) {
+    pendingConflictAction = {
+      docId:     targetBooking && targetBooking.id ? targetBooking.id : null,
+      conflicts: Array.isArray(conflicts) ? conflicts : [],
+      mode:      options.mode === 'special' ? 'special' : 'approve'
+    };
+
+    if (
+      approveConflictModal &&
+      window.DashboardView &&
+      typeof DashboardView.renderApproveConflictModal === 'function'
+    ) {
+      DashboardView.renderApproveConflictModal(targetBooking, conflicts, {
+        mode:          pendingConflictAction.mode,
+        driverPayload: options.driverPayload || null,
+        onViewConflict: (conflictDocId) => {
+          closeScheduleConflictModal();
+          const sbModal = document.getElementById('specialBookingModal');
+          if (sbModal && sbModal.classList.contains('visible')) {
+            sbModal.classList.remove('visible');
+          }
+          if (typeof window.viewBookingDetails === 'function') {
+            window.viewBookingDetails(conflictDocId);
+          }
+        }
+      });
+      return true;
+    }
+
+    const summary = (conflicts || [])
+      .map(c => {
+        const cb = c.booking || {};
+        return `${cb.referenceId || 'Approved Booking'} (${Utils.getBookingLocation(cb)}, ${cb.startDate || cb.date || ''} ${Utils.formatTimeRange12(cb.startTime, cb.endTime)})`;
+      })
+      .join('\n- ');
+    alert(`Schedule Conflict Detected!\n\nThis reservation overlaps with existing approved booking(s):\n- ${summary}`);
+    return false;
+  };
+
+  if (cancelApproveConflictBtn) {
+    cancelApproveConflictBtn.addEventListener('click', closeScheduleConflictModal);
+  }
+  if (approveConflictModal) {
+    approveConflictModal.addEventListener('click', (e) => {
+      if (e.target === approveConflictModal) closeScheduleConflictModal();
+    });
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && approveConflictModal && approveConflictModal.classList.contains('visible')) {
+      closeScheduleConflictModal();
+    }
+  });
+  if (denyFromConflictBtn) {
+    denyFromConflictBtn.addEventListener('click', () => {
+      if (!pendingConflictAction || !pendingConflictAction.docId) {
+        closeScheduleConflictModal();
+        return;
+      }
+      const targetDocId = pendingConflictAction.docId;
+      const conflictRefs = (pendingConflictAction.conflicts || [])
+        .map(c => (c.booking && c.booking.referenceId) ? String(c.booking.referenceId).trim() : '')
+        .filter(Boolean);
+      const refSuffix = conflictRefs.length > 0 ? ` (${conflictRefs.join(', ')})` : '';
+      const prefillReason = `Schedule conflict with an existing approved reservation${refSuffix}.`;
+
+      closeScheduleConflictModal();
+      window.rejectBooking(targetDocId, prefillReason);
+    });
+  }
+
+  let isApprovingBooking = false;
+
   window.approveBooking = async function (docId, driverPayload) {
     if (window.Session && !Session.requireFic('approve reservations')) return;
+    if (isApprovingBooking) return;
+
     const booking = allBookings.find(b => b.id === docId);
-    if (booking && Utils.isVehicleBooking(booking) && !driverPayload && !booking.assignedDriverName) {
+    if (!booking) return;
+
+    if (Utils.isVehicleBooking(booking) && !driverPayload && !booking.assignedDriverName) {
       await window.viewBookingDetails(docId);
       const driverSelect = document.getElementById('modalDriverSelect');
       if (driverSelect) {
@@ -609,8 +698,25 @@
       return;
     }
 
-    if (!confirm('Approve this reservation?')) return;
-    await updateBookingStatus(docId, 'Approved', driverPayload || {});
+    isApprovingBooking = true;
+    try {
+      const conflicts = (window.BookingModel && typeof BookingModel.getApprovedConflictsLive === 'function')
+        ? await BookingModel.getApprovedConflictsLive(booking, allBookings, driverPayload || null)
+        : [];
+
+      if (conflicts.length > 0) {
+        window.openScheduleConflictModal(booking, conflicts, {
+          mode:          'approve',
+          driverPayload: driverPayload || null
+        });
+        return;
+      }
+
+      if (!confirm('Approve this reservation?')) return;
+      await updateBookingStatus(docId, 'Approved', driverPayload || {});
+    } finally {
+      isApprovingBooking = false;
+    }
   };
 
   // ---- Deny Reservation Modal (with required reason) ----
@@ -697,12 +803,12 @@
     });
   }
 
-  window.rejectBooking = async function (docId) {
+  window.rejectBooking = async function (docId, presetReason = '') {
     if (window.Session && !Session.requireFic('deny reservations')) return;
     const booking = allBookings.find(b => b.id === docId);
 
     if (!denyBookingModal || !denyReasonInput) {
-      const prompted = prompt('Please enter the reason for denying this reservation:');
+      const prompted = prompt('Please enter the reason for denying this reservation:', presetReason || '');
       if (prompted === null) return;
       const trimmed = prompted.trim();
       if (!trimmed) {
@@ -734,7 +840,7 @@
       `;
     }
 
-    denyReasonInput.value = '';
+    denyReasonInput.value = typeof presetReason === 'string' ? presetReason.trim() : '';
     denyReasonInput.style.borderColor = '';
     if (denyReasonError) denyReasonError.style.display = 'none';
     denyBookingModal.classList.add('visible');

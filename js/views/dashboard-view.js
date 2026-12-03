@@ -361,6 +361,23 @@
       const isAdminRole = Boolean(window.Session && Session.isAdmin());
       const isFicRole   = Boolean(window.Session && Session.isFacilityInCharge());
 
+      const approvedConflicts = (
+        showActions &&
+        window.BookingModel &&
+        typeof BookingModel.findApprovedConflicts === 'function'
+      )
+        ? BookingModel.findApprovedConflicts(b, window._allBookings || [])
+        : [];
+      const conflictBadgeHtml = approvedConflicts.length > 0
+        ? (() => {
+            const refList = approvedConflicts
+              .map(c => (c.booking && c.booking.referenceId) || 'Approved booking')
+              .join(', ');
+            const tip = Utils.escapeHtml(`Conflicts with ${approvedConflicts.length} approved reservation(s): ${refList}`);
+            return `<br><span class="conflict-badge-inline" title="${tip}">&#9888; Schedule Conflict</span>`;
+          })()
+        : '';
+
       let actionsHtml = '';
       if (isAdminRole) {
         actionsHtml = `
@@ -393,7 +410,7 @@
           <td>${locationText}</td>
           <td>${dateTime}</td>
           <td style="max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${purpose}">${purpose}</td>
-          <td><span class="status-badge ${statusClass}"><span class="status-dot"></span> ${statusText}</span></td>
+          <td><span class="status-badge ${statusClass}"><span class="status-dot"></span> ${statusText}</span>${conflictBadgeHtml}</td>
           <td>${actionsHtml}</td>
         </tr>
       `;
@@ -523,7 +540,36 @@
 
     rows.push(['Status', Utils.formatStatusLabel(booking.status)]);
 
-    let html = rows.map(([label, value]) =>
+    let html = '';
+    const isPendingStatus = booking.status === 'Pending' || booking.status === 'Payment Under Review';
+    if (
+      isPendingStatus &&
+      window.BookingModel &&
+      typeof BookingModel.findApprovedConflicts === 'function'
+    ) {
+      const detailConflicts = BookingModel.findApprovedConflicts(booking, window._allBookings || []);
+      if (detailConflicts.length > 0) {
+        const conflictSummaryList = detailConflicts.map(c => {
+          const cb = c.booking || {};
+          const cRef = Utils.escapeHtml(cb.referenceId || cb.id || 'Approved Booking');
+          const cDate = (cb.startDate && cb.endDate && cb.startDate !== cb.endDate)
+            ? `${cb.startDate} to ${cb.endDate}`
+            : (cb.date || cb.startDate || '—');
+          const cTime = (cb.startTime && cb.endTime)
+            ? `${Utils.formatTime12(cb.startTime)} – ${Utils.formatTime12(cb.endTime)}`
+            : '';
+          const cReason = Utils.escapeHtml((c.reasons || []).join(' • '));
+          return `<div><strong>${cRef}</strong> — ${Utils.escapeHtml(cDate)}${cTime ? ` (${Utils.escapeHtml(cTime)})` : ''}${cReason ? ` · ${cReason}` : ''}</div>`;
+        }).join('');
+        html += `
+          <div class="details-conflict-banner" role="alert">
+            <strong>&#9888; Schedule Conflict Warning:</strong> This request overlaps with ${detailConflicts.length} existing Approved reservation${detailConflicts.length > 1 ? 's' : ''}. Approval is blocked while this conflict exists.
+            <div style="margin-top:6px;">${conflictSummaryList}</div>
+          </div>`;
+      }
+    }
+
+    html += rows.map(([label, value]) =>
       `<div class="detail-row"><span class="detail-label">${Utils.escapeHtml(label)}</span><span class="detail-value">${Utils.escapeHtml(value)}</span></div>`
     ).join('');
 
@@ -734,6 +780,136 @@
     detailsModal.classList.add('visible');
   }
 
+  function formatBookingScheduleText(b) {
+    if (!b) return '—';
+    const sDate = b.startDate || b.date || '';
+    const eDate = b.endDate || sDate;
+    const dateRange = (sDate && eDate && sDate !== eDate)
+      ? `${Utils.formatDateRange(sDate, eDate)}`
+      : (sDate ? Utils.formatDateRange(sDate, sDate) : '—');
+    const timeRange = (b.startTime && b.endTime)
+      ? `${Utils.formatTime12(b.startTime)} – ${Utils.formatTime12(b.endTime)}`
+      : (b.startTime || b.endTime || '');
+    return timeRange ? `${dateRange} · ${timeRange}` : dateRange;
+  }
+
+  function renderApproveConflictModal(targetBooking, conflicts, options = {}) {
+    const modal       = document.getElementById('approveConflictModal');
+    const titleEl     = document.getElementById('approveConflictModalTitle');
+    const messageEl   = document.getElementById('approveConflictMessage');
+    const targetTitle = document.getElementById('approveConflictTargetTitle');
+    const targetEl    = document.getElementById('approveConflictTarget');
+    const listTitle   = document.getElementById('approveConflictListTitle');
+    const listEl      = document.getElementById('approveConflictList');
+    const denyBtn     = document.getElementById('denyFromConflictBtn');
+    const cancelBtn   = document.getElementById('cancelApproveConflictBtn');
+    if (!modal || !targetEl || !listEl) return false;
+
+    const mode = options.mode === 'special' ? 'special' : 'approve';
+    const count = Array.isArray(conflicts) ? conflicts.length : 0;
+    const countLabel = count === 1 ? '1 existing approved reservation' : `${count} existing approved reservations`;
+
+    if (titleEl) {
+      titleEl.textContent = mode === 'special'
+        ? 'Special Booking Schedule Conflict'
+        : 'Schedule Conflict Detected';
+    }
+    if (messageEl) {
+      messageEl.textContent = mode === 'special'
+        ? `Cannot create this auto-approved special booking because it overlaps in date and time with ${countLabel} for the same resource. Please adjust the schedule or choose another venue/vehicle.`
+        : `Cannot approve this reservation because it overlaps in date and time with ${countLabel} for the same resource. Review the conflicting reservation below or deny this request to prevent a double booking.`;
+    }
+    if (targetTitle) {
+      targetTitle.textContent = mode === 'special' ? 'Special Booking Being Created' : 'Reservation You Tried to Approve';
+    }
+    if (listTitle) {
+      listTitle.textContent = `Conflicting Approved Reservation${count === 1 ? '' : 's'} (${count})`;
+    }
+
+    const reqRows = [];
+    if (targetBooking && targetBooking.referenceId) {
+      reqRows.push(['Reference ID', targetBooking.referenceId]);
+    }
+    reqRows.push(
+      ['Requester', Utils.getBookingRequesterName(targetBooking)],
+      ['Facility / Vehicle', Utils.getBookingLocation(targetBooking)]
+    );
+    if (options.driverPayload && options.driverPayload.assignedDriverName) {
+      reqRows.push(['Assigned Driver', options.driverPayload.assignedDriverName]);
+    } else if (targetBooking && targetBooking.assignedDriverName) {
+      reqRows.push(['Assigned Driver', targetBooking.assignedDriverName]);
+    }
+    reqRows.push(['Schedule', formatBookingScheduleText(targetBooking)]);
+
+    targetEl.innerHTML = reqRows.map(([label, val]) =>
+      `<div class="detail-row"><span class="detail-label">${Utils.escapeHtml(label)}</span><span class="detail-value">${Utils.escapeHtml(val)}</span></div>`
+    ).join('');
+
+    listEl.innerHTML = (conflicts || []).map((item, idx) => {
+      const cb = item.booking || {};
+      const refStr = Utils.escapeHtml(cb.referenceId || cb.id || 'Approved Reservation');
+      const requesterStr = Utils.escapeHtml(Utils.getBookingRequesterName(cb));
+      const deptOrOrg = cb.userType === 'External'
+        ? getExternalOrgName(cb)
+        : ((cb.parentDepartment && cb.collegeSchool) ? `${cb.parentDepartment} — ${cb.collegeSchool}` : (cb.department || ''));
+      const deptHtml = deptOrOrg ? ` <span style="color:var(--gray-400);">(${Utils.escapeHtml(deptOrOrg)})</span>` : '';
+      const locStr = Utils.escapeHtml(Utils.getBookingLocation(cb));
+      const schedStr = Utils.escapeHtml(formatBookingScheduleText(cb));
+      const purposeStr = cb.purpose ? Utils.escapeHtml(cb.purpose) : '';
+      const reasonsHtml = (item.reasons || []).map(r =>
+        `<span class="conflict-reason-pill">${Utils.escapeHtml(r)}</span>`
+      ).join('');
+      const driverHtml = cb.assignedDriverName
+        ? `<div><strong>Driver:</strong> ${Utils.escapeHtml(cb.assignedDriverName)}</div>`
+        : '';
+      const viewBtnHtml = (cb.id && typeof options.onViewConflict === 'function')
+        ? `<div class="conflict-card-actions"><button type="button" class="conflict-card-view-btn" data-conflict-index="${idx}">View Approved Booking</button></div>`
+        : '';
+
+      return `
+        <div class="conflict-card">
+          <div class="conflict-card-top">
+            <span class="conflict-card-ref">${refStr}</span>
+            <div class="conflict-card-badges">
+              <span class="status-badge approved" style="font-size:0.7rem; padding:2px 8px;"><span class="status-dot"></span> Approved</span>
+              ${reasonsHtml}
+            </div>
+          </div>
+          <div class="conflict-card-meta">
+            <div><strong>Requester:</strong> ${requesterStr}${deptHtml}</div>
+            <div><strong>Resource:</strong> ${locStr}</div>
+            ${driverHtml}
+            <div><strong>Schedule:</strong> ${schedStr}</div>
+            ${purposeStr ? `<div><strong>Purpose:</strong> ${purposeStr}</div>` : ''}
+          </div>
+          ${viewBtnHtml}
+        </div>
+      `;
+    }).join('');
+
+    if (typeof options.onViewConflict === 'function') {
+      listEl.querySelectorAll('.conflict-card-view-btn[data-conflict-index]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = parseInt(btn.getAttribute('data-conflict-index'), 10);
+          const item = (conflicts || [])[idx];
+          if (item && item.booking && item.booking.id) {
+            options.onViewConflict(item.booking.id);
+          }
+        });
+      });
+    }
+
+    if (denyBtn) {
+      denyBtn.style.display = mode === 'approve' ? 'inline-flex' : 'none';
+    }
+    if (cancelBtn) {
+      cancelBtn.textContent = mode === 'special' ? 'Back to Form' : 'Cancel';
+    }
+
+    modal.classList.add('visible');
+    return true;
+  }
+
   window.DashboardView = {
     BASE_INTERNAL_DEPTS,
     KNOWN_COLLEGE_SCHOOLS,
@@ -744,7 +920,8 @@
     renderStats,
     populateFilterDropdowns,
     renderBookingsTable,
-    renderBookingDetailsModal
+    renderBookingDetailsModal,
+    renderApproveConflictModal
   };
 })();
 
