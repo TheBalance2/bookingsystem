@@ -7,12 +7,8 @@
   const { createApp } = Vue;
   const log = window.Logger ? window.Logger.create('FacilitiesApp') : console;
 
-  const LEGEND_COLORS = [
-    '#3498db', '#9b59b6', '#27ae60', '#e67e22',
-    '#e74c3c', '#1abc9c', '#f39c12', '#2c3e50'
-  ];
-
   // --- Navbar scroll & mobile toggle are handled centrally by js/core/navbar.js ---
+  // --- Calendar legend & facility colors are managed centrally by calendar-controller.js ---
 
   const facilitiesApp = createApp({
     data() {
@@ -53,7 +49,6 @@
       try {
         const activeFacilities = await FacilityModel.getActive();
         this.facilities = activeFacilities;
-        this.renderCalendarLegend(activeFacilities);
       } catch (err) {
         log.warn('Could not load facilities for landing page:', err);
       }
@@ -69,21 +64,6 @@
           return Utils.sanitizeUrl(fac.images[0]);
         }
         return '';
-      },
-
-      renderCalendarLegend(facilities) {
-        const calendarLegend = document.querySelector('.calendar-legend');
-        if (!calendarLegend || !facilities || facilities.length === 0) return;
-
-        calendarLegend.innerHTML = facilities.map((f, index) => {
-          const color = LEGEND_COLORS[index % LEGEND_COLORS.length];
-          return `
-            <div class="legend-item">
-              <span class="legend-dot" style="background:${color}"></span>
-              ${Utils.escapeHtml(f.name)}
-            </div>
-          `;
-        }).join('');
       },
 
       async openFacilityDetail(facOrId) {

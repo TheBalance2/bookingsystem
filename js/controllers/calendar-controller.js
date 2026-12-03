@@ -2,7 +2,8 @@
    Calendar Controller — San Isidro College Reservation System
    Controller Layer (js/controllers/calendar-controller.js)
    Coordinates FacilityModel, BookingModel, and CalendarView on
-   index.html, plus navbar and modal event listeners.
+   index.html using a single synchronized facility/vehicle
+   color map for calendar events, legend, and availability modal.
    ============================================================ */
 
 (function () {
@@ -17,18 +18,19 @@
     });
   }
 
-  const FACILITY_COLORS_DEFAULT = {
-    'Gymnasium':               '#3498db',
-    'Chapel':                  '#9b59b6',
-    'Guest House/College H.E': '#27ae60',
-    'Field/Oval':              '#e67e22',
-    'Conference Room':         '#e74c3c'
-  };
+  const DEFAULT_FACILITIES = [
+    { name: 'Gymnasium',               description: '', capacity: '' },
+    { name: 'Chapel',                  description: '', capacity: '' },
+    { name: 'Guest House/College H.E', description: '', capacity: '' },
+    { name: 'Field/Oval',              description: '', capacity: '' },
+    { name: 'SDMC Conference Room',    description: '', capacity: '' },
+    { name: 'Laboratory',              description: '', capacity: '' },
+    { name: 'Student Center',          description: '', capacity: '' },
+    { name: 'Classroom',               description: '', capacity: '' }
+  ];
 
-  const PALETTE = ['#3498db', '#9b59b6', '#27ae60', '#e67e22', '#e74c3c', '#1abc9c', '#f39c12', '#2c3e50', '#e91e63', '#00bcd4'];
-
-  let facilityColors      = { ...FACILITY_COLORS_DEFAULT };
   let activeFacilities    = [];
+  let colorMap            = CalendarView.buildFacilityColorMap(DEFAULT_FACILITIES);
   let allApprovedBookings = [];
   let lastDateClickTime   = 0;
 
@@ -76,51 +78,6 @@
   const calendarEl = document.getElementById('calendar');
   if (!calendarEl) return;
 
-  function loadFacilities() {
-    return FacilityModel.getActive()
-      .then(facilities => {
-        if (!facilities || facilities.length === 0) {
-          activeFacilities = Object.keys(FACILITY_COLORS_DEFAULT).map(name => ({
-            name,
-            description: '',
-            capacity: ''
-          }));
-          return;
-        }
-
-        activeFacilities = [];
-        facilities.forEach((f, idx) => {
-          activeFacilities.push({
-            name: f.name,
-            description: f.description || '',
-            capacity: f.capacity || ''
-          });
-          if (!facilityColors[f.name]) {
-            facilityColors[f.name] = PALETTE[idx % PALETTE.length];
-          }
-        });
-      })
-      .catch(err => {
-        Logger.warn(LAYER, 'Could not load facilities for calendar:', err);
-        activeFacilities = Object.keys(FACILITY_COLORS_DEFAULT).map(name => ({
-          name,
-          description: '',
-          capacity: ''
-        }));
-      });
-  }
-
-  function openDateAvailability(dateStr) {
-    CalendarView.renderDateAvailabilityModal(
-      dateStr,
-      allApprovedBookings,
-      activeFacilities,
-      facilityColors,
-      PALETTE,
-      testingMode
-    );
-  }
-
   const calendar = CalendarView.createCalendar(calendarEl, {
     onEventClick(event) {
       CalendarView.renderEventDetailsModal(event);
@@ -130,6 +87,47 @@
       openDateAvailability(dateStr);
     }
   });
+
+  function applyFacilitiesAndRefreshColors(facilities) {
+    activeFacilities = (facilities && facilities.length > 0)
+      ? facilities.map(f => ({
+          name:        f.name,
+          description: f.description || '',
+          capacity:    f.capacity || '',
+          color:       f.color || ''
+        }))
+      : DEFAULT_FACILITIES.slice();
+
+    colorMap = CalendarView.buildFacilityColorMap(activeFacilities);
+    CalendarView.renderCalendarLegend(activeFacilities, colorMap);
+
+    // Re-render calendar events immediately once facilities finish loading so colors
+    // are ALWAYS 100% synchronized regardless of whether bookings or facilities loaded first.
+    if (allApprovedBookings.length > 0) {
+      CalendarView.renderApprovedEvents(calendar, allApprovedBookings, colorMap);
+    }
+  }
+
+  function loadFacilities() {
+    return FacilityModel.getActive()
+      .then(facilities => {
+        applyFacilitiesAndRefreshColors(facilities);
+      })
+      .catch(err => {
+        Logger.warn(LAYER, 'Could not load facilities for calendar:', err);
+        applyFacilitiesAndRefreshColors(DEFAULT_FACILITIES);
+      });
+  }
+
+  function openDateAvailability(dateStr) {
+    CalendarView.renderDateAvailabilityModal(
+      dateStr,
+      allApprovedBookings,
+      activeFacilities,
+      colorMap,
+      testingMode
+    );
+  }
 
   // Fallback native click listener for day cells
   calendarEl.addEventListener('click', (e) => {
@@ -146,7 +144,7 @@
     BookingModel.listenApprovedAndPending(
       (bookings) => {
         allApprovedBookings = bookings;
-        CalendarView.renderApprovedEvents(calendar, bookings, facilityColors);
+        CalendarView.renderApprovedEvents(calendar, bookings, colorMap);
       },
       (err) => {
         Logger.warn(LAYER, 'Calendar listener error:', err);
@@ -154,9 +152,8 @@
     );
   } catch (err) {
     Logger.warn(LAYER, 'Firestore not configured yet. Calendar will run in demo mode.', err);
-    CalendarView.renderDemoEvents(calendar, FACILITY_COLORS_DEFAULT);
+    CalendarView.renderDemoEvents(calendar, colorMap);
   }
 
   loadFacilities();
 })();
-

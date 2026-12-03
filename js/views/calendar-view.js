@@ -1,12 +1,181 @@
 /* ============================================================
    Calendar View — San Isidro College Reservation System
    View Layer (js/views/calendar-view.js)
-   Renders FullCalendar widget, date availability popup, and
-   event details modal on index.html. Never touches Firestore.
+   Renders FullCalendar widget, synchronized facility/vehicle
+   color map & legend, date availability popup, and event
+   details modal on index.html. Never touches Firestore.
    ============================================================ */
 
 (function () {
   'use strict';
+
+  const VEHICLE_COLOR  = '#db2777'; // Distinct rose/magenta for school vehicles
+  const FALLBACK_COLOR = '#475569'; // Neutral slate for unknown/legacy venues
+
+  // High-contrast, color-distinct palette (16 unique colors for existing + new facilities)
+  const PALETTE = [
+    '#2563eb', // Royal Blue (Gymnasium)
+    '#7c3aed', // Violet (Chapel)
+    '#16a34a', // Emerald Green (Guest House / College H.E)
+    '#ea580c', // Deep Orange (Field / Oval)
+    '#dc2626', // Crimson Red (SDMC / SMDC Conference Room)
+    '#0d9488', // Teal (Laboratory)
+    '#d97706', // Amber (Student Center)
+    '#334155', // Dark Slate (Classroom)
+    '#0284c7', // Sky Blue (New facility #9)
+    '#9333ea', // Purple (New facility #10)
+    '#65a30d', // Lime Green (New facility #11)
+    '#b45309', // Copper (New facility #12)
+    '#be123c', // Rose Crimson (New facility #13)
+    '#0f766e', // Deep Pine (New facility #14)
+    '#4f46e5', // Indigo (New facility #15)
+    '#713f12'  // Espresso Brown (New facility #16)
+  ];
+
+  // Canonical default colors keyed by normalized facility name
+  const CANONICAL_DEFAULTS = {
+    'gymnasium':               '#2563eb',
+    'chapel':                  '#7c3aed',
+    'guest house/college h.e': '#16a34a',
+    'field/oval':              '#ea580c',
+    'sdmc conference room':    '#dc2626',
+    'laboratory':              '#0d9488',
+    'student center':          '#d97706',
+    'classroom':               '#334155'
+  };
+
+  function normalizeFacilityKey(name) {
+    const clean = String(name || '').trim().toLowerCase().replace(/\s*\/\s*/g, '/').replace(/\s+/g, ' ');
+    if (!clean) return '';
+    // Unify conference room naming variations (SDMC / SMDC / Conference Room)
+    if (clean === 'conference room' || clean === 'smdc conference room' || clean === 'sdmc conference room') {
+      return 'sdmc conference room';
+    }
+    if (/^class\s*rooms?$/.test(clean)) {
+      return 'classroom';
+    }
+    return clean;
+  }
+
+  function generateOverflowColor(index) {
+    // Deterministic high-contrast HSL color if more than 16 facilities ever exist
+    const hue = (index * 137.508) % 360;
+    return `hsl(${Math.round(hue)}, 68%, 42%)`;
+  }
+
+  function buildFacilityColorMap(facilities) {
+    const exact   = {};
+    const byNorm  = {};
+    const used    = new Set([VEHICLE_COLOR.toLowerCase()]);
+
+    // Pre-seed known defaults so historical bookings always match even before/after edits,
+    // and reserve their colors so new custom facilities never collide with historical events.
+    Object.keys(CANONICAL_DEFAULTS).forEach(normKey => {
+      const c = CANONICAL_DEFAULTS[normKey];
+      byNorm[normKey] = c;
+      used.add(c.toLowerCase());
+    });
+
+    const list = Array.isArray(facilities) ? facilities : [];
+
+    // Pass 1: assign known canonical colors (or explicit facility.color if present)
+    list.forEach(f => {
+      if (!f || !f.name) return;
+      const name = String(f.name).trim();
+      const norm = normalizeFacilityKey(name);
+      const explicit = f.color && String(f.color).trim();
+      if (explicit) {
+        exact[name]  = explicit;
+        byNorm[norm] = explicit;
+        used.add(explicit.toLowerCase());
+      } else if (CANONICAL_DEFAULTS[norm]) {
+        const c = CANONICAL_DEFAULTS[norm];
+        exact[name]  = c;
+        byNorm[norm] = c;
+        used.add(c.toLowerCase());
+      }
+    });
+
+    // Pass 2: assign every newly added/custom facility the next unused distinct color
+    let overflowIdx = 0;
+    list.forEach(f => {
+      if (!f || !f.name) return;
+      const name = String(f.name).trim();
+      if (exact[name]) return;
+      const norm = normalizeFacilityKey(name);
+
+      let chosen = PALETTE.find(c => !used.has(c.toLowerCase()));
+      if (!chosen) {
+        chosen = generateOverflowColor(list.length + overflowIdx++);
+      }
+      exact[name]  = chosen;
+      byNorm[norm] = chosen;
+      used.add(chosen.toLowerCase());
+    });
+
+    return {
+      exact,
+      byNorm,
+      vehicleColor: VEHICLE_COLOR,
+      fallbackColor: FALLBACK_COLOR
+    };
+  }
+
+  function getFacilityColor(facilityName, colorMap) {
+    if (!colorMap) return FALLBACK_COLOR;
+    const raw = String(facilityName || '').trim();
+    if (!raw) return colorMap.fallbackColor || FALLBACK_COLOR;
+    if (colorMap.exact && colorMap.exact[raw]) {
+      return colorMap.exact[raw];
+    }
+    const norm = normalizeFacilityKey(raw);
+    if (norm && colorMap.byNorm && colorMap.byNorm[norm]) {
+      return colorMap.byNorm[norm];
+    }
+    // Support legacy flat map shape { [facilityName]: '#hex' }
+    if (colorMap[raw]) return colorMap[raw];
+    return colorMap.fallbackColor || FALLBACK_COLOR;
+  }
+
+  function resolveBookingColor(booking, colorMap) {
+    const facName = String((booking && booking.facility) || '').trim();
+    if (facName && facName.toLowerCase() !== 'vehicle') {
+      return getFacilityColor(facName, colorMap);
+    }
+    if (
+      facName.toLowerCase() === 'vehicle' ||
+      (booking && typeof Utils !== 'undefined' && typeof Utils.isVehicleBooking === 'function' && Utils.isVehicleBooking(booking))
+    ) {
+      return (colorMap && colorMap.vehicleColor) || VEHICLE_COLOR;
+    }
+    return (colorMap && colorMap.fallbackColor) || FALLBACK_COLOR;
+  }
+
+  function renderCalendarLegend(facilities, colorMap) {
+    const calendarLegend = document.querySelector('.calendar-legend');
+    if (!calendarLegend) return;
+
+    const list = Array.isArray(facilities) ? facilities : [];
+    const itemsHtml = list.map(f => {
+      const color = getFacilityColor(f.name, colorMap);
+      return `
+        <div class="legend-item">
+          <span class="legend-dot" style="background:${color}" aria-hidden="true"></span>
+          ${Utils.escapeHtml(f.name)}
+        </div>
+      `;
+    });
+
+    const vehColor = (colorMap && colorMap.vehicleColor) || VEHICLE_COLOR;
+    itemsHtml.push(`
+      <div class="legend-item">
+        <span class="legend-dot" style="background:${vehColor}" aria-hidden="true"></span>
+        Vehicle
+      </div>
+    `);
+
+    calendarLegend.innerHTML = itemsHtml.join('');
+  }
 
   function injectDayCellStyles() {
     const style = document.createElement('style');
@@ -29,6 +198,7 @@
       nowIndicator: true,
       selectable: false,
       editable: false,
+      eventDisplay: 'block',
       eventTimeFormat: {
         hour:   '2-digit',
         minute: '2-digit',
@@ -48,22 +218,24 @@
     return calendar;
   }
 
-  function renderApprovedEvents(calendar, bookings, facilityColors) {
+  function renderApprovedEvents(calendar, bookings, colorMap) {
     calendar.getEvents().forEach(e => e.remove());
 
-    bookings.forEach(d => {
+    (bookings || []).forEach(d => {
       if (d.status !== 'Approved') return;
-      const color = facilityColors[d.facility] || '#3498db';
+      const color = resolveBookingColor(d, colorMap);
       const sDate = d.startDate || d.date;
       const eDate = d.endDate || sDate;
       const location = Utils.getBookingLocation(d, 'Vehicle');
 
       calendar.addEvent({
-        id:    d.id,
-        title: location + (d.userType ? ' — ' + d.userType : ' — Reserved'),
-        start: sDate + 'T' + d.startTime,
-        end:   eDate + 'T' + d.endTime,
-        color: color,
+        id:              d.id,
+        title:           location + (d.userType ? ' — ' + d.userType : ' — Reserved'),
+        start:           sDate + 'T' + d.startTime,
+        end:             eDate + 'T' + d.endTime,
+        backgroundColor: color,
+        borderColor:     color,
+        textColor:       '#ffffff',
         extendedProps: {
           facility:  location,
           userType:  d.userType || '—',
@@ -76,25 +248,36 @@
     });
   }
 
-  function renderDemoEvents(calendar, defaultColors) {
+  function renderDemoEvents(calendar, colorMap) {
     const today = new Date();
     const yyyy  = today.getFullYear();
     const mm    = String(today.getMonth() + 1).padStart(2, '0');
     const dd    = String(today.getDate()).padStart(2, '0');
     const base  = `${yyyy}-${mm}`;
 
-    const demoEvents = [
-      { title: 'Gymnasium — Internal',                    start: `${base}-${dd}T08:00`, end: `${base}-${dd}T12:00`, color: defaultColors['Gymnasium'], extendedProps: { facility: 'Gymnasium', userType: 'Internal' } },
-      { title: 'Chapel — Internal',                       start: `${base}-${String(Math.min(28, today.getDate() + 2)).padStart(2, '0')}T13:00`, end: `${base}-${String(Math.min(28, today.getDate() + 2)).padStart(2, '0')}T16:00`, color: defaultColors['Chapel'], extendedProps: { facility: 'Chapel', userType: 'Internal' } },
-      { title: 'Guest House/College H.E — External',      start: `${base}-${String(Math.min(28, today.getDate() + 4)).padStart(2, '0')}T09:00`, end: `${base}-${String(Math.min(28, today.getDate() + 4)).padStart(2, '0')}T11:30`, color: defaultColors['Guest House/College H.E'], extendedProps: { facility: 'Guest House/College H.E', userType: 'External' } },
-      { title: 'Conference Room — Internal',              start: `${base}-${String(Math.min(28, today.getDate() + 1)).padStart(2, '0')}T14:00`, end: `${base}-${String(Math.min(28, today.getDate() + 1)).padStart(2, '0')}T15:30`, color: defaultColors['Conference Room'], extendedProps: { facility: 'Conference Room', userType: 'Internal' } },
-      { title: 'Field/Oval — External',                   start: `${base}-${String(Math.min(28, today.getDate() + 5)).padStart(2, '0')}T10:00`, end: `${base}-${String(Math.min(28, today.getDate() + 5)).padStart(2, '0')}T12:00`, color: defaultColors['Field/Oval'], extendedProps: { facility: 'Field/Oval', userType: 'External' } }
+    const demoData = [
+      { title: 'Gymnasium — Internal',               fac: 'Gymnasium',               start: `${base}-${dd}T08:00`,                                               end: `${base}-${dd}T12:00`,                                               userType: 'Internal' },
+      { title: 'Chapel — Internal',                  fac: 'Chapel',                  start: `${base}-${String(Math.min(28, today.getDate() + 2)).padStart(2, '0')}T13:00`, end: `${base}-${String(Math.min(28, today.getDate() + 2)).padStart(2, '0')}T16:00`, userType: 'Internal' },
+      { title: 'Guest House/College H.E — External', fac: 'Guest House/College H.E', start: `${base}-${String(Math.min(28, today.getDate() + 4)).padStart(2, '0')}T09:00`, end: `${base}-${String(Math.min(28, today.getDate() + 4)).padStart(2, '0')}T11:30`, userType: 'External' },
+      { title: 'SDMC Conference Room — Internal',    fac: 'SDMC Conference Room',    start: `${base}-${String(Math.min(28, today.getDate() + 1)).padStart(2, '0')}T14:00`, end: `${base}-${String(Math.min(28, today.getDate() + 1)).padStart(2, '0')}T15:30`, userType: 'Internal' },
+      { title: 'Field/Oval — External',              fac: 'Field/Oval',              start: `${base}-${String(Math.min(28, today.getDate() + 5)).padStart(2, '0')}T10:00`, end: `${base}-${String(Math.min(28, today.getDate() + 5)).padStart(2, '0')}T12:00`, userType: 'External' }
     ];
 
-    demoEvents.forEach(evt => calendar.addEvent(evt));
+    demoData.forEach(item => {
+      const color = getFacilityColor(item.fac, colorMap);
+      calendar.addEvent({
+        title:           item.title,
+        start:           item.start,
+        end:             item.end,
+        backgroundColor: color,
+        borderColor:     color,
+        textColor:       '#ffffff',
+        extendedProps:   { facility: item.fac, userType: item.userType }
+      });
+    });
   }
 
-  function renderDateAvailabilityModal(dateStr, allApprovedBookings, activeFacilities, facilityColors, palette, testingMode) {
+  function renderDateAvailabilityModal(dateStr, allApprovedBookings, activeFacilities, colorMap, testingMode) {
     const modal   = document.getElementById('dateAvailModal');
     const title   = document.getElementById('dateAvailTitle');
     const content = document.getElementById('dateAvailContent');
@@ -127,10 +310,11 @@
 
     let html = '<div class="avail-grid">';
 
-    activeFacilities.forEach((facility, idx) => {
-      const facilityBookings = dayBookings.filter(b => b.facility === facility.name);
+    activeFacilities.forEach((facility) => {
+      const normTarget = normalizeFacilityKey(facility.name);
+      const facilityBookings = dayBookings.filter(b => normalizeFacilityKey(b.facility) === normTarget);
       const bookingCount = facilityBookings.length;
-      const color = facilityColors[facility.name] || palette[idx % palette.length];
+      const color = getFacilityColor(facility.name, colorMap);
 
       let statusLabel, statusClass, isClickable;
       if (isPast) {
@@ -235,6 +419,13 @@
   }
 
   window.CalendarView = {
+    VEHICLE_COLOR,
+    PALETTE,
+    normalizeFacilityKey,
+    buildFacilityColorMap,
+    getFacilityColor,
+    resolveBookingColor,
+    renderCalendarLegend,
     createCalendar,
     renderApprovedEvents,
     renderDemoEvents,
@@ -242,4 +433,3 @@
     renderEventDetailsModal
   };
 })();
-
