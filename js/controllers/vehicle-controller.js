@@ -87,7 +87,7 @@
   if (vehicleForm) {
     vehicleForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (window.Session && !Session.requireFic('manage vehicles')) return;
+      if (window.Session && !Session.requireAdmin('manage vehicles')) return;
 
       const name        = document.getElementById('vehName').value.trim();
       const description = document.getElementById('vehDescription').value.trim();
@@ -140,7 +140,7 @@
   }
 
   window.deleteVehicle = function (docId) {
-    if (window.Session && !Session.requireFic('delete vehicles')) return;
+    if (window.Session && !Session.requireAdmin('delete vehicles')) return;
     const vehicle = allVehicles.find(v => v.id === docId);
     if (!vehicle) return;
 
@@ -152,7 +152,7 @@
   if (confirmDeleteVehicleBtn) {
     confirmDeleteVehicleBtn.addEventListener('click', async () => {
       if (!deletingVehicleId) return;
-      if (window.Session && !Session.requireFic('delete vehicles')) return;
+      if (window.Session && !Session.requireAdmin('delete vehicles')) return;
 
       try {
         const vehicle = allVehicles.find(v => v.id === deletingVehicleId);
@@ -211,7 +211,7 @@
   if (driverForm) {
     driverForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (window.Session && !Session.requireFic('manage drivers')) return;
+      if (window.Session && !Session.requireAdmin('manage drivers')) return;
 
       const name   = document.getElementById('drvName').value.trim();
       const phone  = document.getElementById('drvPhone').value.trim();
@@ -264,7 +264,7 @@
   }
 
   window.deleteDriver = function (docId) {
-    if (window.Session && !Session.requireFic('delete drivers')) return;
+    if (window.Session && !Session.requireAdmin('delete drivers')) return;
     const drv = allDrivers.find(d => d.id === docId);
     if (!drv) return;
 
@@ -276,7 +276,7 @@
   if (confirmDeleteDriverBtn) {
     confirmDeleteDriverBtn.addEventListener('click', async () => {
       if (!deletingDriverId) return;
-      if (window.Session && !Session.requireFic('delete drivers')) return;
+      if (window.Session && !Session.requireAdmin('delete drivers')) return;
 
       try {
         const drv = allDrivers.find(d => d.id === deletingDriverId);

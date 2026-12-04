@@ -142,7 +142,7 @@
   if (bookingIdConfigForm) {
     bookingIdConfigForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (window.Session && !Session.requireFic('change Booking ID settings')) return;
+      if (window.Session && !Session.requireAdmin('change Booking ID settings')) return;
 
       const prefix = Utils.sanitizeIdSegment(idConfigPrefixInput ? idConfigPrefixInput.value : '');
       const year   = Utils.sanitizeIdSegment(idConfigYearInput ? idConfigYearInput.value : '');
@@ -246,7 +246,7 @@
 
   if (confirmResetBookingIdBtn) {
     confirmResetBookingIdBtn.addEventListener('click', async () => {
-      if (window.Session && !Session.requireFic('reset the Booking ID counter')) return;
+      if (window.Session && !Session.requireAdmin('reset the Booking ID counter')) return;
       const targetPrefix = (pendingResetTarget && pendingResetTarget.prefix) || bookingIdConfigState.prefix;
       const targetYear   = (pendingResetTarget && pendingResetTarget.year) || bookingIdConfigState.year;
 
@@ -403,7 +403,7 @@
   if (signatoriesForm) {
     signatoriesForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (window.Session && !Session.requireFic('update PDF signatories')) return;
+      if (window.Session && !Session.requireStaff('update PDF signatories')) return;
 
       const facilitiesInCharge      = String(sigFacilitiesInChargeInput ? sigFacilitiesInChargeInput.value : '').trim();
       const comptroller             = String(sigComptrollerInput ? sigComptrollerInput.value : '').trim();

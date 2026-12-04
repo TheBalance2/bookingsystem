@@ -351,6 +351,7 @@
         vehicles: [],
         bookings: [],
         years: [now.getFullYear()],
+        isAdmin: Boolean(window.Session && Session.isAdmin()),
         MONTHS
       };
     },
@@ -488,6 +489,7 @@
 
     methods: {
       syncData() {
+        this.isAdmin    = Boolean(window.Session && Session.isAdmin());
         this.facilities = Array.isArray(window._allFacilities) ? [...window._allFacilities] : [];
         this.vehicles   = Array.isArray(window._allVehicles) ? [...window._allVehicles] : [];
         this.bookings   = Array.isArray(window._allBookings) ? [...window._allBookings] : [];
@@ -527,7 +529,9 @@
           if (parent && school && parent !== school) return `${parent} (${school})`;
           return parent || school || '—';
         }
-        return [b.agencyName || b.organization || b.agency, b.officeName].filter(Boolean).join(' — ') || '—';
+        return (typeof Utils.formatExternalOrganization === 'function')
+          ? Utils.formatExternalOrganization(b.agencyName || b.organization || b.agency, b.officeName)
+          : ([b.agencyName || b.organization || b.agency, b.officeName].filter(Boolean).join(' — ') || 'N/A');
       },
 
       formatFacilityCell(b) {
@@ -552,7 +556,75 @@
         return Utils.formatStatusLabel(status || 'Approved');
       },
 
+      async exportToPdf() {
+        if (window.Session && typeof Session.requireStaff === 'function' && !Session.requireStaff('download PDF reports')) {
+          return;
+        }
+        const filtered = this.filteredBookings;
+        if (filtered.length === 0) {
+          if (window.UiView && typeof UiView.showToast === 'function') {
+            UiView.showToast('info', 'No Records to Export', 'No reservations match the selected report filters.');
+          }
+          return;
+        }
+        if (!window.PdfService || typeof PdfService.buildReportPdf !== 'function') {
+          if (window.UiView && typeof UiView.showToast === 'function') {
+            UiView.showToast('error', 'PDF Error', 'PDF report generator is not available. Please refresh the page.');
+          }
+          return;
+        }
+
+        const statusLabel   = this.selectedStatus === 'all' ? 'All Statuses' : Utils.formatStatusLabel(this.selectedStatus);
+        const userTypeLabel = this.selectedUserType === 'all' ? 'All Users' : `${this.selectedUserType} Users`;
+        const facilityLabel = this.facilityFilterDisplayLabel;
+        const periodLabel   = this.periodDisplayLabel;
+
+        const safeFacility = facilityLabel.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+        const safePeriod   = periodLabel.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+        const filename     = `SIC_Bookings_Report_${safeFacility}_${safePeriod}.pdf`;
+        const filterSummary = `${statusLabel} • ${userTypeLabel} • ${facilityLabel}`;
+
+        try {
+          const res = await PdfService.buildReportPdf(filtered, {
+            reportTitle:   `RESERVATION REPORT — ${periodLabel.toUpperCase()}`,
+            periodLabel:   periodLabel,
+            filterSummary: filterSummary,
+            filename:      filename
+          });
+
+          if (window.ActivityLogModel) {
+            ActivityLogModel.log('REPORT_EXPORT', 'Report', {
+              targetId:    res.verificationCode || filename,
+              targetLabel: `PDF Report (${periodLabel}) — Code ${res.verificationCode}`,
+              details:     {
+                format:           'PDF (Print-Only)',
+                filename:         res.filename,
+                verificationCode: res.verificationCode,
+                count:            res.recordCount,
+                filterSummary:    filterSummary
+              }
+            });
+          }
+
+          if (window.UiView && typeof UiView.showToast === 'function') {
+            UiView.showToast(
+              'success',
+              'Integrity PDF Report Downloaded',
+              `Saved ${res.filename} (${res.recordCount} records · Verify Code: ${res.verificationCode}).`
+            );
+          }
+        } catch (err) {
+          log.error('PDF report export failed:', err);
+          if (window.UiView && typeof UiView.showToast === 'function') {
+            UiView.showToast('error', 'PDF Export Failed', err?.message || 'Could not generate the PDF report.');
+          }
+        }
+      },
+
       exportToExcel() {
+        if (window.Session && !Session.requireAdmin('download Excel reports')) {
+          return;
+        }
         const filtered = this.filteredBookings;
         if (filtered.length === 0) {
           if (window.UiView && typeof UiView.showToast === 'function') {
@@ -569,17 +641,32 @@
         const safeFacility = facilityLabel.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
         const safePeriod   = periodLabel.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
         const filename     = `SIC_Bookings_Report_${safeFacility}_${safePeriod}.xlsx`;
+        const filterSummary = `${statusLabel} • ${userTypeLabel} • ${facilityLabel}`;
 
         const saved = buildAndDownloadExcelWorkbook(filtered, {
           reportTitle:   `RESERVATION REPORT — ${periodLabel.toUpperCase()}`,
           periodLabel:   periodLabel,
-          filterSummary: `${statusLabel} • ${userTypeLabel} • ${facilityLabel}`,
+          filterSummary: filterSummary,
           sheetName:     periodLabel,
           filename:      filename
         });
 
-        if (saved && window.UiView && typeof UiView.showToast === 'function') {
-          UiView.showToast('success', 'Excel Report Downloaded', `Saved ${saved} (${filtered.length} records).`);
+        if (saved) {
+          if (window.ActivityLogModel) {
+            ActivityLogModel.log('REPORT_EXPORT', 'Report', {
+              targetId:    saved,
+              targetLabel: `Excel Report (${periodLabel})`,
+              details:     {
+                format:        'Excel (.xlsx)',
+                filename:      saved,
+                count:         filtered.length,
+                filterSummary: filterSummary
+              }
+            });
+          }
+          if (window.UiView && typeof UiView.showToast === 'function') {
+            UiView.showToast('success', 'Excel Report Downloaded', `Saved ${saved} (${filtered.length} records).`);
+          }
         }
       }
     }

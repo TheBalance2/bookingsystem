@@ -33,22 +33,25 @@
   const confirmRestoreJsonBtn  = document.getElementById('confirmRestoreJsonBtn');
   let parsedRestoreItems       = [];
 
-  // ---- Mass Delete DOM ----
-  const massDeleteMonthInput      = document.getElementById('massDeleteMonthInput');
-  const massDeleteStatusFilter    = document.getElementById('massDeleteStatusFilter');
-  const massDeleteCountBadge      = document.getElementById('massDeleteCountBadge');
-  const massDeletePreviewBody     = document.getElementById('massDeletePreviewBody');
-  const massDeleteBackupFirstBtn  = document.getElementById('massDeleteBackupFirstBtn');
-  const massDeleteExpectedPhrase  = document.getElementById('massDeleteExpectedPhrase');
-  const massDeleteConfirmInput    = document.getElementById('massDeleteConfirmInput');
-  const executeMassDeleteBtn      = document.getElementById('executeMassDeleteBtn');
-  const massDeleteProgressWrap    = document.getElementById('massDeleteProgressWrap');
-  const massDeleteProgressBar     = document.getElementById('massDeleteProgressBar');
-  const massDeleteProgressText    = document.getElementById('massDeleteProgressText');
+  // ---- Yearly Archiving & Denied Retention DOM ----
+  const archiveYearSelect        = document.getElementById('archiveYearSelect');
+  const archiveYearCountBadge    = document.getElementById('archiveYearCountBadge');
+  const archiveYearPreviewBody   = document.getElementById('archiveYearPreviewBody');
+  const archiveYearBackupFirstBtn= document.getElementById('archiveYearBackupFirstBtn');
+  const archiveYearExpectedPhrase= document.getElementById('archiveYearExpectedPhrase');
+  const archiveYearConfirmInput  = document.getElementById('archiveYearConfirmInput');
+  const executeArchiveYearBtn    = document.getElementById('executeArchiveYearBtn');
+  const archiveYearProgressWrap  = document.getElementById('archiveYearProgressWrap');
+  const archiveYearProgressBar   = document.getElementById('archiveYearProgressBar');
+  const archiveYearProgressText  = document.getElementById('archiveYearProgressText');
+  const restoreArchiveYearSelect = document.getElementById('restoreArchiveYearSelect');
+  const executeRestoreYearBtn    = document.getElementById('executeRestoreYearBtn');
+  const deniedRetentionBadge     = document.getElementById('deniedRetentionBadge');
+  const deniedRetentionBody      = document.getElementById('deniedRetentionBody');
+  const runDeniedPurgeNowBtn     = document.getElementById('runDeniedPurgeNowBtn');
 
   const defaultMonth = ActivityLogModel ? ActivityLogModel.getCurrentMonthKey() : new Date().toISOString().slice(0, 7);
   if (backupMonthInput && !backupMonthInput.value) backupMonthInput.value = defaultMonth;
-  if (massDeleteMonthInput && !massDeleteMonthInput.value) massDeleteMonthInput.value = defaultMonth;
 
   function getBookingReservationDate(b) {
     return String(b.startDate || b.date || '').trim();
@@ -401,40 +404,86 @@
     });
   }
 
-  // ---- Mass Delete Bookings by Month ----
-  function getMassDeleteMatchingBookings() {
-    const ym     = massDeleteMonthInput ? massDeleteMonthInput.value : defaultMonth;
-    const status = massDeleteStatusFilter ? massDeleteStatusFilter.value : 'all';
-    const all    = window._allBookings || [];
+  // ---- Yearly Archiving (Past Years Only) & Restore ----
+  function getPastArchiveYears() {
+    const currentYear = new Date().getFullYear();
+    const yearSet = new Set([currentYear - 1]);
+    (window._allBookings || []).forEach(b => {
+      if (!b || b.archived === true) return;
+      const d = getBookingReservationDate(b);
+      if (d.length >= 4) {
+        const y = parseInt(d.slice(0, 4), 10);
+        if (Number.isFinite(y) && y < currentYear) yearSet.add(y);
+      }
+    });
+    return Array.from(yearSet).sort((a, b) => b - a);
+  }
 
-    return all.filter(b => {
+  function populateArchiveYearSelectors() {
+    const currentYear = new Date().getFullYear();
+    if (archiveYearSelect) {
+      const prev = archiveYearSelect.value;
+      const pastYears = getPastArchiveYears();
+      archiveYearSelect.innerHTML = pastYears
+        .map(y => `<option value="${y}">${y}</option>`)
+        .join('');
+      if (prev && pastYears.includes(Number(prev))) {
+        archiveYearSelect.value = prev;
+      }
+    }
+
+    if (restoreArchiveYearSelect) {
+      const prevRestore = restoreArchiveYearSelect.value;
+      const archivedYearSet = new Set();
+      (window._allBookings || []).forEach(b => {
+        if (!b || b.archived !== true) return;
+        const yr = Number(b.archiveYear) || parseInt(getBookingReservationDate(b).slice(0, 4), 10);
+        if (Number.isFinite(yr) && yr < currentYear + 5) archivedYearSet.add(yr);
+      });
+      const archivedYears = Array.from(archivedYearSet).sort((a, b) => b - a);
+      if (archivedYears.length === 0) {
+        restoreArchiveYearSelect.innerHTML = '<option value="">No archived years</option>';
+        if (executeRestoreYearBtn) executeRestoreYearBtn.disabled = true;
+      } else {
+        restoreArchiveYearSelect.innerHTML = archivedYears
+          .map(y => `<option value="${y}">${y}</option>`)
+          .join('');
+        if (prevRestore && archivedYears.includes(Number(prevRestore))) {
+          restoreArchiveYearSelect.value = prevRestore;
+        }
+        if (executeRestoreYearBtn) executeRestoreYearBtn.disabled = false;
+      }
+    }
+  }
+
+  function getArchiveYearMatchingBookings() {
+    const yr = archiveYearSelect ? String(archiveYearSelect.value || '') : '';
+    const currentYear = new Date().getFullYear();
+    if (!yr || Number(yr) >= currentYear) return [];
+    return (window._allBookings || []).filter(b => {
+      if (!b || b.archived === true) return false;
       const rDate = getBookingReservationDate(b);
-      if (!rDate.startsWith(ym + '-')) return false;
-      if (status !== 'all' && b.status !== status) return false;
-      return true;
+      return rDate.startsWith(yr + '-');
     });
   }
 
-  function getMassDeleteExpectedPhraseStr() {
-    const ym = massDeleteMonthInput ? massDeleteMonthInput.value : defaultMonth;
-    const [yr, mo] = ym.split('-');
-    const mIdx = parseInt(mo, 10) - 1;
-    const mName = MONTH_NAMES[mIdx] || ym;
-    return `DELETE ${mName} ${yr}`;
+  function getArchiveExpectedPhraseStr() {
+    const yr = archiveYearSelect ? String(archiveYearSelect.value || (new Date().getFullYear() - 1)) : String(new Date().getFullYear() - 1);
+    return `ARCHIVE ${yr}`;
   }
 
-  function renderMassDeletePreview() {
-    const matching = getMassDeleteMatchingBookings();
-    const phrase   = getMassDeleteExpectedPhraseStr();
+  function renderArchiveYearPreview() {
+    const matching = getArchiveYearMatchingBookings();
+    const phrase   = getArchiveExpectedPhraseStr();
 
-    if (massDeleteExpectedPhrase) massDeleteExpectedPhrase.textContent = phrase;
-    if (massDeleteCountBadge) {
-      massDeleteCountBadge.textContent = `${matching.length} matching booking(s)`;
+    if (archiveYearExpectedPhrase) archiveYearExpectedPhrase.textContent = phrase;
+    if (archiveYearCountBadge) {
+      archiveYearCountBadge.textContent = `${matching.length} matching booking(s)`;
     }
+    if (!archiveYearPreviewBody) return;
 
-    if (!massDeletePreviewBody) return;
     if (matching.length === 0) {
-      massDeletePreviewBody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--gray-400); padding:16px;">No bookings match the selected month and status filter.</td></tr>`;
+      archiveYearPreviewBody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--gray-400); padding:16px;">No active bookings found for the selected past year.</td></tr>`;
       return;
     }
 
@@ -457,96 +506,225 @@
     }).join('');
 
     if (matching.length > previewSlice.length) {
-      html += `<tr><td colspan="5" style="text-align:center; color:var(--gray-400); font-style:italic;">…and ${matching.length - previewSlice.length} more booking(s) in this month.</td></tr>`;
+      html += `<tr><td colspan="5" style="text-align:center; color:var(--gray-400); font-style:italic;">…and ${matching.length - previewSlice.length} more booking(s) in this year.</td></tr>`;
     }
-    massDeletePreviewBody.innerHTML = html;
+    archiveYearPreviewBody.innerHTML = html;
   }
 
-  if (massDeleteMonthInput)   massDeleteMonthInput.addEventListener('change', renderMassDeletePreview);
-  if (massDeleteStatusFilter) massDeleteStatusFilter.addEventListener('change', renderMassDeletePreview);
+  function renderDeniedRetentionPreview() {
+    const denied = (window._allBookings || []).filter(b => b && b.status === 'Rejected');
+    if (deniedRetentionBadge) {
+      deniedRetentionBadge.textContent = `${denied.length} denied booking(s)`;
+    }
+    if (!deniedRetentionBody) return;
 
-  if (massDeleteBackupFirstBtn) {
-    massDeleteBackupFirstBtn.addEventListener('click', async () => {
+    if (denied.length === 0) {
+      deniedRetentionBody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--gray-400); padding:16px;">No denied bookings currently stored.</td></tr>`;
+      return;
+    }
+
+    const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+    const nowMs = Date.now();
+
+    const getDeniedMs = (ts) => {
+      if (!ts) return NaN;
+      if (typeof ts.toMillis === 'function') return ts.toMillis();
+      if (typeof ts === 'object' && typeof ts.seconds === 'number') return ts.seconds * 1000;
+      const d = new Date(ts).getTime();
+      return Number.isNaN(d) ? NaN : d;
+    };
+
+    deniedRetentionBody.innerHTML = denied.slice(0, 25).map(b => {
+      const ref  = Utils.escapeHtml(b.referenceId || b.id);
+      const name = Utils.escapeHtml(Utils.getBookingRequesterName(b));
+      const loc  = Utils.escapeHtml(Utils.getBookingLocation(b));
+      const dMs  = getDeniedMs(b.deniedAt);
+      const deniedDateStr = Number.isNaN(dMs)
+        ? 'Pending 30-day stamp'
+        : new Date(dMs).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+      let countdownHtml;
+      if (Number.isNaN(dMs)) {
+        countdownHtml = '<span style="color:var(--gray-400);">30 days (grace period)</span>';
+      } else {
+        const remMs = (dMs + THIRTY_DAYS_MS) - nowMs;
+        if (remMs <= 0) {
+          countdownHtml = '<strong style="color:var(--danger);">Expired (Ready to purge)</strong>';
+        } else {
+          const daysLeft = Math.ceil(remMs / (24 * 60 * 60 * 1000));
+          countdownHtml = `<strong>${daysLeft} day${daysLeft === 1 ? '' : 's'}</strong>`;
+        }
+      }
+      return `
+        <tr>
+          <td><strong style="color:var(--navy);">${ref}</strong></td>
+          <td>${name}</td>
+          <td>${loc}</td>
+          <td>${Utils.escapeHtml(deniedDateStr)}</td>
+          <td>${countdownHtml}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  if (archiveYearSelect) archiveYearSelect.addEventListener('change', renderArchiveYearPreview);
+
+  if (archiveYearBackupFirstBtn) {
+    archiveYearBackupFirstBtn.addEventListener('click', async () => {
       if (!Session.requireAdmin('backup bookings')) return;
-      const ym = massDeleteMonthInput ? massDeleteMonthInput.value : defaultMonth;
-      const matching = getMassDeleteMatchingBookings();
+      const yr = archiveYearSelect ? archiveYearSelect.value : '';
+      const matching = getArchiveYearMatchingBookings();
       if (matching.length === 0) {
-        UiView.showToast('warning', 'Nothing to Backup', 'No bookings match the selected month.');
+        UiView.showToast('warning', 'Nothing to Backup', 'No active bookings match the selected past year.');
         return;
       }
-      exportBookingsToExcel(matching, ym, `Month ${ym}`);
-      exportBookingsToJson(matching, ym, `Month ${ym}`);
+      exportBookingsToExcel(matching, yr, `Year ${yr}`);
+      exportBookingsToJson(matching, yr, `Year ${yr}`);
       if (window.ActivityLogModel) {
         await ActivityLogModel.log('BOOKING_BACKUP', 'Data', {
-          targetId:    ym,
-          targetLabel: `Pre-delete Backup (${ym})`,
-          details:     { scope: `Month ${ym}`, format: 'Excel + JSON', count: matching.length }
+          targetId:    yr,
+          targetLabel: `Pre-archive Backup (${yr})`,
+          details:     { scope: `Year ${yr}`, format: 'Excel + JSON', count: matching.length }
         });
       }
-      UiView.showToast('success', 'Backup Downloaded', `Downloaded Excel and JSON backups for ${ym} (${matching.length} bookings).`);
+      UiView.showToast('success', 'Backup Downloaded', `Downloaded Excel and JSON backups for ${yr} (${matching.length} bookings).`);
     });
   }
 
-  if (executeMassDeleteBtn) {
-    executeMassDeleteBtn.addEventListener('click', async () => {
-      if (!Session.requireAdmin('mass delete bookings')) return;
-
-      const matching = getMassDeleteMatchingBookings();
-      if (matching.length === 0) {
-        UiView.showToast('warning', 'No Matching Bookings', 'There are no bookings to delete for the selected month/filter.');
+  if (executeArchiveYearBtn) {
+    executeArchiveYearBtn.addEventListener('click', async () => {
+      if (!Session.requireAdmin('archive yearly bookings')) return;
+      const yr = archiveYearSelect ? Number(archiveYearSelect.value) : 0;
+      const currentYear = new Date().getFullYear();
+      if (!yr || yr >= currentYear) {
+        UiView.showToast('warning', 'Invalid Year', `Only past years (before ${currentYear}) can be archived.`);
         return;
       }
 
-      const expected = getMassDeleteExpectedPhraseStr();
-      const typed    = (massDeleteConfirmInput ? massDeleteConfirmInput.value : '').trim().toUpperCase();
+      const matching = getArchiveYearMatchingBookings();
+      if (matching.length === 0) {
+        UiView.showToast('warning', 'No Matching Bookings', `There are no active bookings in ${yr} to archive.`);
+        return;
+      }
+
+      const expected = getArchiveExpectedPhraseStr();
+      const typed    = (archiveYearConfirmInput ? archiveYearConfirmInput.value : '').trim().toUpperCase();
       if (typed !== expected) {
         alert(`Please type "${expected}" in the confirmation box to proceed.`);
-        if (massDeleteConfirmInput) massDeleteConfirmInput.focus();
+        if (archiveYearConfirmInput) archiveYearConfirmInput.focus();
         return;
       }
 
-      const ym     = massDeleteMonthInput ? massDeleteMonthInput.value : defaultMonth;
-      const status = massDeleteStatusFilter ? massDeleteStatusFilter.value : 'all';
-
       if (window.UiView && typeof UiView.requirePassword === 'function') {
-        const verified = await UiView.requirePassword(`mass delete ${matching.length} booking(s) scheduled in ${ym}`);
+        const verified = await UiView.requirePassword(`archive ${matching.length} reservation(s) from year ${yr}`);
         if (!verified) return;
       }
 
-      executeMassDeleteBtn.innerHTML = '<span class="spinner"></span> Deleting...';
-      executeMassDeleteBtn.classList.add('loading');
-      executeMassDeleteBtn.disabled = true;
-      if (massDeleteProgressWrap) massDeleteProgressWrap.style.display = 'block';
+      executeArchiveYearBtn.innerHTML = '<span class="spinner"></span> Archiving...';
+      executeArchiveYearBtn.classList.add('loading');
+      executeArchiveYearBtn.disabled = true;
+      if (archiveYearProgressWrap) archiveYearProgressWrap.style.display = 'block';
 
       try {
-        const sampleRefs = matching.slice(0, 10).map(b => b.referenceId || b.id);
-        const deletedCount = await BookingModel.bulkRemove(matching, (done, total) => {
+        const actorLabel = (Session.profile && (Session.profile.email || Session.profile.fullName)) || 'Administrator';
+        const archivedCount = await BookingModel.archiveYear(matching, yr, actorLabel, (done, total) => {
           const pct = total > 0 ? Math.round((done / total) * 100) : 100;
-          if (massDeleteProgressBar)  massDeleteProgressBar.style.width = `${pct}%`;
-          if (massDeleteProgressText) massDeleteProgressText.textContent = `Deleted ${done} of ${total} booking(s)...`;
+          if (archiveYearProgressBar)  archiveYearProgressBar.style.width = `${pct}%`;
+          if (archiveYearProgressText) archiveYearProgressText.textContent = `Archived ${done} of ${total} booking(s)...`;
         });
 
         if (window.ActivityLogModel) {
-          await ActivityLogModel.log('BOOKING_BULK_DELETE', 'Data', {
-            targetId:    ym,
-            targetLabel: `Month ${ym} (${deletedCount} deleted)`,
-            details:     { month: ym, statusFilter: status, count: deletedCount, sampleRefs }
+          await ActivityLogModel.log('BOOKING_ARCHIVE', 'Data', {
+            targetId:    String(yr),
+            targetLabel: `Archived Year ${yr} (${archivedCount} bookings)`,
+            details:     { year: yr, count: archivedCount }
           });
         }
 
-        if (massDeleteConfirmInput) massDeleteConfirmInput.value = '';
-        UiView.showToast('warning', 'Mass Delete Complete', `Permanently deleted ${deletedCount} booking(s) from ${ym}.`);
-        renderMassDeletePreview();
+        if (archiveYearConfirmInput) archiveYearConfirmInput.value = '';
+        UiView.showToast('success', 'Year Archived', `Moved ${archivedCount} booking(s) from ${yr} to the Archived tab.`);
+        refreshView();
       } catch (err) {
-        Logger.error(LAYER, 'Mass delete failed:', err);
-        UiView.showToast('error', 'Mass Delete Failed', err?.message || 'Could not complete mass deletion.');
+        Logger.error(LAYER, 'Yearly archive failed:', err);
+        UiView.showToast('error', 'Archive Failed', err?.message || 'Could not archive bookings for that year.');
       } finally {
-        executeMassDeleteBtn.innerHTML = 'Permanently Delete Matching Bookings';
-        executeMassDeleteBtn.classList.remove('loading');
-        executeMassDeleteBtn.disabled = false;
+        executeArchiveYearBtn.innerHTML = 'Archive Selected Year';
+        executeArchiveYearBtn.classList.remove('loading');
+        executeArchiveYearBtn.disabled = false;
         setTimeout(() => {
-          if (massDeleteProgressWrap) massDeleteProgressWrap.style.display = 'none';
+          if (archiveYearProgressWrap) archiveYearProgressWrap.style.display = 'none';
         }, 1500);
+      }
+    });
+  }
+
+  if (executeRestoreYearBtn) {
+    executeRestoreYearBtn.addEventListener('click', async () => {
+      if (!Session.requireAdmin('restore archived bookings')) return;
+      const yr = restoreArchiveYearSelect ? Number(restoreArchiveYearSelect.value) : 0;
+      if (!yr) return;
+
+      const toRestore = (window._allBookings || []).filter(b =>
+        b && b.archived === true && (Number(b.archiveYear) === yr || getBookingReservationDate(b).startsWith(String(yr) + '-'))
+      );
+      if (toRestore.length === 0) {
+        UiView.showToast('info', 'Nothing to Restore', `No archived bookings found for ${yr}.`);
+        return;
+      }
+
+      if (!confirm(`Restore all ${toRestore.length} archived booking(s) from ${yr} back to active reservations?`)) return;
+
+      executeRestoreYearBtn.disabled = true;
+      try {
+        const count = await BookingModel.restoreArchived(toRestore);
+        if (window.ActivityLogModel) {
+          await ActivityLogModel.log('BOOKING_ARCHIVE_RESTORE', 'Data', {
+            targetId:    String(yr),
+            targetLabel: `Restored Archived Year ${yr} (${count} bookings)`,
+            details:     { year: yr, count }
+          });
+        }
+        UiView.showToast('success', 'Archive Restored', `Restored ${count} booking(s) from ${yr}.`);
+        refreshView();
+      } catch (err) {
+        Logger.error(LAYER, 'Restore archived year failed:', err);
+        UiView.showToast('error', 'Restore Failed', err?.message || 'Could not restore archived year.');
+      } finally {
+        executeRestoreYearBtn.disabled = false;
+      }
+    });
+  }
+
+  if (runDeniedPurgeNowBtn) {
+    runDeniedPurgeNowBtn.addEventListener('click', async () => {
+      if (!Session.requireAdmin('purge expired denied requests')) return;
+      if (window.UiView && typeof UiView.requirePassword === 'function') {
+        const verified = await UiView.requirePassword('permanently purge denied reservations older than 30 days');
+        if (!verified) return;
+      }
+
+      runDeniedPurgeNowBtn.disabled = true;
+      try {
+        const res = await BookingModel.purgeExpiredDenied(window._allBookings || []);
+        if (res.purgedCount > 0) {
+          if (window.ActivityLogModel) {
+            await ActivityLogModel.log('BOOKING_AUTO_PURGE', 'Data', {
+              targetId:    Utils.getLocalDateStr(new Date()),
+              targetLabel: `Purged ${res.purgedCount} Expired Denied Booking(s)`,
+              details:     { count: res.purgedCount, sampleRefs: (res.purgedRefs || []).slice(0, 15) }
+            });
+          }
+          UiView.showToast('warning', 'Expired Denied Bookings Purged', `Permanently deleted ${res.purgedCount} denied booking(s) older than 30 days.`);
+        } else {
+          UiView.showToast('info', 'No Expired Denied Bookings', res.stampedCount > 0
+            ? `Stamped ${res.stampedCount} legacy denied booking(s) with a 30-day countdown.`
+            : 'No denied reservations have reached the 30-day expiration threshold yet.');
+        }
+        refreshView();
+      } catch (err) {
+        Logger.error(LAYER, 'Manual denied purge failed:', err);
+        UiView.showToast('error', 'Purge Failed', err?.message || 'Could not complete denied bookings cleanup.');
+      } finally {
+        runDeniedPurgeNowBtn.disabled = false;
       }
     });
   }
@@ -666,8 +844,10 @@
 
   function refreshView() {
     populateYearOptions();
+    populateArchiveYearSelectors();
     updateBackupPreview();
-    renderMassDeletePreview();
+    renderArchiveYearPreview();
+    renderDeniedRetentionPreview();
     if (syncPublicScheduleCountText) {
       const count = (window._allBookings || []).length;
       syncPublicScheduleCountText.textContent = `${count} total booking(s) in database ready to sync.`;

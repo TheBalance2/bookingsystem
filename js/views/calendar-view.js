@@ -222,7 +222,7 @@
     calendar.getEvents().forEach(e => e.remove());
 
     (bookings || []).forEach(d => {
-      if (d.status !== 'Approved') return;
+      if (d.status !== 'Approved' || d.archived === true) return;
       const color = resolveBookingColor(d, colorMap);
       const sDate = d.startDate || d.date;
       const eDate = d.endDate || sDate;
@@ -297,6 +297,7 @@
     const isTooClose = !testingMode && (dateObj >= today && dateObj < minDate);
 
     const dayBookings = allApprovedBookings.filter(b => {
+      if (!b || b.archived === true) return false;
       const s = b.startDate || b.date;
       const e = b.endDate || s;
       return dateStr >= s && dateStr <= e;

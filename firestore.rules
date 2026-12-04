@@ -28,16 +28,18 @@ service cloud.firestore {
              && get(profilePath()).data.status == 'Active';
     }
 
-    // True Admin: manages Facility-In-Charge accounts, views activity logs,
-    // deletes single or monthly bookings, and performs backups/restores.
+    // True Admin: full access across the entire system — manages bookings,
+    // facilities, classrooms, vehicles, drivers, departments, settings,
+    // reports (PDF & Excel), staff accounts (Admin & FIC), activity logs,
+    // backups, yearly archiving, and deleting Denied bookings.
     function isSuperAdmin() {
       return hasActiveProfile()
              && get(profilePath()).data.role == 'admin';
     }
 
-    // Facility-In-Charge: approves/rejects bookings, assigns drivers, creates
-    // special bookings, and manages facilities, classrooms, vehicles, drivers,
-    // departments, and settings.
+    // Facility-In-Charge: focused on Managing Bookings (approve/deny,
+    // driver assignment, special bookings), Reports (PDF only), and
+    // PDF Signatories.
     function isFacilityInCharge() {
       return hasActiveProfile()
              && get(profilePath()).data.role == 'facility_incharge';
@@ -111,10 +113,9 @@ service cloud.firestore {
       allow read: if (request.auth != null && request.auth.uid == userId)
                   || isSuperAdmin();
 
-      // True Admin can ONLY create Facility-In-Charge accounts from the portal
-      // (no additional True Admin accounts can be created via client).
+      // True Admin can create Facility-In-Charge or additional Administrator accounts.
       allow create: if isSuperAdmin()
-                    && request.resource.data.role == 'facility_incharge'
+                    && request.resource.data.role in ['facility_incharge', 'admin']
                     && request.resource.data.status in ['Active', 'Inactive']
                     && request.resource.data.email is string;
 
@@ -154,41 +155,41 @@ service cloud.firestore {
     }
 
     // ============================================================
-    // FACILITIES
+    // FACILITIES (Admin-managed)
     // ============================================================
     match /facilities/{facilityId} {
       allow read:  if true;
-      allow write: if isFacilityInCharge();
+      allow write: if isSuperAdmin();
     }
 
     // Facility images — separated from facility docs to avoid
     // hitting the 1 MB Firestore document size limit.
     match /facility_images/{facilityId} {
       allow read:  if true;
-      allow write: if isFacilityInCharge();
+      allow write: if isSuperAdmin();
     }
 
     // ============================================================
-    // VEHICLES, DRIVERS, CLASSROOMS & DEPARTMENTS
+    // VEHICLES, DRIVERS, CLASSROOMS & DEPARTMENTS (Admin-managed)
     // ============================================================
     match /vehicles/{vehicleId} {
       allow read:  if true;
-      allow write: if isFacilityInCharge();
+      allow write: if isSuperAdmin();
     }
 
     match /drivers/{driverId} {
       allow read:  if true;
-      allow write: if isFacilityInCharge();
+      allow write: if isSuperAdmin();
     }
 
     match /classrooms/{classroomId} {
       allow read:  if true;
-      allow write: if isFacilityInCharge();
+      allow write: if isSuperAdmin();
     }
 
     match /departments/{departmentId} {
       allow read:  if true;
-      allow write: if isFacilityInCharge();
+      allow write: if isSuperAdmin();
     }
 
     // ============================================================
@@ -209,14 +210,12 @@ service cloud.firestore {
                         && counterIncrementedInSameWrite());
 
       // Update rules:
-      //  • Facility-In-Charge can update booking status / driver assignment.
-      //  • True Admin can backfill lookupKey during public schedule migration.
+      //  • Active Staff (True Admin & Facility-In-Charge) can approve/deny,
+      //    assign drivers, stamp deniedAt, and Admin can archive/restore bookings.
       //  • Public can ONLY mark a "Pending Payment" booking as
       //    "Payment Under Review" (receipt uploaded), and may only
       //    touch the three whitelisted fields.
-      allow update: if isFacilityInCharge()
-                    || (isSuperAdmin()
-                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lookupKey']))
+      allow update: if isStaff()
                     || (
                       resource.data.status == 'Pending Payment'
                       && request.resource.data.status == 'Payment Under Review'
@@ -224,8 +223,17 @@ service cloud.firestore {
                           .hasOnly(['status', 'hasReceipt', 'receiptUploadedAt'])
                     );
 
-      // ONLY True Admin can delete bookings (single or mass monthly delete).
-      allow delete: if isSuperAdmin();
+      // Permanent deletion is STRICTLY limited to Denied (status == 'Rejected') bookings:
+      //  • True Admin can delete a Denied booking at any time.
+      //  • Any active Staff member can run the 30-day auto-purge when deniedAt
+      //    is a Firestore timestamp at least 30 days in the past.
+      allow delete: if resource.data.status == 'Rejected'
+                    && (
+                      isSuperAdmin()
+                      || (isStaff()
+                          && resource.data.deniedAt is timestamp
+                          && resource.data.deniedAt < request.time - duration.value(30, 'd'))
+                    );
     }
 
     // ============================================================
@@ -244,8 +252,7 @@ service cloud.firestore {
                       && request.resource.data.status == getAfter(bookingPath(bookingId)).data.status
                     );
 
-      allow update: if isFacilityInCharge()
-                    || isSuperAdmin()
+      allow update: if isStaff()
                     || (
                       resource.data.status == 'Pending Payment'
                       && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
@@ -253,7 +260,9 @@ service cloud.firestore {
                       && getAfter(bookingPath(bookingId)).data.status == 'Payment Under Review'
                     );
 
-      allow delete: if isSuperAdmin();
+      // Staff may delete mirror records only when the parent booking is deleted (e.g. 30-day purge).
+      allow delete: if isSuperAdmin()
+                    || (isStaff() && !existsAfter(bookingPath(bookingId)));
     }
 
     // ============================================================
@@ -271,7 +280,10 @@ service cloud.firestore {
                     );
 
       allow update: if isSuperAdmin();
-      allow delete: if isSuperAdmin();
+      allow delete: if isSuperAdmin()
+                    || (isStaff()
+                        && resource.data.bookingId is string
+                        && !existsAfter(bookingPath(resource.data.bookingId)));
     }
 
     // ============================================================
@@ -289,7 +301,8 @@ service cloud.firestore {
                     );
 
       allow update: if false;
-      allow delete: if isSuperAdmin();
+      allow delete: if isSuperAdmin()
+                    || (isStaff() && !existsAfter(bookingPath(bookingId)));
     }
 
     // ============================================================
@@ -309,8 +322,9 @@ service cloud.firestore {
                       && request.resource.data.imageData.size() < 1000000
                     );
 
-      allow update: if isFacilityInCharge();
-      allow delete: if isSuperAdmin();
+      allow update: if isStaff();
+      allow delete: if isSuperAdmin()
+                    || (isStaff() && !existsAfter(bookingPath(bookingId)));
     }
 
     // ============================================================
@@ -319,36 +333,37 @@ service cloud.firestore {
     match /settings/bookingId {
       allow read: if true;
 
-      // Facility-In-Charge can initialize anytime; first public booking during working
-      // hours (or testing mode) can auto-seed default config (SIC-<year>, nextSequence = 2).
-      allow create: if isFacilityInCharge()
+      // True Admin can initialize anytime; Staff (Special Bookings) or first public booking
+      // during working hours (or testing mode) can auto-seed default config (SIC-<year>, nextSequence = 2).
+      allow create: if isSuperAdmin()
                     || (
-                      (isWorkingHours() || isTestingMode())
+                      (isStaff() || isWorkingHours() || isTestingMode())
                       && request.resource.data.keys().hasOnly(['prefix', 'year', 'nextSequence', 'updatedAt'])
                       && request.resource.data.prefix == 'SIC'
                       && request.resource.data.year is string
                       && request.resource.data.nextSequence == 2
                     );
 
-      // Facility-In-Charge can customize prefix/year or reset counter anytime.
-      // Public users during working hours (or testing mode) can ONLY increment nextSequence by +1.
-      allow update: if isFacilityInCharge()
+      // True Admin can customize prefix/year or reset counter anytime.
+      // Staff (Special Bookings) & public bookings during working hours (or testing mode)
+      // can ONLY increment nextSequence by +1.
+      allow update: if isSuperAdmin()
                     || (
-                      (isWorkingHours() || isTestingMode())
+                      (isStaff() || isWorkingHours() || isTestingMode())
                       && request.resource.data.diff(resource.data).affectedKeys()
                           .hasOnly(['nextSequence', 'updatedAt'])
                       && request.resource.data.nextSequence == resource.data.nextSequence + 1
                     );
 
-      allow delete: if isFacilityInCharge();
+      allow delete: if isSuperAdmin();
     }
 
     // ============================================================
-    // SETTINGS — Internal Booking PDF Signatories
+    // SETTINGS — Internal Booking PDF Signatories (Admin & FIC)
     // ============================================================
     match /settings/signatories {
       allow read:  if true;
-      allow write: if isFacilityInCharge();
+      allow write: if isStaff();
     }
 
     // ============================================================

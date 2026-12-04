@@ -394,15 +394,37 @@
   linkTimeRange('int');
   linkTimeRange('ext');
 
-  async function checkConflictAndRender(facility, startDate, endDate, startTime, endTime, warningId, textId, classroom = '', vehicles = []) {
-    const hasConflict = await BookingModel.hasScheduleConflict(facility, startDate, endDate, startTime, endTime, classroom, vehicles);
+  const conflictCheckSeq = { int: 0, ext: 0 };
+  const approvedConflictBlocked = { int: false, ext: false };
+
+  function setSubmitConflictLock(prefix, blocked) {
+    approvedConflictBlocked[prefix] = Boolean(blocked);
+    const btn = document.getElementById(prefix === 'int' ? 'intSubmitBtn' : 'extSubmitBtn');
+    if (!btn) return;
+    if (blocked) {
+      btn.disabled = true;
+      btn.title = 'This schedule conflicts with an already approved reservation. Please choose another schedule or venue.';
+    } else {
+      const isBusy = prefix === 'int' ? isIntSubmitting : isExtSubmitting;
+      if (!isBusy) btn.disabled = false;
+      btn.title = '';
+    }
+  }
+
+  async function checkConflictAndRender(prefix, facility, startDate, endDate, startTime, endTime, warningId, textId, classroom = '', vehicles = []) {
+    const reqId = ++conflictCheckSeq[prefix];
+    const res = await BookingModel.getPublicScheduleConflicts(facility, startDate, endDate, startTime, endTime, classroom, vehicles);
+    if (reqId !== conflictCheckSeq[prefix]) return res;
+
     const displayLabel = (Array.isArray(vehicles) && vehicles.length > 0)
       ? vehicles.join(', ')
       : ((Utils.isClassroomFacilityName(facility) && classroom)
           ? `${facility} (${classroom})`
           : facility);
-    BookingFormView.renderConflictWarning(warningId, textId, hasConflict, displayLabel, startDate, endDate, startTime, endTime);
-    return hasConflict;
+    const severity = res.hasApprovedConflict ? 'approved' : (res.hasPendingConflict ? 'pending' : 'none');
+    BookingFormView.renderConflictWarning(warningId, textId, severity, displayLabel, startDate, endDate, startTime, endTime);
+    setSubmitConflictLock(prefix, res.hasApprovedConflict);
+    return res;
   }
 
   function runIntConflictCheck() {
@@ -411,6 +433,7 @@
     const classroom = document.getElementById('intClassroom') ? document.getElementById('intClassroom').value : '';
     const vehicles  = isVeh ? getCheckedEquipment('vehicle') : [];
     checkConflictAndRender(
+      'int',
       isVeh ? '' : choice,
       document.getElementById('intStartDate').value,
       document.getElementById('intEndDate').value,
@@ -437,6 +460,7 @@
     const fac = document.getElementById('extFacility').value;
     const classroom = document.getElementById('extClassroom') ? document.getElementById('extClassroom').value : '';
     checkConflictAndRender(
+      'ext',
       fac,
       document.getElementById('extStartDate').value,
       document.getElementById('extEndDate').value,
@@ -683,7 +707,8 @@
         BookingFormView.updateClassroomVisibility('int');
         BookingFormView.updateIntDepartmentSchoolVisibility();
         BookingFormView.clearErrors('int');
-        document.getElementById('intConflictWarning').classList.remove('visible');
+        document.getElementById('intConflictWarning').classList.remove('visible', 'blocked');
+    setSubmitConflictLock('int', false);
         hideRateLimitBanner('int');
       }, 0);
     });
@@ -695,7 +720,8 @@
         BookingFormView.updateClassroomVisibility('ext');
         resetExtLoiUploadUi();
         BookingFormView.clearErrors('ext');
-        document.getElementById('extConflictWarning').classList.remove('visible');
+        document.getElementById('extConflictWarning').classList.remove('visible', 'blocked');
+    setSubmitConflictLock('ext', false);
         hideRateLimitBanner('ext');
       }, 0);
     });
@@ -846,14 +872,14 @@
 
       const firstName      = document.getElementById('intFirstName').value.trim().toUpperCase();
       const lastName       = document.getElementById('intLastName').value.trim().toUpperCase();
-      const middleInitial  = document.getElementById('intMiddleInitial').value.trim().toUpperCase();
+      const middleInitial  = Utils.orNA(document.getElementById('intMiddleInitial').value);
       const departmentRaw  = document.getElementById('intDepartment').value;
       const collegeSchool  = intCollegeSchoolEl ? intCollegeSchoolEl.value : '';
       const hasOffices     = intCollegeSchoolEl && intCollegeSchoolEl.dataset.hasOffices === '1';
       let officeHead       = '';
       if (intCollegeSchoolEl && intCollegeSchoolEl.selectedIndex >= 0) {
         const selOpt = intCollegeSchoolEl.options[intCollegeSchoolEl.selectedIndex];
-        officeHead = selOpt && selOpt.dataset ? (selOpt.dataset.headName || '') : '';
+        officeHead = selOpt && selOpt.dataset ? String(selOpt.dataset.headName || '').trim().toUpperCase() : '';
       }
       const finalDepartment = collegeSchool ? collegeSchool : departmentRaw;
       const position       = (document.getElementById('intPosition') ? document.getElementById('intPosition').value : '').trim().toUpperCase();
@@ -887,7 +913,6 @@
       let valid = true;
       if (!firstName)                     { BookingFormView.showError('intFirstNameError');     valid = false; }
       if (!lastName)                      { BookingFormView.showError('intLastNameError');      valid = false; }
-      if (!middleInitial)                 { BookingFormView.showError('intMiddleInitialError'); valid = false; }
       if (!departmentRaw) {
         BookingFormView.showError('intDepartmentError');
         valid = false;
@@ -922,6 +947,19 @@
       const filingDateStr = Utils.formatFilingDate(new Date());
 
       try {
+        // Fresh live check against Approved reservations BEFORE consuming rate-limit quota
+        const conflictRes = await checkConflictAndRender(
+          'int', facility, startDate, endDate, startTime, endTime,
+          'intConflictWarning', 'intConflictText', classroom, vehicle
+        );
+        if (conflictRes && conflictRes.hasApprovedConflict) {
+          const warnEl = document.getElementById('intConflictWarning');
+          if (warnEl && typeof warnEl.scrollIntoView === 'function') {
+            warnEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+          return;
+        }
+
         if (window.RateLimitService && typeof RateLimitService.checkAndConsume === 'function') {
           const rl = await RateLimitService.checkAndConsume(email);
           if (!rl.allowed) {
@@ -999,6 +1037,8 @@
         bookingRefId.textContent = refId;
         successModal.classList.add('visible');
         intForm.reset();
+        document.getElementById('intConflictWarning').classList.remove('visible', 'blocked');
+        setSubmitConflictLock('int', false);
       } catch (err) {
         Logger.error(LAYER, 'Internal submission error:', err);
         if (err && err.code === 'permission-denied') {
@@ -1008,7 +1048,7 @@
         }
       } finally {
         isIntSubmitting = false;
-        btn.disabled = false;
+        btn.disabled = Boolean(approvedConflictBlocked.int);
         btn.innerHTML = 'Submit Reservation';
         btn.classList.remove('loading');
       }
@@ -1032,13 +1072,13 @@
 
       const firstName       = document.getElementById('extFirstName').value.trim().toUpperCase();
       const lastName        = document.getElementById('extLastName').value.trim().toUpperCase();
-      const middleInitial   = document.getElementById('extMiddleInitial').value.trim().toUpperCase();
+      const middleInitial   = Utils.orNA(document.getElementById('extMiddleInitial').value);
       const agencyTypeRaw   = document.getElementById('extAgencyType').value;
       const agencyTypeOther = document.getElementById('extAgencyTypeOther').value.trim();
       const agencyType      = (agencyTypeRaw.startsWith('Other') && agencyTypeOther) ? agencyTypeOther : agencyTypeRaw;
-      const agencyName      = document.getElementById('extAgencyName').value.trim().toUpperCase();
-      const officeName      = document.getElementById('extOfficeName').value.trim().toUpperCase();
-      const position        = (document.getElementById('extPosition') ? document.getElementById('extPosition').value : '').trim().toUpperCase();
+      const agencyName      = Utils.orNA(document.getElementById('extAgencyName').value);
+      const officeName      = Utils.orNA(document.getElementById('extOfficeName').value);
+      const position        = Utils.orNA(document.getElementById('extPosition') ? document.getElementById('extPosition').value : '');
       const contact         = document.getElementById('extContact').value.trim();
       const email           = document.getElementById('extEmail').value.trim();
       const facility        = document.getElementById('extFacility').value;
@@ -1061,12 +1101,8 @@
       let valid = true;
       if (!firstName)                     { BookingFormView.showError('extFirstNameError');     valid = false; }
       if (!lastName)                      { BookingFormView.showError('extLastNameError');      valid = false; }
-      if (!middleInitial)                 { BookingFormView.showError('extMiddleInitialError'); valid = false; }
       if (!agencyTypeRaw)                 { BookingFormView.showError('extAgencyTypeError');    valid = false; }
       if (agencyTypeRaw.startsWith('Other') && !agencyTypeOther) { BookingFormView.showError('extAgencyTypeOtherError'); valid = false; }
-      if (!agencyName)                    { BookingFormView.showError('extAgencyNameError');    valid = false; }
-      if (!officeName)                    { BookingFormView.showError('extOfficeNameError');    valid = false; }
-      if (!position)                      { BookingFormView.showError('extPositionError');      valid = false; }
       if (!contact)                       { BookingFormView.showError('extContactError', 'Please enter your 11-digit contact number (e.g. 09171234567)'); valid = false; }
       else if (!Utils.isValidPhMobile(contact)) { BookingFormView.showError('extContactError', 'Contact number must be 11 digits starting with 09 (e.g. 09171234567)'); valid = false; }
       const addressInfo = AddressService.collect(BookingFormView.showError);
@@ -1105,10 +1141,23 @@
       btn.classList.add('loading');
 
       const combinedName  = Utils.formatCombinedName(lastName, firstName, middleInitial);
-      const combinedOrg   = `${agencyName} - ${officeName}`;
+      const combinedOrg   = Utils.formatExternalOrganization(agencyName, officeName);
       const filingDateStr = Utils.formatFilingDate(new Date());
 
       try {
+        // Fresh live check against Approved reservations BEFORE consuming rate-limit quota
+        const conflictRes = await checkConflictAndRender(
+          'ext', facility, startDate, endDate, startTime, endTime,
+          'extConflictWarning', 'extConflictText', classroom
+        );
+        if (conflictRes && conflictRes.hasApprovedConflict) {
+          const warnEl = document.getElementById('extConflictWarning');
+          if (warnEl && typeof warnEl.scrollIntoView === 'function') {
+            warnEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+          return;
+        }
+
         if (window.RateLimitService && typeof RateLimitService.checkAndConsume === 'function') {
           const rl = await RateLimitService.checkAndConsume(email);
           if (!rl.allowed) {
@@ -1213,6 +1262,8 @@
         if (extBookingRefId) extBookingRefId.textContent = refId;
         if (extSuccessModal) extSuccessModal.classList.add('visible');
         extForm.reset();
+        document.getElementById('extConflictWarning').classList.remove('visible', 'blocked');
+        setSubmitConflictLock('ext', false);
       } catch (err) {
         Logger.error(LAYER, 'External submission error:', err);
         if (err && err.code === 'permission-denied') {
@@ -1222,7 +1273,7 @@
         }
       } finally {
         isExtSubmitting = false;
-        btn.disabled = false;
+        btn.disabled = Boolean(approvedConflictBlocked.ext);
         btn.innerHTML = 'Submit Reservation';
         btn.classList.remove('loading');
       }

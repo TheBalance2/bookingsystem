@@ -228,7 +228,7 @@
   if (facilityForm) {
     facilityForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (window.Session && !Session.requireFic('manage facilities')) return;
+      if (window.Session && !Session.requireAdmin('manage facilities')) return;
 
       const name        = document.getElementById('facName').value.trim();
       const description = document.getElementById('facDescription').value.trim();
@@ -295,7 +295,7 @@
   }
 
   window.deleteFacility = function (docId) {
-    if (window.Session && !Session.requireFic('delete facilities')) return;
+    if (window.Session && !Session.requireAdmin('delete facilities')) return;
     const facility = allFacilities.find(f => f.id === docId);
     if (!facility) return;
 
@@ -307,7 +307,7 @@
   if (confirmDeleteBtn) {
     confirmDeleteBtn.addEventListener('click', async () => {
       if (!deletingFacilityId) return;
-      if (window.Session && !Session.requireFic('delete facilities')) return;
+      if (window.Session && !Session.requireAdmin('delete facilities')) return;
 
       try {
         const facility = allFacilities.find(f => f.id === deletingFacilityId);
@@ -370,7 +370,7 @@
   if (classroomForm) {
     classroomForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (window.Session && !Session.requireFic('manage classrooms')) return;
+      if (window.Session && !Session.requireAdmin('manage classrooms')) return;
 
       const name     = document.getElementById('clsName').value.trim();
       const capacity = document.getElementById('clsCapacity').value.trim();
@@ -419,7 +419,7 @@
   }
 
   window.deleteClassroom = function (docId) {
-    if (window.Session && !Session.requireFic('delete classrooms')) return;
+    if (window.Session && !Session.requireAdmin('delete classrooms')) return;
     const cls = allClassrooms.find(c => c.id === docId);
     if (!cls) return;
 
@@ -431,7 +431,7 @@
   if (confirmDeleteClassroomBtn) {
     confirmDeleteClassroomBtn.addEventListener('click', async () => {
       if (!deletingClassroomId) return;
-      if (window.Session && !Session.requireFic('delete classrooms')) return;
+      if (window.Session && !Session.requireAdmin('delete classrooms')) return;
 
       try {
         const cls = allClassrooms.find(c => c.id === deletingClassroomId);

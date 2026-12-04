@@ -36,6 +36,10 @@
       return Boolean(this.profile && this.profile.role === 'facility_incharge' && this.profile.status === 'Active');
     },
 
+    isStaff() {
+      return this.isAdmin() || this.isFacilityInCharge();
+    },
+
     getRoleLabel(role) {
       const r = role || (this.profile ? this.profile.role : '');
       if (r === 'admin') return 'Administrator';
@@ -43,12 +47,24 @@
       return 'Staff';
     },
 
-    requireFic(actionLabel = 'perform this action') {
-      if (!this.isFacilityInCharge()) {
+    requireStaff(actionLabel = 'perform this action') {
+      if (!this.isStaff()) {
         if (window.UiView && typeof UiView.showToast === 'function') {
-          UiView.showToast('error', 'Permission Denied', `Only the Facility-In-Charge can ${actionLabel}.`);
+          UiView.showToast('error', 'Permission Denied', `Only authorized staff (Administrator or Facility-In-Charge) can ${actionLabel}.`);
         } else {
-          alert(`Only the Facility-In-Charge can ${actionLabel}.`);
+          alert(`Only authorized staff can ${actionLabel}.`);
+        }
+        return false;
+      }
+      return true;
+    },
+
+    requireFic(actionLabel = 'perform this action') {
+      if (!this.isStaff()) {
+        if (window.UiView && typeof UiView.showToast === 'function') {
+          UiView.showToast('error', 'Permission Denied', `Only authorized staff can ${actionLabel}.`);
+        } else {
+          alert(`Only authorized staff can ${actionLabel}.`);
         }
         return false;
       }

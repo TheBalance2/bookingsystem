@@ -10,8 +10,8 @@
   'use strict';
 
   function canEditCatalog() {
-    if (!window.Session || !Session.profile) return true;
-    return Session.isFacilityInCharge();
+    if (!window.Session || !Session.profile) return false;
+    return Session.isAdmin();
   }
 
   function viewOnlyLabelHtml() {
@@ -55,8 +55,8 @@
           <td>
             ${editable ? `
               <div class="table-actions">
-                <button class="action-btn facility-edit" onclick="editFacility('${safeId}')" title="Edit">Edit</button>
-                <button class="action-btn reject" onclick="deleteFacility('${safeId}')" title="Delete">Delete</button>
+                ${Utils.iconButton({ icon: 'edit',   label: 'Edit Facility',   onclick: `editFacility('${safeId}')`,   variant: 'edit' })}
+                ${Utils.iconButton({ icon: 'delete', label: 'Delete Facility', onclick: `deleteFacility('${safeId}')`, variant: 'delete' })}
               </div>
             ` : viewOnlyLabelHtml()}
           </td>
@@ -95,8 +95,8 @@
           <td>
             ${editable ? `
               <div class="table-actions">
-                <button class="action-btn facility-edit" onclick="editClassroom('${safeId}')" title="Edit">Edit</button>
-                <button class="action-btn reject" onclick="deleteClassroom('${safeId}')" title="Delete">Delete</button>
+                ${Utils.iconButton({ icon: 'edit',   label: 'Edit Classroom',   onclick: `editClassroom('${safeId}')`,   variant: 'edit' })}
+                ${Utils.iconButton({ icon: 'delete', label: 'Delete Classroom', onclick: `deleteClassroom('${safeId}')`, variant: 'delete' })}
               </div>
             ` : viewOnlyLabelHtml()}
           </td>
@@ -175,8 +175,8 @@
           <td>
             ${editable ? `
               <div class="table-actions">
-                <button class="action-btn facility-edit" onclick="editVehicle('${safeId}')" title="Edit">Edit</button>
-                <button class="action-btn reject" onclick="deleteVehicle('${safeId}')" title="Delete">Delete</button>
+                ${Utils.iconButton({ icon: 'edit',   label: 'Edit Vehicle',   onclick: `editVehicle('${safeId}')`,   variant: 'edit' })}
+                ${Utils.iconButton({ icon: 'delete', label: 'Delete Vehicle', onclick: `deleteVehicle('${safeId}')`, variant: 'delete' })}
               </div>
             ` : viewOnlyLabelHtml()}
           </td>
@@ -215,8 +215,8 @@
           <td>
             ${editable ? `
               <div class="table-actions">
-                <button class="action-btn facility-edit" onclick="editDriver('${safeId}')" title="Edit">Edit</button>
-                <button class="action-btn reject" onclick="deleteDriver('${safeId}')" title="Delete">Delete</button>
+                ${Utils.iconButton({ icon: 'edit',   label: 'Edit Driver',   onclick: `editDriver('${safeId}')`,   variant: 'edit' })}
+                ${Utils.iconButton({ icon: 'delete', label: 'Delete Driver', onclick: `deleteDriver('${safeId}')`, variant: 'delete' })}
               </div>
             ` : viewOnlyLabelHtml()}
           </td>
@@ -250,8 +250,9 @@
                           d.status === 'Inactive' ? 'rejected' : 'pending';
       const category = Utils.escapeHtml(d.category || 'College');
       const name     = Utils.escapeHtml(d.name || '—');
-      const headName = d.headName
-        ? `<strong>${Utils.escapeHtml(d.headName)}</strong>`
+      const headUpper = String(d.headName || '').trim().toUpperCase();
+      const headName = headUpper
+        ? `<strong>${Utils.escapeHtml(headUpper)}</strong>`
         : '<span style="color:var(--gray-300); font-style:italic;">Not set (blank line on PDF)</span>';
       const status   = Utils.escapeHtml(d.status || 'Active');
       const safeId   = Utils.escapeHtml(d.id);
@@ -265,8 +266,8 @@
           <td>
             ${editable ? `
               <div class="table-actions">
-                <button class="action-btn facility-edit" onclick="editDepartment('${safeId}')" title="Edit">Edit</button>
-                <button class="action-btn reject" onclick="deleteDepartment('${safeId}')" title="Delete">Delete</button>
+                ${Utils.iconButton({ icon: 'edit',   label: 'Edit Office / School',   onclick: `editDepartment('${safeId}')`,   variant: 'edit' })}
+                ${Utils.iconButton({ icon: 'delete', label: 'Delete Office / School', onclick: `deleteDepartment('${safeId}')`, variant: 'delete' })}
               </div>
             ` : viewOnlyLabelHtml()}
           </td>

@@ -66,7 +66,12 @@
 
           const departments = [];
           snapshot.forEach(doc => {
-            departments.push({ id: doc.id, ...doc.data() });
+            const raw = doc.data() || {};
+            departments.push({
+              id: doc.id,
+              ...raw,
+              headName: String(raw.headName || '').trim().toUpperCase()
+            });
           });
           if (typeof onUpdate === 'function') onUpdate(departments, snapshot);
         }, err => {
@@ -80,7 +85,12 @@
         const snapshot = await db.collection('departments').orderBy('order', 'asc').get();
         const list = [];
         snapshot.forEach(doc => {
-          list.push({ id: doc.id, ...doc.data() });
+          const raw = doc.data() || {};
+          list.push({
+            id: doc.id,
+            ...raw,
+            headName: String(raw.headName || '').trim().toUpperCase()
+          });
         });
         if (list.length === 0) {
           let alreadySeeded = false;
@@ -112,7 +122,7 @@
         const data = {
           category:  payload.category || 'College',
           name:      String(payload.name || '').trim(),
-          headName:  String(payload.headName || '').trim(),
+          headName:  String(payload.headName || '').trim().toUpperCase(),
           status:    payload.status || 'Active',
           updatedAt: firebase.firestore.FieldValue.serverTimestamp()
         };

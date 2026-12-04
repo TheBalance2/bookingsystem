@@ -2902,3 +2902,109 @@ body:not(.role-fic) .fic-only {
 .details-conflict-banner strong {
   color: var(--danger);
 }
+
+
+/* ============================================================
+   ICON-ONLY TABLE ACTION BUTTONS & REPORT EXPORT CONTROLS
+   ============================================================ */
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--gray-200);
+  background: var(--white);
+  color: var(--navy);
+  cursor: pointer;
+  flex: 0 0 auto;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), transform var(--transition-fast);
+}
+
+.icon-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.icon-btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.icon-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.icon-btn--view,
+.icon-btn--edit {
+  color: var(--navy);
+  background: var(--off-white);
+  border-color: var(--gray-200);
+}
+
+.icon-btn--view:hover:not(:disabled),
+.icon-btn--edit:hover:not(:disabled) {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: var(--white);
+}
+
+.icon-btn--approve {
+  color: #15803d;
+  background: #f0fdf4;
+  border-color: rgba(22, 163, 74, 0.35);
+}
+
+.icon-btn--approve:hover:not(:disabled) {
+  background: #16a34a;
+  border-color: #16a34a;
+  color: var(--white);
+}
+
+.icon-btn--deny,
+.icon-btn--delete {
+  color: var(--danger);
+  background: #fef2f2;
+  border-color: rgba(220, 38, 38, 0.32);
+}
+
+.icon-btn--deny:hover:not(:disabled),
+.icon-btn--delete:hover:not(:disabled) {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--white);
+}
+
+.icon-btn--restore {
+  color: #92400e;
+  background: #fffbeb;
+  border-color: rgba(212, 168, 67, 0.55);
+}
+
+.icon-btn--restore:hover:not(:disabled) {
+  background: var(--gold-dark);
+  border-color: var(--gold-dark);
+  color: var(--navy);
+}
+
+.icon-btn--warning {
+  color: #b45309;
+  background: #fffbeb;
+  border-color: rgba(217, 119, 6, 0.4);
+}
+
+.icon-btn--warning:hover:not(:disabled) {
+  background: #d97706;
+  border-color: #d97706;
+  color: var(--white);
+}
+
+.report-export-actions {
+  display: flex;
+  flex-direction: row !important;
+  align-items: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}

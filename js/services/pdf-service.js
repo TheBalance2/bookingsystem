@@ -290,9 +290,13 @@
       ? ((data.parentDepartment && data.collegeSchool)
           ? `${data.parentDepartment} – ${data.collegeSchool}`
           : (data.collegeSchool || data.department || ''))
-      : (data.organization || [data.agencyName || data.agency, data.officeName].filter(Boolean).join(' – ') || '');
+      : (data.organization
+          ? String(data.organization)
+          : (typeof Utils !== 'undefined' && typeof Utils.formatExternalOrganization === 'function'
+              ? Utils.formatExternalOrganization(data.agencyName || data.agency, data.officeName)
+              : ([data.agencyName || data.agency, data.officeName].filter(Boolean).join(' – ') || 'N/A')));
 
-    const positionStr = data.position || '';
+    const positionStr = (!isInternal && !data.position) ? 'N/A' : (data.position || '');
     const contactStr  = data.contactNumber || data.contact || '';
     const emailStr    = data.email || '';
     const addressStr  = isInternal
@@ -561,7 +565,7 @@
 
     const sigs = (data && data.signatories) || pdfSignatories || {};
     const autoRequesterName = requesterName;
-    const autoOfficeHead    = isInternal ? String(data.officeHead || '').trim() : '';
+    const autoOfficeHead    = isInternal ? String(data.officeHead || '').trim().toUpperCase() : '';
 
     // Column X bounds for signature lines
     const c1Start = leftX + 2.0;
@@ -806,7 +810,9 @@
       ? Utils.getBookingRequesterName(d, '')
       : '');
 
-    const organization = d.organization || [d.agencyName || d.agency, d.officeName].filter(Boolean).join(' - ') || '';
+    const organization = d.organization || (typeof Utils !== 'undefined' && typeof Utils.formatExternalOrganization === 'function'
+      ? Utils.formatExternalOrganization(d.agencyName || d.agency, d.officeName)
+      : ([d.agencyName || d.agency, d.officeName].filter(Boolean).join(' - ') || 'N/A'));
     const contact = d.contactNumber || d.contact || '';
     const shortAddress = d.shortAddress || resolveExternalShortAddress(d);
 
@@ -1056,6 +1062,297 @@
     }
   }
 
+  function generateEphemeralOwnerPassword() {
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*';
+    let out = '';
+    if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+      const bytes = new Uint8Array(32);
+      crypto.getRandomValues(bytes);
+      for (let i = 0; i < bytes.length; i++) {
+        out += alphabet[bytes[i] % alphabet.length];
+      }
+      return out;
+    }
+    for (let i = 0; i < 32; i++) {
+      out += alphabet[Math.floor(Math.random() * alphabet.length)];
+    }
+    return out;
+  }
+
+  async function computeReportVerificationCode(canonicalPayload) {
+    const raw = String(canonicalPayload || '');
+    try {
+      if (typeof crypto !== 'undefined' && crypto.subtle && typeof TextEncoder !== 'undefined') {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+        const hex = Array.from(new Uint8Array(buf))
+          .map(b => b.toString(16).padStart(2, '0'))
+          .join('')
+          .toUpperCase();
+        const code12 = hex.slice(0, 12);
+        return `${code12.slice(0, 4)}-${code12.slice(4, 8)}-${code12.slice(8, 12)}`;
+      }
+    } catch (_) { /* fallback below */ }
+    // Deterministic 48-bit hex fallback when Web Crypto is unavailable (plain HTTP)
+    let h1 = 0x811c9dc5;
+    let h2 = 0x01000193;
+    for (let i = 0; i < raw.length; i++) {
+      const c = raw.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+      h2 = Math.imul(h2 ^ (c + i), 0x85ebca6b) >>> 0;
+    }
+    const hex = (h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0')).slice(0, 12).toUpperCase();
+    return `${hex.slice(0, 4)}-${hex.slice(4, 8)}-${hex.slice(8, 12)}`;
+  }
+
+  // Generates a landscape A4, print-only integrity PDF report with SHA-256 verification code.
+  async function buildReportPdf(bookings, meta = {}) {
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+      throw new Error('jsPDF library is not loaded.');
+    }
+
+    const list          = Array.isArray(bookings) ? bookings : [];
+    const reportTitle   = String(meta.reportTitle || 'RESERVATION REPORT').trim();
+    const filterSummary = String(meta.filterSummary || 'All Records').trim();
+    const periodLabel   = String(meta.periodLabel || '').trim();
+    const filename      = String(meta.filename || `SIC_Bookings_Report_${Date.now()}.pdf`).trim();
+    const generatedAt   = new Date();
+    const generatedIso  = generatedAt.toISOString();
+    const generatedStr  = generatedAt.toLocaleString('en-PH', {
+      year: 'numeric', month: 'short', day: 'numeric',
+      hour: 'numeric', minute: '2-digit', second: '2-digit'
+    });
+
+    const profile       = (window.Session && Session.profile) || null;
+    const actorName     = (profile && profile.fullName) || meta.actorName || 'Staff';
+    const actorRole     = (window.Session && typeof Session.getRoleLabel === 'function')
+      ? Session.getRoleLabel(profile && profile.role)
+      : 'Staff';
+    const actorEmail    = (profile && profile.email) || meta.actorEmail || '';
+
+    const canonicalRows = list.map(b => [
+      b.referenceId || b.id || '',
+      b.status || '',
+      b.userType || '',
+      b.facility || '',
+      b.startDate || b.date || '',
+      b.startTime || '',
+      b.endTime || ''
+    ].join('|')).join(';');
+
+    const verificationCode = await computeReportVerificationCode(
+      `${reportTitle}|${filterSummary}|${periodLabel}|${generatedIso}|${actorEmail}|${list.length}|${canonicalRows}`
+    );
+
+    const { jsPDF } = window.jspdf;
+    const ownerPassword = generateEphemeralOwnerPassword();
+
+    let doc;
+    try {
+      doc = new jsPDF({
+        orientation: 'landscape',
+        unit:        'mm',
+        format:      'a4',
+        encryption: {
+          userPassword:    '',
+          ownerPassword:   ownerPassword,
+          userPermissions: ['print']
+        }
+      });
+    } catch (encErr) {
+      Logger.warn(LAYER, 'jsPDF encryption option unavailable, generating standard PDF:', encErr);
+      doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+    }
+
+    const pageW = doc.internal.pageSize.getWidth();
+    const pageH = doc.internal.pageSize.getHeight();
+    const marginX = 12;
+
+    const logoAsset = await loadLogoAsset();
+
+    // Header Banner
+    doc.setFillColor(10, 22, 40); // Navy #0a1628
+    doc.rect(0, 0, pageW, 28, 'F');
+    doc.setFillColor(212, 168, 67); // Gold #d4a843
+    doc.rect(0, 28, pageW, 1.5, 'F');
+
+    if (logoAsset && logoAsset.img) {
+      try {
+        doc.addImage(logoAsset.img, logoAsset.format || 'PNG', marginX, 4, 20, 20);
+      } catch (_) {}
+    }
+
+    const textLeft = (logoAsset && logoAsset.img) ? marginX + 24 : marginX;
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(13);
+    doc.text('SAN ISIDRO COLLEGE — MALAYBALAY CITY, BUKIDNON', textLeft, 11.5);
+
+    doc.setFontSize(10.5);
+    doc.setTextColor(212, 168, 67);
+    doc.text(reportTitle, textLeft, 18.2);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.2);
+    doc.setTextColor(226, 232, 240);
+    doc.text(`Filters: ${filterSummary}   |   Total Records: ${list.length}`, textLeft, 24.0);
+
+    // Verification pill on top right
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
+    doc.setTextColor(212, 168, 67);
+    doc.text(`VERIFICATION CODE: ${verificationCode}`, pageW - marginX, 11.5, { align: 'right' });
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.6);
+    doc.setTextColor(203, 213, 225);
+    doc.text(`Generated: ${generatedStr}`, pageW - marginX, 17.5, { align: 'right' });
+    doc.text('Document Protection: Print-Only (Editing Disabled)', pageW - marginX, 23.0, { align: 'right' });
+
+    // Executive Summary strip
+    const countApproved = list.filter(b => b.status === 'Approved').length;
+    const countPending  = list.filter(b => b.status === 'Pending' || b.status === 'Pending Payment' || b.status === 'Payment Under Review').length;
+    const countDenied   = list.filter(b => b.status === 'Rejected').length;
+    const countInternal = list.filter(b => (b.userType || 'Internal') === 'Internal').length;
+    const countExternal = list.filter(b => b.userType === 'External').length;
+
+    const summaryItems = [
+      { label: 'Total Records', value: String(list.length) },
+      { label: 'Approved',      value: String(countApproved) },
+      { label: 'Pending / Rev', value: String(countPending) },
+      { label: 'Denied',        value: String(countDenied) },
+      { label: 'Internal',      value: String(countInternal) },
+      { label: 'External',      value: String(countExternal) }
+    ];
+
+    const summaryY = 33;
+    const boxGap = 3;
+    const boxW = (pageW - marginX * 2 - boxGap * (summaryItems.length - 1)) / summaryItems.length;
+    summaryItems.forEach((item, i) => {
+      const bx = marginX + i * (boxW + boxGap);
+      doc.setFillColor(248, 250, 252);
+      doc.setDrawColor(203, 213, 225);
+      doc.roundedRect(bx, summaryY, boxW, 13, 1.5, 1.5, 'FD');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(11);
+      doc.setTextColor(10, 22, 40);
+      doc.text(item.value, bx + boxW / 2, summaryY + 6.8, { align: 'center' });
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.2);
+      doc.setTextColor(100, 116, 139);
+      doc.text(item.label.toUpperCase(), bx + boxW / 2, summaryY + 11.2, { align: 'center' });
+    });
+
+    const tableRows = list.map(b => {
+      const sDate = b.startDate || b.date || '—';
+      const eDate = b.endDate || sDate;
+      const dateStr = sDate === eDate ? sDate : `${sDate} to ${eDate}`;
+      const timeStr = Utils.formatTimeRange12(b.startTime, b.endTime);
+      const deptOrg = (b.userType || 'Internal') === 'Internal'
+        ? ((b.parentDepartment && b.collegeSchool && b.parentDepartment !== b.collegeSchool)
+            ? `${b.parentDepartment} (${b.collegeSchool})`
+            : (b.parentDepartment || b.department || b.collegeSchool || '—'))
+        : (typeof Utils.formatExternalOrganization === 'function'
+            ? Utils.formatExternalOrganization(b.agencyName || b.organization || b.agency, b.officeName)
+            : ([b.agencyName || b.organization || b.agency, b.officeName].filter(Boolean).join(' - ') || 'N/A'));
+      const loc = Utils.getBookingLocation(b, '—');
+      const statusLabel = Utils.formatStatusLabel(b.status || 'Approved') + (b.archived === true ? ' [Archived]' : '');
+      return [
+        b.referenceId || '—',
+        Utils.getBookingRequesterName(b, '—'),
+        b.userType || 'Internal',
+        deptOrg,
+        loc,
+        dateStr,
+        timeStr,
+        statusLabel,
+        String(b.purpose || '—').slice(0, 120)
+      ];
+    });
+
+    if (typeof doc.autoTable === 'function') {
+      doc.autoTable({
+        startY: 50,
+        margin: { left: marginX, right: marginX, bottom: 18 },
+        head: [['Ref ID', 'Requester', 'Type', 'Dept / Organization', 'Facility / Vehicle', 'Date', 'Time', 'Status', 'Purpose']],
+        body: tableRows,
+        theme: 'grid',
+        headStyles: {
+          fillColor: [10, 22, 40],
+          textColor: [255, 255, 255],
+          fontStyle: 'bold',
+          fontSize: 7.8,
+          cellPadding: 2.2
+        },
+        bodyStyles: {
+          fontSize: 7.4,
+          textColor: [30, 41, 59],
+          cellPadding: 2.0,
+          overflow: 'linebreak'
+        },
+        alternateRowStyles: {
+          fillColor: [248, 250, 252]
+        },
+        columnStyles: {
+          0: { cellWidth: 26, fontStyle: 'bold' },
+          1: { cellWidth: 34 },
+          2: { cellWidth: 16 },
+          3: { cellWidth: 42 },
+          4: { cellWidth: 34 },
+          5: { cellWidth: 26 },
+          6: { cellWidth: 28 },
+          7: { cellWidth: 22 },
+          8: { cellWidth: 'auto' }
+        }
+      });
+    } else {
+      // Lightweight text fallback if autoTable plugin fails to load
+      let cy = 54;
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.setTextColor(30, 41, 59);
+      tableRows.forEach(row => {
+        if (cy > pageH - 22) {
+          doc.addPage();
+          cy = 18;
+        }
+        doc.text(row.slice(0, 8).join('  |  ').slice(0, 165), marginX, cy);
+        cy += 5.5;
+      });
+    }
+
+    // Integrity Footer on every page
+    const totalPages = doc.getNumberOfPages();
+    const footerActor = actorEmail
+      ? `${actorName} (${actorRole} · ${actorEmail})`
+      : `${actorName} (${actorRole})`;
+
+    for (let p = 1; p <= totalPages; p++) {
+      doc.setPage(p);
+      doc.setDrawColor(203, 213, 225);
+      doc.line(marginX, pageH - 13, pageW - marginX, pageH - 13);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.2);
+      doc.setTextColor(71, 85, 105);
+      doc.text(`Generated by: ${footerActor}   |   ${generatedStr}`, marginX, pageH - 8.2);
+
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(10, 22, 40);
+      doc.text(`Verify Code: ${verificationCode}`, pageW / 2, pageH - 8.2, { align: 'center' });
+
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(71, 85, 105);
+      doc.text(`Page ${p} of ${totalPages}`, pageW - marginX, pageH - 8.2, { align: 'right' });
+    }
+
+    doc.save(filename);
+    return {
+      filename,
+      verificationCode,
+      recordCount: list.length,
+      generatedAtIso: generatedIso
+    };
+  }
+
   window.generateExternalBookingPDF = generateExternalBookingPDF;
   window.generateInternalBookingPDF = generateInternalBookingPDF;
 
@@ -1073,6 +1370,7 @@
     buildBookingPdfDownloadUrl,
     downloadLastExternalPDF,
     downloadLastInternalPDF,
-    getBookingPdfFilename
+    getBookingPdfFilename,
+    buildReportPdf
   };
 })();

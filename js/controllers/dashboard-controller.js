@@ -50,16 +50,48 @@
 
   // ---- Auth Guard & Live Role Profile Enforcement ----
   let unsubscribeSelfProfile = null;
+  let dailyAutoPurgeAttempted = false;
+  const AUTO_PURGE_DATE_KEY = 'sic_denied_autopurge_last_date';
 
   function applyRoleFormRestrictions() {
-    const isAdmin = Boolean(window.Session && Session.isAdmin());
-    ['bookingIdConfigForm', 'signatoriesForm'].forEach(formId => {
-      const form = document.getElementById(formId);
-      if (!form) return;
-      form.querySelectorAll('input, select, textarea, button').forEach(el => {
-        el.disabled = isAdmin;
-      });
-    });
+    // True Admin has full access to all forms (Booking ID & Signatories);
+    // Facility-In-Charge edits Signatories and is blocked from Admin-only views via switchView & rules.
+  }
+
+  async function runDailyDeniedAutoPurgeIfDue(bookings) {
+    if (dailyAutoPurgeAttempted) return;
+    if (!window.BookingModel || typeof BookingModel.purgeExpiredDenied !== 'function') return;
+    if (!window.Session || (typeof Session.isStaff === 'function' ? !Session.isStaff() : (!Session.isAdmin() && !Session.isFacilityInCharge()))) return;
+
+    const todayKey = Utils.getLocalDateStr(new Date());
+    try {
+      if (localStorage.getItem(AUTO_PURGE_DATE_KEY) === todayKey) {
+        dailyAutoPurgeAttempted = true;
+        return;
+      }
+    } catch (_) {}
+
+    dailyAutoPurgeAttempted = true;
+    try {
+      const result = await BookingModel.purgeExpiredDenied(bookings);
+      try { localStorage.setItem(AUTO_PURGE_DATE_KEY, todayKey); } catch (_) {}
+      if (result && result.purgedCount > 0) {
+        if (window.ActivityLogModel) {
+          ActivityLogModel.log('BOOKING_AUTO_PURGE', 'Data', {
+            targetId:    todayKey,
+            targetLabel: `Auto-purged ${result.purgedCount} Denied booking(s) (>= 30 days)`,
+            details:     { count: result.purgedCount, sampleRefs: (result.purgedRefs || []).slice(0, 15) }
+          });
+        }
+        UiView.showToast(
+          'info',
+          'Auto-Cleanup Completed',
+          `Automatically deleted ${result.purgedCount} denied reservation(s) older than 30 days.`
+        );
+      }
+    } catch (err) {
+      Logger.warn(LAYER, 'Daily denied auto-purge skipped:', err?.code || err);
+    }
   }
 
   AuthModel.onChange(async (user) => {
@@ -96,6 +128,9 @@
     Session.set(profile);
     DashboardView.renderAdminInfo(user, profile);
     applyRoleFormRestrictions();
+    if (typeof window.initReportsView === 'function') {
+      window.initReportsView();
+    }
 
     // Live listener: if the Admin deactivates or deletes this account mid-session,
     // immediately sign out and redirect to admin.html.
@@ -182,6 +217,7 @@
       if (currentView === 'dataManagement' && window.DataManagementController && typeof DataManagementController.refreshView === 'function') {
         DataManagementController.refreshView();
       }
+      runDailyDeniedAutoPurgeIfDue(allBookings);
     });
   }
 
@@ -244,11 +280,15 @@
   }
 
   function getStatusFilteredBookings() {
-    if (activeFilter === 'all') return allBookings;
-    if (activeFilter === 'Pending') {
-      return allBookings.filter(b => b.status === 'Pending' || b.status === 'Pending Payment');
+    if (activeFilter === 'Archived') {
+      return allBookings.filter(b => b.archived === true);
     }
-    return allBookings.filter(b => b.status === activeFilter);
+    const active = allBookings.filter(b => b.archived !== true);
+    if (activeFilter === 'all') return active;
+    if (activeFilter === 'Pending') {
+      return active.filter(b => b.status === 'Pending' || b.status === 'Pending Payment');
+    }
+    return active.filter(b => b.status === activeFilter);
   }
 
   function getFilteredBookings() {
@@ -554,7 +594,7 @@
 
   // ---- Approve / Reject / View Details / Delete ----
   async function updateBookingStatus(docId, newStatus, extraFields = {}) {
-    if (window.Session && !Session.requireFic(`${newStatus.toLowerCase()} reservations`)) return;
+    if (window.Session && !Session.requireStaff(`${newStatus.toLowerCase()} reservations`)) return;
     try {
       const data = await BookingModel.updateStatus(docId, newStatus, extraFields);
       if (data) {
@@ -682,7 +722,7 @@
   let isApprovingBooking = false;
 
   window.approveBooking = async function (docId, driverPayload) {
-    if (window.Session && !Session.requireFic('approve reservations')) return;
+    if (window.Session && !Session.requireStaff('approve reservations')) return;
     if (isApprovingBooking) return;
 
     const booking = allBookings.find(b => b.id === docId);
@@ -804,7 +844,7 @@
   }
 
   window.rejectBooking = async function (docId, presetReason = '') {
-    if (window.Session && !Session.requireFic('deny reservations')) return;
+    if (window.Session && !Session.requireStaff('deny reservations')) return;
     const booking = allBookings.find(b => b.id === docId);
 
     if (!denyBookingModal || !denyReasonInput) {
@@ -977,13 +1017,41 @@
   const confirmDeleteBookingBtn = document.getElementById('confirmDeleteBookingBtn');
 
   window.deleteBooking = function (docId) {
-    if (window.Session && !Session.requireAdmin('delete bookings')) return;
+    if (window.Session && !Session.requireAdmin('delete denied bookings')) return;
     const booking = allBookings.find(b => b.id === docId);
     if (!booking) return;
+
+    if (booking.status !== 'Rejected') {
+      UiView.showToast('warning', 'Delete Restricted', 'Only Denied reservations can be permanently deleted. Use Yearly Archive in Backup & Cleanup for other records.');
+      return;
+    }
 
     deletingBookingId = docId;
     if (deleteBookingRef) deleteBookingRef.textContent = `"${booking.referenceId || docId}"`;
     if (deleteBookingModal) deleteBookingModal.classList.add('visible');
+  };
+
+  window.restoreBooking = async function (docId) {
+    if (window.Session && !Session.requireAdmin('restore archived reservations')) return;
+    const booking = allBookings.find(b => b.id === docId);
+    if (!booking || booking.archived !== true) return;
+
+    if (!confirm(`Restore archived reservation "${booking.referenceId || docId}" back to active reservations?`)) return;
+
+    try {
+      await BookingModel.restoreArchived([booking]);
+      if (window.ActivityLogModel) {
+        ActivityLogModel.log('BOOKING_ARCHIVE_RESTORE', 'Data', {
+          targetId:    docId,
+          targetLabel: booking.referenceId || docId,
+          details:     { referenceId: booking.referenceId || '', archiveYear: booking.archiveYear || '' }
+        });
+      }
+      UiView.showToast('success', 'Reservation Restored', `Booking "${booking.referenceId || docId}" has been restored from archive.`);
+    } catch (err) {
+      Logger.error(LAYER, 'Restore booking error:', err);
+      UiView.showToast('error', 'Error', 'Failed to restore archived booking.');
+    }
   };
 
   window.closeDeleteBookingModal = function () {
@@ -994,14 +1062,19 @@
   if (confirmDeleteBookingBtn) {
     confirmDeleteBookingBtn.addEventListener('click', async () => {
       if (!deletingBookingId) return;
-      if (window.Session && !Session.requireAdmin('delete bookings')) return;
+      if (window.Session && !Session.requireAdmin('delete denied bookings')) return;
 
       const booking = allBookings.find(b => b.id === deletingBookingId);
       const targetId = deletingBookingId;
       window.closeDeleteBookingModal();
 
+      if (!booking || booking.status !== 'Rejected') {
+        UiView.showToast('warning', 'Delete Restricted', 'Only Denied reservations can be permanently deleted.');
+        return;
+      }
+
       if (window.UiView && typeof UiView.requirePassword === 'function') {
-        const verified = await UiView.requirePassword(`permanently delete booking "${booking?.referenceId || targetId}"`);
+        const verified = await UiView.requirePassword(`permanently delete denied booking "${booking?.referenceId || targetId}"`);
         if (!verified) return;
       }
 
@@ -1009,7 +1082,7 @@
         const hasReceipt = Boolean(booking && (booking.hasReceipt || booking.receiptUploadedAt));
         const hasLetterOfIntent = Boolean(booking && booking.hasLetterOfIntent);
         const lookupKey = (booking && booking.lookupKey) || '';
-        await BookingModel.remove(targetId, hasReceipt, hasLetterOfIntent, lookupKey);
+        await BookingModel.remove(targetId, hasReceipt, hasLetterOfIntent, lookupKey, booking.status);
         if (window.ActivityLogModel) {
           ActivityLogModel.log('BOOKING_DELETE', 'Data', {
             targetId,
@@ -1068,8 +1141,12 @@
   ].filter(Boolean);
 
   function switchView(view) {
-    if ((view === 'accounts' || view === 'activityLogs' || view === 'dataManagement')
-        && window.Session && !Session.requireAdmin('access Administration pages')) {
+    const adminOnlyViews = new Set([
+      'facilities', 'vehicles', 'departments', 'idSettings',
+      'accounts', 'activityLogs', 'dataManagement'
+    ]);
+    if (adminOnlyViews.has(view)
+        && window.Session && !Session.requireAdmin('access Administrator pages')) {
       return;
     }
 

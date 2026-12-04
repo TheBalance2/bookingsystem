@@ -70,11 +70,13 @@
   }
 
   function renderStats(allBookings) {
-    const pending  = allBookings.filter(b => b.status === 'Pending' || b.status === 'Pending Payment').length;
-    const review   = allBookings.filter(b => b.status === 'Payment Under Review').length;
-    const approved = allBookings.filter(b => b.status === 'Approved').length;
-    const rejected = allBookings.filter(b => b.status === 'Rejected').length;
-    const total    = allBookings.length;
+    const active   = (allBookings || []).filter(b => b && b.archived !== true);
+    const archived = (allBookings || []).filter(b => b && b.archived === true).length;
+    const pending  = active.filter(b => b.status === 'Pending' || b.status === 'Pending Payment').length;
+    const review   = active.filter(b => b.status === 'Payment Under Review').length;
+    const approved = active.filter(b => b.status === 'Approved').length;
+    const rejected = active.filter(b => b.status === 'Rejected').length;
+    const total    = active.length;
 
     if (document.getElementById('statPending'))  document.getElementById('statPending').textContent  = pending + review;
     if (document.getElementById('statApproved')) document.getElementById('statApproved').textContent = approved;
@@ -86,6 +88,7 @@
     if (document.getElementById('countReview'))   document.getElementById('countReview').textContent   = review;
     if (document.getElementById('countApproved')) document.getElementById('countApproved').textContent = approved;
     if (document.getElementById('countRejected')) document.getElementById('countRejected').textContent = rejected;
+    if (document.getElementById('countArchived')) document.getElementById('countArchived').textContent = archived;
   }
 
   function populateFilterDropdowns(allBookings, allFacilities, allVehicles, filterState) {
@@ -359,9 +362,12 @@
       const statusText = Utils.escapeHtml(Utils.formatStatusLabel(b.status));
       const safeId = Utils.escapeHtml(b.id);
       const isAdminRole = Boolean(window.Session && Session.isAdmin());
-      const isFicRole   = Boolean(window.Session && Session.isFacilityInCharge());
+      const isStaffRole = Boolean(window.Session && (typeof Session.isStaff === 'function' ? Session.isStaff() : (Session.isAdmin() || Session.isFacilityInCharge())));
+      const isArchived  = b.archived === true;
+      const isDenied    = b.status === 'Rejected';
 
       const approvedConflicts = (
+        !isArchived &&
         showActions &&
         window.BookingModel &&
         typeof BookingModel.findApprovedConflicts === 'function'
@@ -377,30 +383,35 @@
             return `<br><span class="conflict-badge-inline" title="${tip}">&#9888; Schedule Conflict</span>`;
           })()
         : '';
+      const archivedTagHtml = isArchived
+        ? `<br><span class="user-badge" style="margin-top:4px; background:rgba(10,22,40,0.08); color:var(--navy); font-size:0.68rem;">Archived${b.archiveYear ? ' ' + Utils.escapeHtml(String(b.archiveYear)) : ''}</span>`
+        : '';
 
-      let actionsHtml = '';
-      if (isAdminRole) {
-        actionsHtml = `
-          <div class="table-actions">
-            <button class="action-btn facility-edit" onclick="viewBookingDetails('${safeId}')">View</button>
-            <button class="action-btn reject" onclick="deleteBooking('${safeId}')" title="Delete booking">Delete</button>
-          </div>
-        `;
-      } else if (isFicRole && showActions) {
-        actionsHtml = `
-          <div class="table-actions">
-            <button class="action-btn facility-edit" onclick="viewBookingDetails('${safeId}')">View</button>
-            <button class="action-btn approve" onclick="approveBooking('${safeId}')">Approve</button>
-            <button class="action-btn reject" onclick="rejectBooking('${safeId}')">Deny</button>
-          </div>
-        `;
+      const actionButtons = [
+        Utils.iconButton({ icon: 'view', label: 'View Details', onclick: `viewBookingDetails('${safeId}')`, variant: 'view' })
+      ];
+
+      if (isArchived) {
+        if (isAdminRole) {
+          actionButtons.push(
+            Utils.iconButton({ icon: 'restore', label: 'Restore Archived Reservation', onclick: `restoreBooking('${safeId}')`, variant: 'restore' })
+          );
+        }
       } else {
-        actionsHtml = `
-          <div class="table-actions">
-            <button class="action-btn facility-edit" onclick="viewBookingDetails('${safeId}')">View</button>
-          </div>
-        `;
+        if (isStaffRole && showActions) {
+          actionButtons.push(
+            Utils.iconButton({ icon: 'approve', label: 'Approve Reservation', onclick: `approveBooking('${safeId}')`, variant: 'approve' }),
+            Utils.iconButton({ icon: 'deny',    label: 'Deny Reservation',    onclick: `rejectBooking('${safeId}')`,  variant: 'deny' })
+          );
+        }
+        if (isAdminRole && isDenied) {
+          actionButtons.push(
+            Utils.iconButton({ icon: 'delete', label: 'Permanently Delete Denied Reservation', onclick: `deleteBooking('${safeId}')`, variant: 'delete' })
+          );
+        }
       }
+
+      const actionsHtml = `<div class="table-actions">${actionButtons.join('')}</div>`;
 
       return `
         <tr data-booking-id="${safeId}" class="${isNewUnread ? 'booking-row-new' : ''}">
@@ -410,7 +421,7 @@
           <td>${locationText}</td>
           <td>${dateTime}</td>
           <td style="max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${purpose}">${purpose}</td>
-          <td><span class="status-badge ${statusClass}"><span class="status-dot"></span> ${statusText}</span>${conflictBadgeHtml}</td>
+          <td><span class="status-badge ${statusClass}"><span class="status-dot"></span> ${statusText}</span>${archivedTagHtml}${conflictBadgeHtml}</td>
           <td>${actionsHtml}</td>
         </tr>
       `;
@@ -473,7 +484,7 @@
         : (booking.department || '—');
       rows.push(['Department / Office', deptDisplay]);
       if (booking.officeHead) {
-        rows.push(['Dean / Office Head', booking.officeHead]);
+        rows.push(['Dean / Office Head', String(booking.officeHead).trim().toUpperCase()]);
       }
       if (booking.position) {
         rows.push(['Position / Designation', booking.position]);
@@ -538,10 +549,10 @@
     if (booking.otherEquipment) rows.push(['Other Equip.', booking.otherEquipment]);
     if (booking.considerations) rows.push(['Considerations', booking.considerations]);
 
-    rows.push(['Status', Utils.formatStatusLabel(booking.status)]);
+    rows.push(['Status', Utils.formatStatusLabel(booking.status) + (booking.archived === true ? ` (Archived${booking.archiveYear ? ' ' + booking.archiveYear : ''})` : '')]);
 
     let html = '';
-    const isPendingStatus = booking.status === 'Pending' || booking.status === 'Payment Under Review';
+    const isPendingStatus = booking.archived !== true && (booking.status === 'Pending' || booking.status === 'Payment Under Review');
     if (
       isPendingStatus &&
       window.BookingModel &&
@@ -658,8 +669,9 @@
     }
 
     const isAdminRole = Boolean(window.Session && Session.isAdmin());
-    const isFicRole   = Boolean(window.Session && Session.isFacilityInCharge());
-    const isPendingActionable = isFicRole && (booking.status === 'Pending' || booking.status === 'Payment Under Review');
+    const isStaffRole = Boolean(window.Session && (typeof Session.isStaff === 'function' ? Session.isStaff() : (Session.isAdmin() || Session.isFacilityInCharge())));
+    const isArchived  = booking.archived === true;
+    const isPendingActionable = isStaffRole && !isArchived && (booking.status === 'Pending' || booking.status === 'Payment Under Review');
     const isVehBooking = Utils.isVehicleBooking(booking);
 
     if (isVehBooking && isPendingActionable) {
@@ -768,7 +780,7 @@
     }
 
     if (deleteBtn) {
-      if (isAdminRole) {
+      if (isAdminRole && !isArchived && booking.status === 'Rejected') {
         deleteBtn.style.display = 'inline-flex';
         deleteBtn.onclick = () => { if (onClose) onClose(); if (onDelete) onDelete(booking.id); };
       } else {

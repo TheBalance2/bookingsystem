@@ -24,6 +24,19 @@
   const deleteDepartmentConfirmModal = document.getElementById('deleteDepartmentConfirmModal');
   const deleteDepartmentName         = document.getElementById('deleteDepartmentName');
   const confirmDeleteDepartmentBtn   = document.getElementById('confirmDeleteDepartmentBtn');
+  const deptHeadNameInput            = document.getElementById('deptHeadName');
+
+  if (deptHeadNameInput) {
+    deptHeadNameInput.addEventListener('input', () => {
+      const start = deptHeadNameInput.selectionStart;
+      const end   = deptHeadNameInput.selectionEnd;
+      const upper = deptHeadNameInput.value.toUpperCase();
+      if (deptHeadNameInput.value !== upper) {
+        deptHeadNameInput.value = upper;
+        try { deptHeadNameInput.setSelectionRange(start, end); } catch (_) {}
+      }
+    });
+  }
 
   function startListening(onChangeCallback) {
     if (typeof onChangeCallback === 'function') onDepartmentsChange = onChangeCallback;
@@ -75,7 +88,7 @@
 
     if (catEl)    catEl.value    = dept.category || 'College';
     if (nameEl)   nameEl.value   = dept.name || '';
-    if (headEl)   headEl.value   = dept.headName || '';
+    if (headEl)   headEl.value   = String(dept.headName || '').trim().toUpperCase();
     if (statusEl) statusEl.value = dept.status || 'Active';
 
     if (departmentModal) departmentModal.classList.add('visible');
@@ -84,11 +97,11 @@
   if (departmentForm) {
     departmentForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (window.Session && !Session.requireFic('manage departments')) return;
+      if (window.Session && !Session.requireAdmin('manage departments')) return;
 
       const category = document.getElementById('deptCategory').value || 'College';
       const name     = document.getElementById('deptName').value.trim();
-      const headName = document.getElementById('deptHeadName').value.trim();
+      const headName = document.getElementById('deptHeadName').value.trim().toUpperCase();
       const status   = document.getElementById('deptStatus').value || 'Active';
 
       if (!name) {
@@ -134,7 +147,7 @@
   }
 
   window.deleteDepartment = function (docId) {
-    if (window.Session && !Session.requireFic('delete departments')) return;
+    if (window.Session && !Session.requireAdmin('delete departments')) return;
     const dept = allDepartments.find(d => d.id === docId);
     if (!dept) return;
 
@@ -146,7 +159,7 @@
   if (confirmDeleteDepartmentBtn) {
     confirmDeleteDepartmentBtn.addEventListener('click', async () => {
       if (!deletingDepartmentId) return;
-      if (window.Session && !Session.requireFic('delete departments')) return;
+      if (window.Session && !Session.requireAdmin('delete departments')) return;
 
       try {
         const dept = allDepartments.find(d => d.id === deletingDepartmentId);

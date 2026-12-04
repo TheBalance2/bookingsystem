@@ -232,18 +232,18 @@
     specialBookingForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (isSbSubmitting) return;
-      if (window.Session && !Session.requireFic('create a special booking')) return;
+      if (window.Session && !Session.requireStaff('create a special booking')) return;
 
       const firstName      = (sbFirstNameInput ? sbFirstNameInput.value : '').trim().toUpperCase();
       const lastName       = (sbLastNameInput ? sbLastNameInput.value : '').trim().toUpperCase();
-      const middleInitial  = (sbMiddleInitialInput ? sbMiddleInitialInput.value : '').trim().toUpperCase();
+      const middleInitial  = Utils.orNA(sbMiddleInitialInput ? sbMiddleInitialInput.value : '');
       const departmentRaw  = document.getElementById('sbDepartment').value;
       const collegeSchool  = sbCollegeSchoolSelect ? sbCollegeSchoolSelect.value : '';
       const hasOffices     = sbCollegeSchoolSelect && sbCollegeSchoolSelect.dataset.hasOffices === '1';
       let officeHead       = '';
       if (sbCollegeSchoolSelect && sbCollegeSchoolSelect.selectedIndex >= 0) {
         const selOpt = sbCollegeSchoolSelect.options[sbCollegeSchoolSelect.selectedIndex];
-        officeHead = selOpt && selOpt.dataset ? (selOpt.dataset.headName || '') : '';
+        officeHead = selOpt && selOpt.dataset ? String(selOpt.dataset.headName || '').trim().toUpperCase() : '';
       }
       const finalDepartment = collegeSchool ? collegeSchool : departmentRaw;
       const position       = (sbPositionInput ? sbPositionInput.value : '').trim().toUpperCase();
@@ -278,11 +278,6 @@
       if (!lastName) {
         alert("Please enter requesting personnel's last name.");
         if (sbLastNameInput) sbLastNameInput.focus();
-        return;
-      }
-      if (!middleInitial) {
-        alert('Please enter middle initial (or N/A).');
-        if (sbMiddleInitialInput) sbMiddleInitialInput.focus();
         return;
       }
       if (!departmentRaw)  { alert('Please select department.'); return; }

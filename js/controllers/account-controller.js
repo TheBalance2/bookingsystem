@@ -31,6 +31,7 @@
   const accEmailInput             = document.getElementById('accEmail');
   const accContactInput           = document.getElementById('accContact');
   const accPositionInput          = document.getElementById('accPosition');
+  const accRoleSelect             = document.getElementById('accRole');
   const accStatusSelect           = document.getElementById('accStatus');
   const accPasswordGroup          = document.getElementById('accPasswordGroup');
   const accPasswordInput          = document.getElementById('accPassword');
@@ -84,6 +85,12 @@
     });
   }
 
+  function countActiveAdmins(excludeUid = '') {
+    return allUsers.filter(u =>
+      u && u.role === 'admin' && u.status === 'Active' && (!excludeUid || u.uid !== excludeUid)
+    ).length;
+  }
+
   function renderAccountsTable() {
     if (!accountsTableBody) return;
 
@@ -110,7 +117,26 @@
       const statusText  = Utils.escapeHtml(u.status || 'Active');
       const lastLogin   = Utils.escapeHtml(formatTimestamp(u.lastLoginAt));
       const safeUid     = Utils.escapeHtml(u.uid);
-      const toggleLabel = u.status === 'Active' ? 'Deactivate' : 'Activate';
+      const isActive    = u.status === 'Active';
+      const toggleLabel = isActive ? 'Deactivate Account' : 'Activate Account';
+      const isLastAdmin = isAdmin && isActive && countActiveAdmins(u.uid) === 0;
+
+      const actionsHtml = [
+        Utils.iconButton({ icon: 'edit', label: 'Edit Profile', onclick: `editAccount('${safeUid}')`, variant: 'edit' }),
+        Utils.iconButton({ icon: 'key',  label: 'Send Password Reset Email', onclick: `sendAccountPasswordReset('${safeUid}')`, variant: 'view' }),
+        Utils.iconButton({ icon: 'logs', label: 'View Activity Logs', onclick: `viewAccountActivity('${safeUid}')`, variant: 'view' }),
+        (!isSelf && !isLastAdmin)
+          ? Utils.iconButton({
+              icon:    isActive ? 'deactivate' : 'activate',
+              label:   toggleLabel,
+              onclick: `toggleAccountStatus('${safeUid}')`,
+              variant: isActive ? 'warning' : 'approve'
+            })
+          : '',
+        (!isSelf && !isLastAdmin)
+          ? Utils.iconButton({ icon: 'delete', label: 'Remove Account Access', onclick: `deleteAccount('${safeUid}')`, variant: 'delete' })
+          : ''
+      ].join('');
 
       return `
         <tr>
@@ -125,14 +151,8 @@
           <td><span class="status-badge ${statusClass}"><span class="status-dot"></span> ${statusText}</span></td>
           <td><small style="color:var(--gray-400);">${lastLogin}</small></td>
           <td>
-            <div class="table-actions" style="flex-wrap:wrap; gap:6px;">
-              <button class="action-btn facility-edit" onclick="editAccount('${safeUid}')" title="Edit Profile">Edit</button>
-              <button class="action-btn facility-edit" onclick="sendAccountPasswordReset('${safeUid}')" title="Send Password Reset Email">Reset Pwd</button>
-              <button class="action-btn facility-edit" onclick="viewAccountActivity('${safeUid}')" title="View Activity Logs">Logs</button>
-              ${!isSelf ? `
-                <button class="action-btn ${u.status === 'Active' ? 'reject' : 'approve'}" onclick="toggleAccountStatus('${safeUid}')">${toggleLabel}</button>
-                <button class="action-btn reject" onclick="deleteAccount('${safeUid}')" title="Remove Account Access">Delete</button>
-              ` : ''}
+            <div class="table-actions">
+              ${actionsHtml}
             </div>
           </td>
         </tr>
@@ -158,11 +178,16 @@
   // ---- Open Create Modal ----
   if (addAccountBtn) {
     addAccountBtn.addEventListener('click', () => {
-      if (!Session.requireAdmin('create Facility-In-Charge accounts')) return;
+      if (!Session.requireAdmin('create staff accounts')) return;
       editingUid = null;
-      if (accountModalTitle) accountModalTitle.textContent = 'Add Facility-In-Charge Account';
+      if (accountModalTitle) accountModalTitle.textContent = 'Add Staff Account';
       if (accountForm) accountForm.reset();
       if (accEmailInput) accEmailInput.disabled = false;
+      if (accRoleSelect) {
+        accRoleSelect.value = 'facility_incharge';
+        accRoleSelect.disabled = false;
+      }
+      if (accStatusSelect) accStatusSelect.disabled = false;
       if (accPasswordGroup) accPasswordGroup.style.display = 'block';
       if (accPasswordInput) accPasswordInput.type = 'password';
       if (accPasswordConfirmInput) accPasswordConfirmInput.type = 'password';
@@ -187,10 +212,16 @@
     }
     if (accContactInput)  accContactInput.value  = user.contactNumber || '';
     if (accPositionInput) accPositionInput.value = user.position || '';
+    if (accRoleSelect) {
+      accRoleSelect.value = user.role === 'admin' ? 'admin' : 'facility_incharge';
+      // Role cannot be changed after account creation (prevents privilege escalation)
+      accRoleSelect.disabled = true;
+    }
     if (accStatusSelect) {
       accStatusSelect.value = user.status || 'Active';
       const currentUid = (Session.profile && Session.profile.uid) || '';
-      accStatusSelect.disabled = (uid === currentUid);
+      const isLastAdmin = user.role === 'admin' && user.status === 'Active' && countActiveAdmins(uid) === 0;
+      accStatusSelect.disabled = (uid === currentUid || isLastAdmin);
     }
     if (accPasswordGroup) accPasswordGroup.style.display = 'none';
     if (accountSubmitBtn) accountSubmitBtn.textContent = 'Save Changes';
@@ -211,6 +242,7 @@
       const email         = (accEmailInput ? accEmailInput.value : '').trim().toLowerCase();
       const contactNumber = (accContactInput ? accContactInput.value : '').trim();
       const position      = (accPositionInput ? accPositionInput.value : '').trim();
+      const role          = (accRoleSelect && accRoleSelect.value === 'admin') ? 'admin' : 'facility_incharge';
       const status        = accStatusSelect ? accStatusSelect.value : 'Active';
 
       if (!fullName) { alert('Please enter the full name.'); return; }
@@ -243,7 +275,7 @@
             fullName,
             contactNumber,
             position,
-            role: 'facility_incharge',
+            role,
             status
           });
 
@@ -251,11 +283,12 @@
             ActivityLogModel.log('ACCOUNT_CREATE', 'Account', {
               targetId:    newUid,
               targetLabel: `${fullName} (${email})`,
-              details:     { email, fullName, contactNumber, position, role: 'facility_incharge', status }
+              details:     { email, fullName, contactNumber, position, role, status }
             });
           }
 
-          UiView.showToast('success', 'Account Created', `Facility-In-Charge account for "${fullName}" is ready to use.`);
+          const roleLabel = role === 'admin' ? 'Administrator' : 'Facility-In-Charge';
+          UiView.showToast('success', 'Account Created', `${roleLabel} account for "${fullName}" is ready to use.`);
           window.closeAccountModal();
         } catch (err) {
           Logger.error(LAYER, 'Create account error:', err);
@@ -276,6 +309,12 @@
           }
         }
       } else {
+        const existingUser = allUsers.find(u => u.uid === editingUid);
+        if (existingUser && existingUser.role === 'admin' && status === 'Inactive' && countActiveAdmins(editingUid) === 0) {
+          UiView.showToast('warning', 'Action Blocked', 'Cannot deactivate the last active Administrator account.');
+          return;
+        }
+
         if (accountSubmitBtn) {
           accountSubmitBtn.innerHTML = '<span class="spinner"></span> Saving...';
           accountSubmitBtn.classList.add('loading');
@@ -330,7 +369,7 @@
       const fullName      = (regFullNameInput ? regFullNameInput.value : '').trim();
       const contactNumber = (regContactInput ? regContactInput.value : '').trim();
       const position      = (regPositionInput ? regPositionInput.value : '').trim();
-      const role          = 'facility_incharge';
+      const role          = (regRoleSelect && regRoleSelect.value === 'admin') ? 'admin' : 'facility_incharge';
       const status        = regStatusSelect ? regStatusSelect.value : 'Active';
 
       if (!uid)      { alert('Please paste the User UID from Firebase Console -> Authentication.'); return; }
@@ -382,6 +421,10 @@
     if (!user) return;
 
     const nextStatus = user.status === 'Active' ? 'Inactive' : 'Active';
+    if (user.role === 'admin' && nextStatus === 'Inactive' && countActiveAdmins(uid) === 0) {
+      UiView.showToast('warning', 'Action Blocked', 'Cannot deactivate the last active Administrator account.');
+      return;
+    }
     if (!confirm(`${nextStatus === 'Inactive' ? 'Deactivate' : 'Activate'} account for "${user.fullName || user.email}"?`)) {
       return;
     }
@@ -453,6 +496,11 @@
     const user = allUsers.find(u => u.uid === uid);
     if (!user) return;
 
+    if (user.role === 'admin' && user.status === 'Active' && countActiveAdmins(uid) === 0) {
+      UiView.showToast('warning', 'Action Blocked', 'Cannot remove the last active Administrator account.');
+      return;
+    }
+
     deletingUid = uid;
     if (deleteAccountNameEl) deleteAccountNameEl.textContent = `"${user.fullName || user.email}" (${user.email})`;
     if (deleteAccountConfirmModal) deleteAccountConfirmModal.classList.add('visible');
@@ -468,6 +516,11 @@
       if (!deletingUid || !Session.requireAdmin('delete accounts')) return;
       const user = allUsers.find(u => u.uid === deletingUid);
       const targetUid = deletingUid;
+      if (user && user.role === 'admin' && user.status === 'Active' && countActiveAdmins(targetUid) === 0) {
+        window.closeDeleteAccountModal();
+        UiView.showToast('warning', 'Action Blocked', 'Cannot remove the last active Administrator account.');
+        return;
+      }
       window.closeDeleteAccountModal();
 
       if (window.UiView && typeof UiView.requirePassword === 'function') {

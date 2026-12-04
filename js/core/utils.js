@@ -248,6 +248,47 @@
     });
   }
 
+  function orNA(value) {
+    const cleaned = String(value === undefined || value === null ? '' : value).trim().toUpperCase();
+    if (!cleaned || /^N\/?A$/i.test(cleaned)) return 'N/A';
+    return cleaned;
+  }
+
+  function isEmptyOrNA(value) {
+    const cleaned = String(value === undefined || value === null ? '' : value).trim();
+    return !cleaned || /^(n\/?a|none|-|\.)$/i.test(cleaned);
+  }
+
+  function formatExternalOrganization(agencyName, officeName) {
+    const parts = [agencyName, officeName]
+      .map(v => String(v || '').trim())
+      .filter(v => !isEmptyOrNA(v));
+    return parts.length > 0 ? parts.join(' - ') : 'N/A';
+  }
+
+  const ICON_SVGS = {
+    view:       '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',
+    approve:    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>',
+    deny:       '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+    edit:       '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>',
+    delete:     '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>',
+    restore:    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>',
+    activate:   '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+    deactivate: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>',
+    key:        '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>',
+    logs:       '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>'
+  };
+
+  function iconButton({ icon = 'view', label = '', onclick = '', variant = 'view', disabled = false, extraClass = '' } = {}) {
+    const safeLabel   = escapeHtml(label);
+    const safeVariant = String(variant || 'view').replace(/[^a-z0-9_-]/gi, '');
+    const safeExtra   = extraClass ? ' ' + String(extraClass).replace(/[^a-z0-9 _-]/gi, '') : '';
+    const svg         = ICON_SVGS[icon] || ICON_SVGS.view;
+    const onclickAttr = onclick ? ` onclick="${onclick}"` : '';
+    const disabledAttr = disabled ? ' disabled' : '';
+    return `<button type="button" class="icon-btn icon-btn--${safeVariant}${safeExtra}"${onclickAttr}${disabledAttr} title="${safeLabel}" aria-label="${safeLabel}">${svg}</button>`;
+  }
+
   function formatRelativeTime(ts) {
     if (!ts) return '';
     const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
@@ -291,6 +332,10 @@
     formatStatusLabel,
     isValidPersonCount,
     stripNonDigitsInput,
+    orNA,
+    isEmptyOrNA,
+    formatExternalOrganization,
+    iconButton,
     formatRelativeTime
   };
 })();

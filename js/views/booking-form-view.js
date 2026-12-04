@@ -199,17 +199,28 @@
     setTimeout(() => target.classList.remove('field-shake'), 500);
   }
 
-  function renderConflictWarning(warningId, textId, hasConflict, facility, startDate, endDate, startTime, endTime) {
+  function renderConflictWarning(warningId, textId, conflictState, facility, startDate, endDate, startTime, endTime) {
     const warningEl = document.getElementById(warningId);
     const textEl    = document.getElementById(textId);
     if (!warningEl || !textEl) return;
 
     const effectiveEnd = endDate || startDate;
-    if (hasConflict) {
-      textEl.textContent = `${facility} already has a booking that overlaps with ${Utils.formatDateRange(startDate, effectiveEnd)}, ${Utils.formatTimeRange12(startTime, endTime)}. Your request may be denied.`;
+    const scheduleStr = `${Utils.formatDateRange(startDate, effectiveEnd)}, ${Utils.formatTimeRange12(startTime, endTime)}`;
+    const severity = (conflictState === 'approved' || conflictState === 'pending' || conflictState === 'none')
+      ? conflictState
+      : (conflictState ? 'pending' : 'none');
+
+    if (severity === 'approved') {
+      textEl.textContent = `${facility} is already reserved and APPROVED for ${scheduleStr}. Submission is blocked — please select a different date, time, or venue.`;
+      warningEl.classList.add('visible', 'blocked');
+      warningEl.setAttribute('role', 'alert');
+    } else if (severity === 'pending') {
+      textEl.textContent = `${facility} already has a pending request overlapping ${scheduleStr}. You may still submit, though your request may be denied if the earlier request is approved.`;
+      warningEl.classList.remove('blocked');
       warningEl.classList.add('visible');
+      warningEl.setAttribute('role', 'status');
     } else {
-      warningEl.classList.remove('visible');
+      warningEl.classList.remove('visible', 'blocked');
     }
   }
 

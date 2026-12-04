@@ -116,6 +116,13 @@
   display: flex;
 }
 
+.conflict-warning.blocked {
+  background: #fef2f2;
+  border-color: rgba(220, 38, 38, 0.45);
+  color: #991b1b;
+  font-weight: 600;
+}
+
 .conflict-warning .icon {
   font-size: 1.3rem;
   flex-shrink: 0;
