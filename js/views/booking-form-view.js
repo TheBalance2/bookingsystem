@@ -134,6 +134,64 @@
     });
   }
 
+  function renderEquipmentGrid(containerEl, items, inputName) {
+    if (!containerEl) return;
+    containerEl.innerHTML = '';
+    if (!items || items.length === 0) {
+      const span = document.createElement('span');
+      span.style.cssText = 'font-size:0.88rem; color:var(--gray-400);';
+      span.textContent = 'No equipment items available.';
+      containerEl.appendChild(span);
+      return;
+    }
+
+    items.forEach(eq => {
+      if (!eq || !eq.name) return;
+      const label = document.createElement('label');
+      label.className = 'equipment-item';
+
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.name = inputName;
+      cb.value = eq.name;
+      cb.className = 'eq-checkbox';
+
+      const qty = document.createElement('input');
+      qty.type = 'number';
+      qty.name = 'qty_' + eq.name;
+      qty.min = '1';
+      if (eq.maxQty && Number(eq.maxQty) >= 1) {
+        qty.max = String(Math.floor(Number(eq.maxQty)));
+        qty.title = `Max available: ${qty.max}`;
+      }
+      qty.value = '1';
+      qty.className = 'eq-qty';
+      qty.style.cssText = 'display:none; width:60px; margin-left:auto; padding:2px 4px; border:1px solid var(--gray-200); border-radius:4px;';
+
+      label.appendChild(cb);
+      label.appendChild(document.createTextNode(' ' + eq.name));
+      label.appendChild(qty);
+      containerEl.appendChild(label);
+    });
+  }
+
+  function populateEquipmentCheckboxes(activeEquipments) {
+    const list = Array.isArray(activeEquipments) ? activeEquipments : [];
+    const internalItems = list.filter(eq => {
+      if (!eq || eq.status === 'Inactive' || !eq.name) return false;
+      const vis = Utils.normalizeFacilityVisibility(eq.visibility);
+      return vis === 'both' || vis === 'internal';
+    });
+    const externalItems = list.filter(eq => {
+      if (!eq || eq.status === 'Inactive' || !eq.name) return false;
+      const vis = Utils.normalizeFacilityVisibility(eq.visibility);
+      return vis === 'both' || vis === 'external';
+    });
+
+    renderEquipmentGrid(document.getElementById('intEquipmentOptions'), internalItems, 'equipment');
+    renderEquipmentGrid(document.getElementById('extEquipmentOptions'), externalItems, 'extEquipment');
+  }
+
   function findVisibleField(group) {
     if (!group) return null;
     return Array.from(group.querySelectorAll('input, select, textarea')).find(f =>
@@ -344,6 +402,7 @@
     populateFacilitySelects,
     populateClassroomSelects,
     populateVehicleCheckboxes,
+    populateEquipmentCheckboxes,
     setDepartmentsData,
     findVisibleField,
     showError,

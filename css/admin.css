@@ -3008,3 +3008,96 @@ body:not(.role-fic) .fic-only {
   gap: 8px;
   flex-wrap: wrap;
 }
+
+
+/* ============================================================
+   SCHEDULE CONFLICTS FILTER TAB, GROUPING & SUBMISSION PRIORITY
+   ============================================================ */
+.filter-tab-conflicts {
+  border-color: rgba(217, 119, 6, 0.35);
+  color: #b45309;
+}
+
+.filter-tab-conflicts.active {
+  background: #b91c1c !important;
+  border-color: #b91c1c !important;
+  color: var(--white) !important;
+}
+
+.conflict-badge-btn {
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform var(--transition-fast), filter var(--transition-fast);
+}
+
+.conflict-badge-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(0.95);
+}
+
+.conflict-badge-approved {
+  background: #fee2e2;
+  color: #b91c1c;
+  border-color: rgba(220, 38, 38, 0.38);
+}
+
+.conflict-badge-pending {
+  background: #fef3c7;
+  color: #b45309;
+  border-color: rgba(217, 119, 6, 0.4);
+}
+
+.conflict-rank-pill {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.conflict-rank-first {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid rgba(22, 163, 74, 0.35);
+}
+
+.conflict-rank-later {
+  background: #ffedd5;
+  color: #9a3412;
+  border: 1px solid rgba(234, 88, 12, 0.35);
+}
+
+.details-conflict-banner.details-conflict-pending {
+  background: #fffbeb;
+  border-color: rgba(217, 119, 6, 0.35);
+  border-left-color: #d97706;
+  color: #78350f;
+}
+
+.details-conflict-banner.details-conflict-pending strong {
+  color: #b45309;
+}
+
+.bookings-table tbody tr.conflict-group-row-a td:first-child {
+  box-shadow: inset 4px 0 0 #dc2626;
+}
+
+.bookings-table tbody tr.conflict-group-row-a {
+  background: rgba(254, 242, 242, 0.55);
+}
+
+.bookings-table tbody tr.conflict-group-row-b td:first-child {
+  box-shadow: inset 4px 0 0 #d97706;
+}
+
+.bookings-table tbody tr.conflict-group-row-b {
+  background: rgba(255, 251, 235, 0.65);
+}
+
+.bookings-table tbody tr.conflict-focus-pulse {
+  background: rgba(212, 168, 67, 0.28) !important;
+  transition: background-color 0.4s ease;
+}

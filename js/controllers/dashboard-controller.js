@@ -160,6 +160,9 @@
     if (window.DepartmentController && typeof window.DepartmentController.startListening === 'function') {
       DepartmentController.startListening(() => refreshFilterDropdowns());
     }
+    if (window.EquipmentController && typeof window.EquipmentController.startListening === 'function') {
+      EquipmentController.startListening();
+    }
     if (Session.isAdmin() && window.AccountController && typeof AccountController.startListening === 'function') {
       AccountController.startListening(() => {
         if (window.ActivityLogController && typeof ActivityLogController.populateAccountFilterOptions === 'function') {
@@ -283,6 +286,13 @@
     if (activeFilter === 'Archived') {
       return allBookings.filter(b => b.archived === true);
     }
+    if (activeFilter === 'Conflicts') {
+      const idx = (window.BookingModel && typeof BookingModel.buildConflictIndex === 'function')
+        ? BookingModel.buildConflictIndex(allBookings)
+        : { byId: new Map(), groups: [], totalConflictingCount: 0 };
+      window._conflictIndex = idx;
+      return allBookings.filter(b => b && idx.byId.has(b.id));
+    }
     const active = allBookings.filter(b => b.archived !== true);
     if (activeFilter === 'all') return active;
     if (activeFilter === 'Pending') {
@@ -366,7 +376,19 @@
     const sorted = matched.slice();
     const sortMode = filterState.sort || 'submitted_desc';
 
-    if (sortMode === 'submitted_asc') {
+    if (activeFilter === 'Conflicts' && sortMode === 'submitted_desc' && window._conflictIndex && window._conflictIndex.byId) {
+      // Group overlapping bookings side-by-side by Conflict Group, earliest submitted first
+      const byId = window._conflictIndex.byId;
+      sorted.sort((a, b) => {
+        const ma = byId.get(a.id);
+        const mb = byId.get(b.id);
+        if (ma && mb) {
+          if (ma.groupId !== mb.groupId) return ma.groupId - mb.groupId;
+          return ma.rankInGroup - mb.rankInGroup;
+        }
+        return getCreatedAtMs(a) - getCreatedAtMs(b);
+      });
+    } else if (sortMode === 'submitted_asc') {
       sorted.sort((a, b) => getCreatedAtMs(a) - getCreatedAtMs(b));
     } else if (sortMode === 'submitted_desc') {
       sorted.sort((a, b) => getCreatedAtMs(b) - getCreatedAtMs(a));
@@ -434,9 +456,16 @@
     if (currentBookingsPage > totalPages) currentBookingsPage = totalPages;
     if (currentBookingsPage < 1) currentBookingsPage = 1;
 
+    const conflictIndex = (window.BookingModel && typeof BookingModel.buildConflictIndex === 'function')
+      ? BookingModel.buildConflictIndex(allBookings)
+      : null;
+    window._conflictIndex = conflictIndex;
+
     DashboardView.renderBookingsTable(filtered, baseTotal, hasActiveSearchOrFilter(), {
-      currentPage: currentBookingsPage,
-      pageSize:    BOOKINGS_PAGE_SIZE,
+      currentPage:    currentBookingsPage,
+      pageSize:       BOOKINGS_PAGE_SIZE,
+      conflictIndex:  conflictIndex,
+      isConflictView: activeFilter === 'Conflicts',
       onPageChange: (nextPage) => {
         currentBookingsPage = nextPage;
         renderTable();
@@ -447,6 +476,57 @@
       }
     });
   }
+
+  window.focusConflictGroup = function (docId) {
+    if (currentView !== 'bookings') {
+      switchView('bookings');
+    }
+    // Reset search/filters so all conflicting partners in the pair are guaranteed visible
+    filterState.search   = '';
+    filterState.facility = '';
+    filterState.userType = '';
+    filterState.deptOrg  = '';
+    filterState.dateFrom = '';
+    filterState.dateTo   = '';
+    filterState.sort     = 'submitted_desc';
+    if (bookingSearchInput)    bookingSearchInput.value    = '';
+    if (bookingSearchClearBtn) bookingSearchClearBtn.style.display = 'none';
+    if (filterFacilityVehicle) filterFacilityVehicle.value = '';
+    if (filterUserType)        filterUserType.value        = '';
+    if (filterDeptOrg)         filterDeptOrg.value         = '';
+    if (filterDateFrom)        filterDateFrom.value        = '';
+    if (filterDateTo)          filterDateTo.value          = '';
+    if (filterSort)            filterSort.value            = 'submitted_desc';
+
+    activeFilter = 'Conflicts';
+    if (filterTabs) {
+      filterTabs.querySelectorAll('.filter-tab').forEach(t => {
+        t.classList.toggle('active', t.dataset.filter === 'Conflicts');
+      });
+    }
+    sidebarLinks.forEach(l => {
+      l.classList.toggle('active', l.dataset.filter === 'Conflicts');
+    });
+
+    const { filtered } = getFilteredBookings();
+    const targetIdx = filtered.findIndex(b => b.id === docId);
+    currentBookingsPage = targetIdx >= 0 ? Math.floor(targetIdx / BOOKINGS_PAGE_SIZE) + 1 : 1;
+    renderTable();
+
+    setTimeout(() => {
+      const targetRow = document.querySelector(`tr[data-booking-id="${docId}"]`);
+      const groupAttr = targetRow ? targetRow.getAttribute('data-conflict-group') : '';
+      if (groupAttr) {
+        document.querySelectorAll(`tr[data-conflict-group="${groupAttr}"]`).forEach(row => {
+          row.classList.add('conflict-focus-pulse');
+          setTimeout(() => row.classList.remove('conflict-focus-pulse'), 2200);
+        });
+      }
+      if (targetRow && typeof targetRow.scrollIntoView === 'function') {
+        targetRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 40);
+  };
 
   // ---- Search & Filter Listeners ----
   let searchDebounceTimer = null;
@@ -1114,6 +1194,7 @@
   const facilitiesSection     = document.getElementById('facilitiesSection');
   const vehiclesSection       = document.getElementById('vehiclesSection');
   const departmentsSection    = document.getElementById('departmentsSection');
+  const equipmentsSection     = document.getElementById('equipmentsSection');
   const reportsSection        = document.getElementById('reportsSection');
   const idSettingsSection     = document.getElementById('idSettingsSection');
   const signatoriesSection    = document.getElementById('signatoriesSection');
@@ -1124,6 +1205,7 @@
   const sidebarFacilities     = document.getElementById('sidebarFacilities');
   const sidebarVehicles       = document.getElementById('sidebarVehicles');
   const sidebarDepartments    = document.getElementById('sidebarDepartments');
+  const sidebarEquipments     = document.getElementById('sidebarEquipments');
   const sidebarReports        = document.getElementById('sidebarReports');
   const sidebarIdSettings     = document.getElementById('sidebarIdSettings');
   const sidebarSignatories    = document.getElementById('sidebarSignatories');
@@ -1142,7 +1224,7 @@
 
   function switchView(view) {
     const adminOnlyViews = new Set([
-      'facilities', 'vehicles', 'departments', 'idSettings',
+      'facilities', 'vehicles', 'departments', 'equipments', 'idSettings',
       'accounts', 'activityLogs', 'dataManagement'
     ]);
     if (adminOnlyViews.has(view)
@@ -1156,6 +1238,7 @@
     if (facilitiesSection)     facilitiesSection.style.display     = 'none';
     if (vehiclesSection)       vehiclesSection.style.display       = 'none';
     if (departmentsSection)    departmentsSection.style.display    = 'none';
+    if (equipmentsSection)     equipmentsSection.style.display     = 'none';
     if (reportsSection)        reportsSection.style.display        = 'none';
     if (idSettingsSection)     idSettingsSection.style.display     = 'none';
     if (signatoriesSection)    signatoriesSection.style.display    = 'none';
@@ -1165,7 +1248,7 @@
 
     sidebarLinks.forEach(l => l.classList.remove('active'));
     [
-      sidebarFacilities, sidebarVehicles, sidebarDepartments, sidebarReports,
+      sidebarFacilities, sidebarVehicles, sidebarDepartments, sidebarEquipments, sidebarReports,
       sidebarIdSettings, sidebarSignatories, sidebarAccounts, sidebarActivityLogs, sidebarDataManagement
     ].forEach(el => { if (el) el.classList.remove('active'); });
 
@@ -1178,6 +1261,9 @@
     } else if (view === 'departments') {
       if (departmentsSection) departmentsSection.style.display = 'block';
       if (sidebarDepartments) sidebarDepartments.classList.add('active');
+    } else if (view === 'equipments') {
+      if (equipmentsSection) equipmentsSection.style.display = 'block';
+      if (sidebarEquipments) sidebarEquipments.classList.add('active');
     } else if (view === 'reports') {
       if (reportsSection) reportsSection.style.display = 'block';
       if (sidebarReports) sidebarReports.classList.add('active');
@@ -1232,6 +1318,7 @@
   if (sidebarFacilities)     sidebarFacilities.addEventListener('click', (e) => { e.preventDefault(); switchView('facilities'); });
   if (sidebarVehicles)       sidebarVehicles.addEventListener('click', (e) => { e.preventDefault(); switchView('vehicles'); });
   if (sidebarDepartments)    sidebarDepartments.addEventListener('click', (e) => { e.preventDefault(); switchView('departments'); });
+  if (sidebarEquipments)     sidebarEquipments.addEventListener('click', (e) => { e.preventDefault(); switchView('equipments'); });
   if (sidebarReports)        sidebarReports.addEventListener('click', (e) => { e.preventDefault(); switchView('reports'); });
   if (sidebarIdSettings)     sidebarIdSettings.addEventListener('click', (e) => { e.preventDefault(); switchView('idSettings'); });
   if (sidebarSignatories)    sidebarSignatories.addEventListener('click', (e) => { e.preventDefault(); switchView('signatories'); });

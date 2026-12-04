@@ -1,17 +1,17 @@
 # Graph Report - bookingsystem  (2026-12-04)
 
 ## Corpus Check
-- 51 files · ~83,650 words
+- 53 files · ~86,973 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 10 file(s) not represented in the graph (top: .css 7, (none) 2, .rules 1)
 
 ## Summary
-- 675 nodes · 990 edges · 57 communities (41 shown, 16 thin omitted)
-- Extraction: 81% EXTRACTED · 19% INFERRED · 0% AMBIGUOUS · INFERRED: 189 edges (avg confidence: 0.87)
+- 692 nodes · 1014 edges · 59 communities (42 shown, 17 thin omitted)
+- Extraction: 81% EXTRACTED · 19% INFERRED · 0% AMBIGUOUS · INFERRED: 195 edges (avg confidence: 0.87)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `544bfdc1`
+- Built from commit: `b6e6b951`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -36,7 +36,7 @@
 - Activity Log Controller Logic
 - Admin Resource Catalog Views
 - Dashboard Table & Pagination Views
-- login-app.js
+- MVC Architectural Rules
 - Settings & Signatories Controller
 - Activity Logs Management Section
 - Session Idle Timeout Security
@@ -47,6 +47,7 @@
 - email-service.js
 - FullCalendar Event Rendering View
 - Data Cleanup & Backup Modals
+- equipment-model.js
 - Activity Log Firestore Data Model
 - Classroom Firestore Data Model
 - Driver Roster Data Model
@@ -81,19 +82,19 @@
 ## Surprising Connections (you probably didn't know these)
 - `Zero Double-Bookings Automated Conflict Detection` --conceptually_related_to--> `hasScheduleConflict()`  [INFERRED]
   FACILITY_IN_CHARGE_MANUAL.md → js/models/booking-model.js
-- `5. Input Validation, XSS Prevention & Injection Protection` --references--> `cleanHeaderValue()`  [INFERRED]
-  SYSTEM_TECHNICAL_GUIDE.md → api/send-email.php
-- `Q7: *"What if someone renames a malicious `.exe` or `.html` file to `letter.pdf` and uploads it as a Letter of Intent?"*` --references--> `hasPdfMagicBytes()`  [INFERRED]
-  SYSTEM_TECHNICAL_GUIDE.md → js/controllers/booking-controller.js
-- `3.5 Dual-Role Management Portal (`admin.html`, `dashboard.html`)` --references--> `getApprovedConflictsLive()`  [INFERRED]
-  SYSTEM_TECHNICAL_GUIDE.md → js/models/booking-model.js
 - `1. Server-Side Role-Based Access Control (`firestore.rules`)` --references--> `isFacilityInCharge()`  [INFERRED]
   SYSTEM_TECHNICAL_GUIDE.md → js/core/session.js
+- `Q7: *"What if someone renames a malicious `.exe` or `.html` file to `letter.pdf` and uploads it as a Letter of Intent?"*` --references--> `hasPdfMagicBytes()`  [INFERRED]
+  SYSTEM_TECHNICAL_GUIDE.md → js/controllers/booking-controller.js
+- `3.5 Dual-Role Management Portal (`admin.html`, `dashboard.html`)` --references--> `findApprovedConflicts()`  [INFERRED]
+  SYSTEM_TECHNICAL_GUIDE.md → js/models/booking-model.js
+- `3.5 Dual-Role Management Portal (`admin.html`, `dashboard.html`)` --references--> `getApprovedConflictsLive()`  [INFERRED]
+  SYSTEM_TECHNICAL_GUIDE.md → js/models/booking-model.js
 
 ## Import Cycles
 - None detected.
 
-## Communities (57 total, 16 thin omitted)
+## Communities (59 total, 17 thin omitted)
 
 ### Community 0 - "Dashboard Page & Core Integrations"
 Cohesion: 0.05
@@ -109,10 +110,10 @@ Nodes (28): buildNotificationPayload(), clearHistory(), closeDropdown(), ensureA
 
 ### Community 3 - "Shared Utilities & Helpers"
 Cohesion: 0.07
-Nodes (14): escapeHtml(), formatExternalOrganization(), formatFacilityVisibilityLabel(), formatFilingDate(), formatTime12(), formatTimeRange12(), formatVehicleList(), getBookingLocation() (+6 more)
+Nodes (16): escapeHtml(), formatExternalOrganization(), formatFacilityVisibilityLabel(), formatFilingDate(), formatSubmittedDateTime(), formatTime12(), formatTimeRange12(), formatVehicleList() (+8 more)
 
 ### Community 4 - "Public Booking Form Controller"
-Cohesion: 0.10
+Cohesion: 0.09
 Nodes (17): applyDateRangeMinConstraints(), applyPrefillFacilityIfNeeded(), checkConflictAndRender(), getCheckedEquipment(), handleExtLoiFileChange(), hasPdfMagicBytes(), isAllowedDate(), isPdfFile() (+9 more)
 
 ### Community 5 - "PDF Generation Service"
@@ -120,8 +121,8 @@ Cohesion: 0.12
 Nodes (29): applySignatoriesData(), buildBookingPdfDoc(), buildBookingPdfDownloadUrl(), buildReportPdf(), buildStandardBookingPdf(), drawSection2Row(), computeReportVerificationCode(), decodeBookingPdfLinkPayload() (+21 more)
 
 ### Community 6 - "Booking Firestore Data Model"
-Cohesion: 0.12
-Nodes (17): bulkRemove(), computeLookupKey(), create(), fallbackSha256Hex(), findApprovedConflicts(), findByReferenceAndEmail(), findForReceipt(), getPublicScheduleConflicts() (+9 more)
+Cohesion: 0.11
+Nodes (21): buildConflictIndex(), bulkRemove(), computeLookupKey(), create(), fallbackSha256Hex(), findApprovedConflicts(), findByReferenceAndEmail(), findForReceipt() (+13 more)
 
 ### Community 7 - "Public Landing Page HTML"
 Cohesion: 0.14
@@ -132,16 +133,16 @@ Cohesion: 0.15
 Nodes (13): dataUrlToPdfBlobUrl(), downloadLetterOfIntentPdf(), getBookingDateBounds(), getCreatedAtMs(), getFilteredBookings(), getStatusFilteredBookings(), hasActiveSearchOrFilter(), listenBookings() (+5 more)
 
 ### Community 9 - "Booking Form Input View"
-Cohesion: 0.16
-Nodes (7): appendVehicleOption(), findVisibleField(), focusFirstError(), populateFacilitySelects(), setDepartmentsData(), showError(), updateIntDepartmentSchoolVisibility()
+Cohesion: 0.14
+Nodes (9): appendVehicleOption(), findVisibleField(), focusFirstError(), populateEquipmentCheckboxes(), populateFacilitySelects(), renderEquipmentGrid(), setDepartmentsData(), showError() (+1 more)
 
 ### Community 10 - "Data Management & Export Controller"
 Cohesion: 0.25
 Nodes (15): exportBookingsToExcel(), exportBookingsToJson(), formatEquipmentText(), getArchiveExpectedPhraseStr(), getArchiveYearMatchingBookings(), getBackupTargetBookings(), getBookingReservationDate(), getPastArchiveYears() (+7 more)
 
 ### Community 11 - "Reservation Business Rules & Workflow"
-Cohesion: 0.18
-Nodes (9): Schedule Conflict Warning Component, Internal User Reservation Form (#internalBookingForm), Internal Reservation Review Workflow, Audit Reports & Excel Export, Campus Resource Management, FIC Session Security & Idle Timeout Guard, FIC Operational Manual & System Overview, Booking ID Format & PDF Signatories Configuration (+1 more)
+Cohesion: 0.13
+Nodes (14): Schedule Conflict Warning Component, External User Reservation Form (#externalBookingForm), Internal User Reservation Form (#internalBookingForm), Letter of Intent PDF Upload Section (#extLoiGroup), Philippine Cascading Address Dropdowns (#extAddressBlock), Payment Receipt Upload Form (#receiptUploadForm), External Reservation Review Workflow, Internal Reservation Review Workflow (+6 more)
 
 ### Community 12 - "Philippine Address Geolocation Service"
 Cohesion: 0.32
@@ -156,24 +157,24 @@ Cohesion: 0.24
 Nodes (3): closeFacilityDetailModal(), mounted(), openFacilityDetail()
 
 ### Community 16 - "Reservation Booking Page"
-Cohesion: 0.22
-Nodes (10): Reservation Booking Page, External User Reservation Form (#externalBookingForm), External Reservation Success Modal (#extSuccessModal), Internal Reservation Success Modal (#successModal), Letter of Intent PDF Upload Section (#extLoiGroup), Philippine Cascading Address Dropdowns (#extAddressBlock), Receipt Upload Success Modal (#receiptSuccessModal), Payment Receipt Upload Form (#receiptUploadForm) (+2 more)
+Cohesion: 0.40
+Nodes (5): Reservation Booking Page, External Reservation Success Modal (#extSuccessModal), Internal Reservation Success Modal (#successModal), Receipt Upload Success Modal (#receiptSuccessModal), Reservation Mode Toggle (#userTypeToggle)
 
 ### Community 17 - "Activity Log Controller Logic"
 Cohesion: 0.38
 Nodes (8): filterByActor(), formatDetailsSummary(), formatLogTimestamp(), getFilteredLogs(), loadMonthLogs(), populateAccountFilterOptions(), renderStats(), renderTable()
 
 ### Community 18 - "Admin Resource Catalog Views"
-Cohesion: 0.42
-Nodes (7): canEditCatalog(), renderClassroomsTable(), renderDepartmentsTable(), renderDriversTable(), renderFacilitiesTable(), renderVehiclesTable(), viewOnlyLabelHtml()
+Cohesion: 0.40
+Nodes (8): canEditCatalog(), renderClassroomsTable(), renderDepartmentsTable(), renderDriversTable(), renderEquipmentsTable(), renderFacilitiesTable(), renderVehiclesTable(), viewOnlyLabelHtml()
 
 ### Community 19 - "Dashboard Table & Pagination Views"
 Cohesion: 0.26
 Nodes (8): buildPageNumbers(), formatBookingScheduleText(), getExternalOrgName(), isCollegeBooking(), isCollegeSchoolName(), populateFilterDropdowns(), renderApproveConflictModal(), renderBookingsTable()
 
-### Community 20 - "login-app.js"
-Cohesion: 0.60
-Nodes (3): getReasonMessage(), login(), mounted()
+### Community 20 - "MVC Architectural Rules"
+Cohesion: 0.24
+Nodes (7): getReasonMessage(), login(), mounted(), Debugging Guide (Symptom to File), Project Folder Structure, System Overview, Technology Stack & Frameworks
 
 ### Community 21 - "Settings & Signatories Controller"
 Cohesion: 0.39
@@ -188,20 +189,20 @@ Cohesion: 0.61
 Nodes (7): evaluateIdleState(), hideWarningModal(), init(), recordActivity(), showWarningModal(), triggerIdleLogout(), updateCountdownDisplay()
 
 ### Community 24 - "4. Complete Security Architecture (Defense-in-Depth)"
-Cohesion: 0.07
-Nodes (23): cleanHeaderValue(), error(), formatPrefix(), info(), warn(), isAdmin(), isFacilityInCharge(), isStaff() (+15 more)
+Cohesion: 0.09
+Nodes (16): cleanHeaderValue(), error(), formatPrefix(), info(), warn(), 10. Source Code & Credential Protection, 1. Server-Side Role-Based Access Control (`firestore.rules`), 2. Zero-PII Public Data Isolation & Cryptographic Receipt Lookup (+8 more)
 
 ### Community 25 - "5. IT Panelist / Technical Defense Q&A Cheat Sheet"
-Cohesion: 0.08
-Nodes (24): getApprovedConflictsLive(), 1. 60-Second System Summary (How to Introduce It), 2.1 Technology Stack, 2.2 MVC Architectural Rules (Why the Code Is Structured This Way), 2.3 Cloud Firestore Data Architecture (14 Collections), 2. How the System Was Built (Architecture & Tech Stack), 3.1 Public Landing Page & Synchronized Availability Calendar (`index.html`), 3.2 Internal & External Reservation Forms (`booking.html`, `booking-controller.js`) (+16 more)
+Cohesion: 0.07
+Nodes (28): isAdmin(), isFacilityInCharge(), isStaff(), requireAdmin(), requireFic(), requireStaff(), 1. 60-Second System Summary (How to Introduce It), 2.1 Technology Stack (+20 more)
 
 ### Community 27 - "Department & Office Data Model"
 Cohesion: 0.38
 Nodes (3): getActive(), getActiveByCategory(), getAll()
 
 ### Community 29 - "email-service.js"
-Cohesion: 0.25
-Nodes (13): canSendPublicSubmissionEmail(), getHostingerEmailEndpoint(), init(), isAllowedOrigin(), resolveFicContactEmail(), sendStatusNotification(), sendSubmissionConfirmation(), sendViaEmailJsFallback() (+5 more)
+Cohesion: 0.40
+Nodes (9): canSendPublicSubmissionEmail(), getHostingerEmailEndpoint(), init(), isAllowedOrigin(), resolveFicContactEmail(), sendStatusNotification(), sendSubmissionConfirmation(), sendViaEmailJsFallback() (+1 more)
 
 ### Community 30 - "FullCalendar Event Rendering View"
 Cohesion: 0.28
@@ -210,6 +211,10 @@ Nodes (11): buildFacilityColorMap(), createCalendar(), generateOverflowColor(), 
 ### Community 31 - "Data Cleanup & Backup Modals"
 Cohesion: 0.33
 Nodes (6): data-management-controller.js Controller, Backup, Restore & Mass Cleanup Section, Danger Zone Monthly Data Cleanup, Administrator Password Re-authentication Modal, Confidential Public Schedule Sync, System Submission Mode Control
+
+### Community 32 - "equipment-model.js"
+Cohesion: 0.43
+Nodes (4): getActive(), getAll(), listenAll(), normalizeEquipment()
 
 ### Community 33 - "Activity Log Firestore Data Model"
 Cohesion: 0.53
@@ -261,23 +266,23 @@ Nodes (4): applyFacilitiesAndRefreshColors(), loadFacilities(), onDateClick(), o
 
 ## Knowledge Gaps
 - **62 isolated node(s):** `activity-log-model.js Data Model`, `admin-crud-view.js View Module`, `auth-model.js Data Model`, `Reservations Search & Filter Controls`, `booking-model.js Data Model` (+57 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 272 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **16 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 278 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **17 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Reservation Booking Page` connect `Reservation Booking Page` to `Public Booking Form Controller`, `PDF Generation Service`, `Booking Firestore Data Model`, `Public Landing Page HTML`, `Reservation Business Rules & Workflow`, `Philippine Address Geolocation Service`, `Facility Firestore Data Model`, `email-service.js`?**
-  _High betweenness centrality (0.085) - this node is a cross-community bridge._
+- **Why does `Reservation Booking Page` connect `Reservation Booking Page` to `Public Booking Form Controller`, `PDF Generation Service`, `Booking Firestore Data Model`, `Public Landing Page HTML`, `Reservation Business Rules & Workflow`, `Philippine Address Geolocation Service`, `MVC Architectural Rules`, `Facility Firestore Data Model`, `email-service.js`?**
+  _High betweenness centrality (0.082) - this node is a cross-community bridge._
 - **What connects `activity-log-model.js Data Model`, `admin-crud-view.js View Module`, `auth-model.js Data Model` to the rest of the system?**
   _62 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Dashboard Page & Core Integrations` be split into smaller, more focused modules?**
   _Cohesion score 0.05128205128205128 - nodes in this community are weakly interconnected._
-- **Why does `MVC Architectural Rules` connect `Public Landing Page HTML` to `Excel Reports Vue Application`, `Public Booking Form Controller`, `Booking Firestore Data Model`, `Facilities Showcase Vue Application`, `Reservation Booking Page`, `login-app.js`, `email-service.js`?**
-  _High betweenness centrality (0.057) - this node is a cross-community bridge._
+- **Why does `MVC Architectural Rules` connect `MVC Architectural Rules` to `Excel Reports Vue Application`, `Public Booking Form Controller`, `Booking Firestore Data Model`, `Public Landing Page HTML`, `Facilities Showcase Vue Application`, `Reservation Booking Page`?**
+  _High betweenness centrality (0.055) - this node is a cross-community bridge._
 - **Should `Excel Reports Vue Application` be split into smaller, more focused modules?**
   _Cohesion score 0.07142857142857142 - nodes in this community are weakly interconnected._
-- **Why does `5. IT Panelist / Technical Defense Q&A Cheat Sheet` connect `5. IT Panelist / Technical Defense Q&A Cheat Sheet` to `4. Complete Security Architecture (Defense-in-Depth)`, `Public Booking Form Controller`?**
-  _High betweenness centrality (0.044) - this node is a cross-community bridge._
+- **Why does `5. IT Panelist / Technical Defense Q&A Cheat Sheet` connect `5. IT Panelist / Technical Defense Q&A Cheat Sheet` to `Public Booking Form Controller`, `Booking Firestore Data Model`?**
+  _High betweenness centrality (0.038) - this node is a cross-community bridge._
 - **Should `Shared Utilities & Helpers` be split into smaller, more focused modules?**
-  _Cohesion score 0.07130124777183601 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06825396825396825 - nodes in this community are weakly interconnected._

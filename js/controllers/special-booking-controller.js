@@ -35,15 +35,69 @@
     Utils.stripNonDigitsInput(sbContactInput);
   }
 
-  // Equipment quantity toggle
-  document.querySelectorAll('#specialBookingForm .eq-checkbox').forEach(cb => {
-    cb.addEventListener('change', (e) => {
-      const qtyInput = e.target.parentElement.querySelector('.eq-qty');
+  // Equipment quantity toggle (delegated for dynamically loaded equipment checkboxes)
+  if (specialBookingForm) {
+    specialBookingForm.addEventListener('change', (e) => {
+      if (!e.target || !e.target.classList || !e.target.classList.contains('eq-checkbox')) return;
+      const qtyInput = e.target.parentElement ? e.target.parentElement.querySelector('.eq-qty') : null;
       if (qtyInput) {
         qtyInput.style.display = e.target.checked ? 'inline-block' : 'none';
       }
     });
-  });
+  }
+
+  function populateSbEquipmentOptions() {
+    const container = document.getElementById('sbEquipmentOptions');
+    if (!container) return;
+
+    const renderList = (items) => {
+      const activeInternal = (items || []).filter(eq => {
+        if (!eq || !eq.name || eq.status === 'Inactive') return false;
+        const vis = Utils.normalizeFacilityVisibility(eq.visibility);
+        return vis === 'both' || vis === 'internal';
+      });
+      container.innerHTML = '';
+      if (activeInternal.length === 0) {
+        container.innerHTML = '<span style="font-size:0.9rem; color:var(--gray-400);">No active equipments</span>';
+        return;
+      }
+      activeInternal.forEach(eq => {
+        const label = document.createElement('label');
+        label.className = 'equipment-item';
+
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.name = 'sbEquipment';
+        cb.value = eq.name;
+        cb.className = 'eq-checkbox';
+
+        const qty = document.createElement('input');
+        qty.type = 'number';
+        qty.name = 'qty_' + eq.name;
+        qty.min = '1';
+        if (eq.maxQty && Number(eq.maxQty) >= 1) {
+          qty.max = String(Math.floor(Number(eq.maxQty)));
+          qty.title = `Max available: ${qty.max}`;
+        }
+        qty.value = '1';
+        qty.className = 'eq-qty';
+        qty.style.cssText = 'display:none; width:60px; margin-left:auto; padding:2px 4px; border:1px solid var(--gray-200); border-radius:4px;';
+
+        label.appendChild(cb);
+        label.appendChild(document.createTextNode(' ' + eq.name));
+        label.appendChild(qty);
+        container.appendChild(label);
+      });
+    };
+
+    if (Array.isArray(window._allEquipments) && window._allEquipments.length > 0) {
+      renderList(window._allEquipments);
+    } else if (window.EquipmentModel && typeof EquipmentModel.getActive === 'function') {
+      EquipmentModel.getActive()
+        .then(list => renderList(list))
+        .catch(() => renderList((EquipmentModel && EquipmentModel.DEFAULT_EQUIPMENTS) || []));
+    }
+  }
 
   function updateSbVehicleVisibility() {
     const val = sbFacilitySelect ? sbFacilitySelect.value : '';
@@ -206,6 +260,7 @@
           });
       }
 
+      populateSbEquipmentOptions();
       updateSbVehicleVisibility();
       updateSbCollegeSchoolVisibility();
       specialBookingModal.classList.add('visible');

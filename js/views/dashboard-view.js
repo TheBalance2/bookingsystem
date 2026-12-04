@@ -89,6 +89,14 @@
     if (document.getElementById('countApproved')) document.getElementById('countApproved').textContent = approved;
     if (document.getElementById('countRejected')) document.getElementById('countRejected').textContent = rejected;
     if (document.getElementById('countArchived')) document.getElementById('countArchived').textContent = archived;
+
+    if (window.BookingModel && typeof BookingModel.buildConflictIndex === 'function') {
+      const conflictIndex = BookingModel.buildConflictIndex(allBookings || []);
+      window._conflictIndex = conflictIndex;
+      if (document.getElementById('countConflicts')) {
+        document.getElementById('countConflicts').textContent = conflictIndex.totalConflictingCount;
+      }
+    }
   }
 
   function populateFilterDropdowns(allBookings, allFacilities, allVehicles, filterState) {
@@ -330,6 +338,12 @@
 
     emptyState.style.display = 'none';
 
+    const conflictIndex = pagination.conflictIndex
+      || (window.BookingModel && typeof BookingModel.buildConflictIndex === 'function'
+            ? BookingModel.buildConflictIndex(window._allBookings || filtered)
+            : null);
+    const isConflictView = Boolean(pagination.isConflictView);
+
     tableBody.innerHTML = pageItems.map(b => {
       const statusClass = (b.status || '').toLowerCase().replace(/\s+/g, '-');
       const typeClass = (b.userType || 'Internal').toLowerCase();
@@ -355,6 +369,13 @@
       const timeText = Utils.escapeHtml(timeFormatted);
       const dateTime = `${dateText}<br><small style="color:var(--gray-300)">${timeText}</small>`;
 
+      const subInfo = (typeof Utils.formatSubmittedDateTime === 'function')
+        ? Utils.formatSubmittedDateTime(b)
+        : { date: b.dateSubmitted || '—', time: '', full: b.dateSubmitted || '—' };
+      const submittedBase = subInfo.time
+        ? `${Utils.escapeHtml(subInfo.date)}<br><small style="color:var(--gray-300)">${Utils.escapeHtml(subInfo.time)}</small>`
+        : Utils.escapeHtml(subInfo.date);
+
       const ref = Utils.escapeHtml(b.referenceId || '—');
       const name = Utils.escapeHtml(Utils.getBookingRequesterName(b));
       const userType = Utils.escapeHtml(b.userType || '—');
@@ -366,23 +387,31 @@
       const isArchived  = b.archived === true;
       const isDenied    = b.status === 'Rejected';
 
-      const approvedConflicts = (
-        !isArchived &&
-        showActions &&
-        window.BookingModel &&
-        typeof BookingModel.findApprovedConflicts === 'function'
-      )
-        ? BookingModel.findApprovedConflicts(b, window._allBookings || [])
-        : [];
-      const conflictBadgeHtml = approvedConflicts.length > 0
-        ? (() => {
-            const refList = approvedConflicts
-              .map(c => (c.booking && c.booking.referenceId) || 'Approved booking')
-              .join(', ');
-            const tip = Utils.escapeHtml(`Conflicts with ${approvedConflicts.length} approved reservation(s): ${refList}`);
-            return `<br><span class="conflict-badge-inline" title="${tip}">&#9888; Schedule Conflict</span>`;
-          })()
-        : '';
+      const conflictMeta = (!isArchived && conflictIndex && conflictIndex.byId)
+        ? conflictIndex.byId.get(b.id)
+        : null;
+
+      let rankBadgeHtml = '';
+      let conflictBadgeHtml = '';
+      if (conflictMeta) {
+        if (conflictMeta.rankInGroup === 1) {
+          rankBadgeHtml = '<br><span class="conflict-rank-pill conflict-rank-first" title="Earliest submitted request in this conflicting schedule">#1 First Submitted</span>';
+        } else {
+          rankBadgeHtml = `<br><span class="conflict-rank-pill conflict-rank-later" title="Submitted after an earlier request for this schedule">#${conflictMeta.rankInGroup} Later Request</span>`;
+        }
+
+        const partnerSummary = conflictMeta.partners
+          .slice(0, 2)
+          .map(p => `${p.referenceId} (${Utils.formatStatusLabel(p.status)})`)
+          .join(', ');
+        const moreSuffix = conflictMeta.partners.length > 2 ? ` +${conflictMeta.partners.length - 2}` : '';
+        const isHard = conflictMeta.hasApprovedPartner || b.status === 'Approved';
+        const pillClass = isHard ? 'conflict-badge-approved' : 'conflict-badge-pending';
+        const tip = Utils.escapeHtml(`Click to compare all ${conflictMeta.groupSize} conflicting bookings side-by-side: ${partnerSummary}${moreSuffix}`);
+        const label = Utils.escapeHtml(`Conflict #${conflictMeta.groupId} · vs. ${partnerSummary}${moreSuffix}`);
+        conflictBadgeHtml = `<br><button type="button" class="conflict-badge-inline conflict-badge-btn ${pillClass}" onclick="focusConflictGroup('${safeId}')" title="${tip}">&#9888; ${label}</button>`;
+      }
+
       const archivedTagHtml = isArchived
         ? `<br><span class="user-badge" style="margin-top:4px; background:rgba(10,22,40,0.08); color:var(--navy); font-size:0.68rem;">Archived${b.archiveYear ? ' ' + Utils.escapeHtml(String(b.archiveYear)) : ''}</span>`
         : '';
@@ -412,15 +441,20 @@
       }
 
       const actionsHtml = `<div class="table-actions">${actionButtons.join('')}</div>`;
+      const rowClasses = [
+        isNewUnread ? 'booking-row-new' : '',
+        (isConflictView && conflictMeta) ? (conflictMeta.groupId % 2 === 1 ? 'conflict-group-row-a' : 'conflict-group-row-b') : ''
+      ].filter(Boolean).join(' ');
 
       return `
-        <tr data-booking-id="${safeId}" class="${isNewUnread ? 'booking-row-new' : ''}">
+        <tr data-booking-id="${safeId}" data-conflict-group="${conflictMeta ? conflictMeta.groupId : ''}" class="${rowClasses}">
           <td><strong style="color:var(--navy); cursor:pointer;" onclick="viewBookingDetails('${safeId}')">${ref}</strong></td>
           <td>${name}</td>
           <td><span class="user-badge ${typeClass}">${userType}</span></td>
           <td>${locationText}</td>
           <td>${dateTime}</td>
-          <td style="max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${purpose}">${purpose}</td>
+          <td style="white-space:nowrap;">${submittedBase}${rankBadgeHtml}</td>
+          <td style="max-width:170px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${purpose}">${purpose}</td>
           <td><span class="status-badge ${statusClass}"><span class="status-dot"></span> ${statusText}</span>${archivedTagHtml}${conflictBadgeHtml}</td>
           <td>${actionsHtml}</td>
         </tr>
@@ -472,10 +506,15 @@
     const detailsContent = document.getElementById('detailsContent');
     if (!detailsModal || !detailsContent || !booking) return;
 
+    const submittedDisplay = (typeof Utils.formatSubmittedDateTime === 'function')
+      ? Utils.formatSubmittedDateTime(booking).full
+      : (booking.dateSubmitted || '—');
+
     const rows = [
-      ['Reference',    booking.referenceId || '—'],
-      ['Requester',    Utils.getBookingRequesterName(booking)],
-      ['Type',         booking.userType || '—']
+      ['Reference',      booking.referenceId || '—'],
+      ['Date Submitted', submittedDisplay],
+      ['Requester',      Utils.getBookingRequesterName(booking)],
+      ['Type',           booking.userType || '—']
     ];
 
     if (booking.userType === 'Internal') {
@@ -552,30 +591,31 @@
     rows.push(['Status', Utils.formatStatusLabel(booking.status) + (booking.archived === true ? ` (Archived${booking.archiveYear ? ' ' + booking.archiveYear : ''})` : '')]);
 
     let html = '';
-    const isPendingStatus = booking.archived !== true && (booking.status === 'Pending' || booking.status === 'Payment Under Review');
     if (
-      isPendingStatus &&
+      booking.archived !== true &&
       window.BookingModel &&
-      typeof BookingModel.findApprovedConflicts === 'function'
+      typeof BookingModel.buildConflictIndex === 'function'
     ) {
-      const detailConflicts = BookingModel.findApprovedConflicts(booking, window._allBookings || []);
-      if (detailConflicts.length > 0) {
-        const conflictSummaryList = detailConflicts.map(c => {
-          const cb = c.booking || {};
-          const cRef = Utils.escapeHtml(cb.referenceId || cb.id || 'Approved Booking');
-          const cDate = (cb.startDate && cb.endDate && cb.startDate !== cb.endDate)
-            ? `${cb.startDate} to ${cb.endDate}`
-            : (cb.date || cb.startDate || '—');
-          const cTime = (cb.startTime && cb.endTime)
-            ? `${Utils.formatTime12(cb.startTime)} – ${Utils.formatTime12(cb.endTime)}`
-            : '';
-          const cReason = Utils.escapeHtml((c.reasons || []).join(' • '));
-          return `<div><strong>${cRef}</strong> — ${Utils.escapeHtml(cDate)}${cTime ? ` (${Utils.escapeHtml(cTime)})` : ''}${cReason ? ` · ${cReason}` : ''}</div>`;
+      const idx = BookingModel.buildConflictIndex(window._allBookings || []);
+      const meta = idx && idx.byId ? idx.byId.get(booking.id) : null;
+      if (meta && meta.partners.length > 0) {
+        const rankText = meta.rankInGroup === 1
+          ? 'This is the #1 EARLIEST submitted request in this conflict group.'
+          : `This is request #${meta.rankInGroup} of ${meta.groupSize} (another conflicting request was submitted earlier).`;
+        const partnerLines = meta.partners.map(p => {
+          const pBooking = (window._allBookings || []).find(x => x.id === p.id);
+          const pSub = pBooking && typeof Utils.formatSubmittedDateTime === 'function'
+            ? Utils.formatSubmittedDateTime(pBooking).full
+            : '—';
+          const pReason = Utils.escapeHtml((p.reasons || []).join(' • '));
+          return `<div><strong>${Utils.escapeHtml(p.referenceId)}</strong> (${Utils.escapeHtml(Utils.formatStatusLabel(p.status))}) — ${Utils.escapeHtml(p.requester)} · Submitted: ${Utils.escapeHtml(pSub)}${pReason ? ` · ${pReason}` : ''}</div>`;
         }).join('');
+        const isHard = meta.hasApprovedPartner && booking.status !== 'Approved';
         html += `
-          <div class="details-conflict-banner" role="alert">
-            <strong>&#9888; Schedule Conflict Warning:</strong> This request overlaps with ${detailConflicts.length} existing Approved reservation${detailConflicts.length > 1 ? 's' : ''}. Approval is blocked while this conflict exists.
-            <div style="margin-top:6px;">${conflictSummaryList}</div>
+          <div class="details-conflict-banner${isHard ? '' : ' details-conflict-pending'}" role="alert">
+            <strong>&#9888; ${isHard ? 'Schedule Conflict Warning (Approval Blocked):' : `Competing Schedule Conflict (Group #${meta.groupId}):`}</strong>
+            ${Utils.escapeHtml(rankText)}
+            <div style="margin-top:6px;">${partnerLines}</div>
           </div>`;
       }
     }
@@ -852,6 +892,9 @@
       reqRows.push(['Assigned Driver', targetBooking.assignedDriverName]);
     }
     reqRows.push(['Schedule', formatBookingScheduleText(targetBooking)]);
+    if (typeof Utils.formatSubmittedDateTime === 'function') {
+      reqRows.push(['Date Submitted', Utils.formatSubmittedDateTime(targetBooking).full]);
+    }
 
     targetEl.innerHTML = reqRows.map(([label, val]) =>
       `<div class="detail-row"><span class="detail-label">${Utils.escapeHtml(label)}</span><span class="detail-value">${Utils.escapeHtml(val)}</span></div>`
@@ -867,6 +910,7 @@
       const deptHtml = deptOrOrg ? ` <span style="color:var(--gray-400);">(${Utils.escapeHtml(deptOrOrg)})</span>` : '';
       const locStr = Utils.escapeHtml(Utils.getBookingLocation(cb));
       const schedStr = Utils.escapeHtml(formatBookingScheduleText(cb));
+      const subStr   = Utils.escapeHtml(typeof Utils.formatSubmittedDateTime === 'function' ? Utils.formatSubmittedDateTime(cb).full : (cb.dateSubmitted || '—'));
       const purposeStr = cb.purpose ? Utils.escapeHtml(cb.purpose) : '';
       const reasonsHtml = (item.reasons || []).map(r =>
         `<span class="conflict-reason-pill">${Utils.escapeHtml(r)}</span>`
@@ -892,6 +936,7 @@
             <div><strong>Resource:</strong> ${locStr}</div>
             ${driverHtml}
             <div><strong>Schedule:</strong> ${schedStr}</div>
+            <div><strong>Submitted:</strong> ${subStr}</div>
             ${purposeStr ? `<div><strong>Purpose:</strong> ${purposeStr}</div>` : ''}
           </div>
           ${viewBtnHtml}

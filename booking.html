@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-grid.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-utilities.min.css">
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="dist/booking.min.css?v=23">
+  <link rel="stylesheet" href="dist/booking.min.css?v=25">
 </head>
 <body>
 
@@ -262,39 +262,8 @@
           <!-- III.4 Equipment Needed -->
           <div class="form-group full-width">
             <label>Equipment Needed (optional)</label>
-            <div class="equipment-grid">
-              <label class="equipment-item">
-                <input type="checkbox" name="equipment" value="Tables" class="eq-checkbox"> Tables
-                <input type="number" name="qty_Tables" min="1" value="1" class="eq-qty" style="display:none; width:60px; margin-left:auto; padding:2px 4px; border:1px solid var(--gray-200); border-radius:4px;">
-              </label>
-              <label class="equipment-item">
-                <input type="checkbox" name="equipment" value="Chairs" class="eq-checkbox"> Chairs
-                <input type="number" name="qty_Chairs" min="1" value="1" class="eq-qty" style="display:none; width:60px; margin-left:auto; padding:2px 4px; border:1px solid var(--gray-200); border-radius:4px;">
-              </label>
-              <label class="equipment-item">
-                <input type="checkbox" name="equipment" value="Tools" class="eq-checkbox"> Tools
-                <input type="number" name="qty_Tools" min="1" value="1" class="eq-qty" style="display:none; width:60px; margin-left:auto; padding:2px 4px; border:1px solid var(--gray-200); border-radius:4px;">
-              </label>
-              <label class="equipment-item">
-                <input type="checkbox" name="equipment" value="Computer/Laptop" class="eq-checkbox"> Computer/Laptop
-                <input type="number" name="qty_Computer/Laptop" min="1" value="1" class="eq-qty" style="display:none; width:60px; margin-left:auto; padding:2px 4px; border:1px solid var(--gray-200); border-radius:4px;">
-              </label>
-              <label class="equipment-item">
-                <input type="checkbox" name="equipment" value="Projector" class="eq-checkbox"> Projector
-                <input type="number" name="qty_Projector" min="1" value="1" class="eq-qty" style="display:none; width:60px; margin-left:auto; padding:2px 4px; border:1px solid var(--gray-200); border-radius:4px;">
-              </label>
-              <label class="equipment-item">
-                <input type="checkbox" name="equipment" value="Sound System" class="eq-checkbox"> Sound System
-                <input type="number" name="qty_Sound System" min="1" value="1" class="eq-qty" style="display:none; width:60px; margin-left:auto; padding:2px 4px; border:1px solid var(--gray-200); border-radius:4px;">
-              </label>
-              <label class="equipment-item">
-                <input type="checkbox" name="equipment" value="Microphone" class="eq-checkbox"> Microphone
-                <input type="number" name="qty_Microphone" min="1" value="1" class="eq-qty" style="display:none; width:60px; margin-left:auto; padding:2px 4px; border:1px solid var(--gray-200); border-radius:4px;">
-              </label>
-              <label class="equipment-item">
-                <input type="checkbox" name="equipment" value="Whiteboard" class="eq-checkbox"> Whiteboard
-                <input type="number" name="qty_Whiteboard" min="1" value="1" class="eq-qty" style="display:none; width:60px; margin-left:auto; padding:2px 4px; border:1px solid var(--gray-200); border-radius:4px;">
-              </label>
+            <div class="equipment-grid" id="intEquipmentOptions">
+              <!-- Equipments are loaded dynamically from Firestore -->
             </div>
           </div>
 
@@ -543,31 +512,8 @@
           <!-- III.4 Equipment Needed -->
           <div class="form-group full-width">
             <label>Equipment Needed (optional)</label>
-            <div class="equipment-grid">
-              <label class="equipment-item">
-                <input type="checkbox" name="extEquipment" value="Projector" class="eq-checkbox"> Projector
-                <input type="number" name="qty_Projector" min="1" value="1" class="eq-qty" style="display:none; width:60px; margin-left:auto; padding:2px 4px; border:1px solid var(--gray-200); border-radius:4px;">
-              </label>
-              <label class="equipment-item">
-                <input type="checkbox" name="extEquipment" value="Sound System" class="eq-checkbox"> Sound System
-                <input type="number" name="qty_Sound System" min="1" value="1" class="eq-qty" style="display:none; width:60px; margin-left:auto; padding:2px 4px; border:1px solid var(--gray-200); border-radius:4px;">
-              </label>
-              <label class="equipment-item">
-                <input type="checkbox" name="extEquipment" value="Microphone" class="eq-checkbox"> Microphone
-                <input type="number" name="qty_Microphone" min="1" value="1" class="eq-qty" style="display:none; width:60px; margin-left:auto; padding:2px 4px; border:1px solid var(--gray-200); border-radius:4px;">
-              </label>
-              <label class="equipment-item">
-                <input type="checkbox" name="extEquipment" value="Whiteboard" class="eq-checkbox"> Whiteboard
-                <input type="number" name="qty_Whiteboard" min="1" value="1" class="eq-qty" style="display:none; width:60px; margin-left:auto; padding:2px 4px; border:1px solid var(--gray-200); border-radius:4px;">
-              </label>
-              <label class="equipment-item">
-                <input type="checkbox" name="extEquipment" value="Chairs (Extra)" class="eq-checkbox"> Chairs (Extra)
-                <input type="number" name="qty_Chairs (Extra)" min="1" value="1" class="eq-qty" style="display:none; width:60px; margin-left:auto; padding:2px 4px; border:1px solid var(--gray-200); border-radius:4px;">
-              </label>
-              <label class="equipment-item">
-                <input type="checkbox" name="extEquipment" value="Tables (Extra)" class="eq-checkbox"> Tables (Extra)
-                <input type="number" name="qty_Tables (Extra)" min="1" value="1" class="eq-qty" style="display:none; width:60px; margin-left:auto; padding:2px 4px; border:1px solid var(--gray-200); border-radius:4px;">
-              </label>
+            <div class="equipment-grid" id="extEquipmentOptions">
+              <!-- Equipments are loaded dynamically from Firestore -->
             </div>
           </div>
 
@@ -788,6 +734,6 @@
   <!-- EmailJS SDK -->
   <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4.4.1/dist/email.min.js"></script>
 
-  <script src="dist/booking.min.js?v=24"></script>
+  <script src="dist/booking.min.js?v=25"></script>
 </body>
 </html>

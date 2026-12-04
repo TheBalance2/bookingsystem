@@ -192,6 +192,11 @@ service cloud.firestore {
       allow write: if isSuperAdmin();
     }
 
+    match /equipments/{equipmentId} {
+      allow read:  if true;
+      allow write: if isSuperAdmin();
+    }
+
     // ============================================================
     // BOOKINGS — Confidential Full Records (Staff Read Only)
     // ============================================================

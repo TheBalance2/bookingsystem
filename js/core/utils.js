@@ -289,6 +289,42 @@
     return `<button type="button" class="icon-btn icon-btn--${safeVariant}${safeExtra}"${onclickAttr}${disabledAttr} title="${safeLabel}" aria-label="${safeLabel}">${svg}</button>`;
   }
 
+  function getBookingSubmittedMs(b) {
+    if (!b) return 0;
+    const ts = b.createdAt;
+    if (ts) {
+      if (typeof ts.toMillis === 'function') return ts.toMillis();
+      if (typeof ts === 'object' && typeof ts.seconds === 'number') return ts.seconds * 1000;
+      const parsed = new Date(ts).getTime();
+      if (!Number.isNaN(parsed)) return parsed;
+    }
+    if (b.dateSubmitted) {
+      const parsed = new Date(b.dateSubmitted).getTime();
+      if (!Number.isNaN(parsed)) return parsed;
+    }
+    return 0;
+  }
+
+  function formatSubmittedDateTime(b) {
+    const ms = getBookingSubmittedMs(b);
+    if (ms > 0) {
+      const d = new Date(ms);
+      const dateStr = `${SHORT_MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+      const hasTime = Boolean(b && b.createdAt);
+      if (hasTime) {
+        const h = d.getHours();
+        const m = d.getMinutes();
+        const ampm = h >= 12 ? 'PM' : 'AM';
+        const h12 = h % 12 || 12;
+        const timeStr = `${h12}:${String(m).padStart(2, '0')} ${ampm}`;
+        return { date: dateStr, time: timeStr, full: `${dateStr} · ${timeStr}`, ms };
+      }
+      return { date: dateStr, time: '', full: dateStr, ms };
+    }
+    const fallback = (b && b.dateSubmitted) ? String(b.dateSubmitted) : '—';
+    return { date: fallback, time: '', full: fallback, ms: 0 };
+  }
+
   function formatRelativeTime(ts) {
     if (!ts) return '';
     const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
@@ -336,6 +372,8 @@
     isEmptyOrNA,
     formatExternalOrganization,
     iconButton,
+    getBookingSubmittedMs,
+    formatSubmittedDateTime,
     formatRelativeTime
   };
 })();

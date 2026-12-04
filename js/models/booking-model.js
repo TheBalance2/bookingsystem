@@ -536,6 +536,186 @@
       }
     },
 
+    // Build a full conflict index across all active (non-archived, non-Denied) bookings,
+    // pairing both Pending<->Pending and Pending<->Approved overlaps into conflict groups
+    // ranked by earliest submission time (First-Come, First-Served).
+    buildConflictIndex(bookingsList = []) {
+      const ACTIVE_STATUSES = new Set(['Pending', 'Pending Payment', 'Payment Under Review', 'Approved']);
+      const candidates = (Array.isArray(bookingsList) ? bookingsList : []).filter(b =>
+        b && b.id && b.archived !== true && ACTIVE_STATUSES.has(b.status)
+      );
+
+      const byId = new Map();
+      if (candidates.length < 2) {
+        return { byId, groups: [], totalConflictingCount: 0 };
+      }
+
+      const prepared = candidates.map(b => {
+        const sDate = b.startDate || b.date;
+        const eDate = b.endDate || sDate;
+        const startMs = Utils.toDateTimeMs(sDate, b.startTime);
+        const endMs   = Utils.toDateTimeMs(eDate, b.endTime);
+        const rawFac  = String(b.facility || '').trim();
+        const normFac = normalizeFacilityForConflict(rawFac);
+        const hasFac  = Boolean(normFac && normFac !== 'vehicle');
+        const isCls   = hasFac && normFac === 'classroom';
+        const normRoom = String(b.classroom || '').trim().toLowerCase();
+        const vehicles = Utils.getBookingVehicleArray(b);
+        const vehiclesLower = vehicles.map(v => v.toLowerCase());
+        const driverId = String(b.assignedDriverId || '').trim();
+        const driverName = String(b.assignedDriverName || '').trim();
+        const submittedMs = (typeof Utils.getBookingSubmittedMs === 'function')
+          ? Utils.getBookingSubmittedMs(b)
+          : 0;
+        return {
+          booking: b,
+          startMs,
+          endMs,
+          rawFac,
+          normFac,
+          hasFac,
+          isCls,
+          normRoom,
+          vehicles,
+          vehiclesLower,
+          driverId,
+          driverName,
+          driverNameLower: driverName.toLowerCase(),
+          submittedMs
+        };
+      }).filter(p => !Number.isNaN(p.startMs) && !Number.isNaN(p.endMs) && p.endMs > p.startMs);
+
+      const partnersMap = new Map(); // id -> Array<{ partner, reasons }>
+      const prepById = new Map();
+      prepared.forEach(p => prepById.set(p.booking.id, p));
+
+      for (let i = 0; i < prepared.length; i++) {
+        const a = prepared[i];
+        for (let j = i + 1; j < prepared.length; j++) {
+          const b = prepared[j];
+          if (!(a.startMs < b.endMs && a.endMs > b.startMs)) continue;
+
+          const reasons = [];
+          if (a.hasFac && b.hasFac && a.normFac === b.normFac) {
+            if (a.isCls) {
+              if (a.normRoom && b.normRoom && a.normRoom === b.normRoom) {
+                reasons.push(`Same Classroom: ${a.booking.classroom || b.booking.classroom}`);
+              }
+            } else {
+              reasons.push(`Same Facility: ${a.rawFac || b.rawFac}`);
+            }
+          }
+          if (a.vehiclesLower.length > 0 && b.vehiclesLower.length > 0) {
+            const shared = a.vehicles.filter(v => b.vehiclesLower.includes(v.toLowerCase()));
+            if (shared.length > 0) {
+              reasons.push(`Same Vehicle: ${shared.join(', ')}`);
+            }
+          }
+          const driverMatch = Boolean(
+            (a.driverId && b.driverId && a.driverId === b.driverId) ||
+            (a.driverNameLower && b.driverNameLower && a.driverNameLower === b.driverNameLower)
+          );
+          if (driverMatch) {
+            reasons.push(`Same Driver: ${a.driverName || b.driverName}`);
+          }
+
+          if (reasons.length > 0) {
+            if (!partnersMap.has(a.booking.id)) partnersMap.set(a.booking.id, []);
+            if (!partnersMap.has(b.booking.id)) partnersMap.set(b.booking.id, []);
+            partnersMap.get(a.booking.id).push({ partner: b, reasons });
+            partnersMap.get(b.booking.id).push({ partner: a, reasons });
+          }
+        }
+      }
+
+      // Group connected overlapping reservations via BFS so competing requests sit side-by-side
+      const visited = new Set();
+      const rawGroups = [];
+
+      const compareSubmittedAsc = (pa, pb) => {
+        if (pa.submittedMs > 0 && pb.submittedMs > 0 && pa.submittedMs !== pb.submittedMs) {
+          return pa.submittedMs - pb.submittedMs;
+        }
+        if (pa.submittedMs > 0 && pb.submittedMs === 0) return -1;
+        if (pb.submittedMs > 0 && pa.submittedMs === 0) return 1;
+        const refA = String(pa.booking.referenceId || '');
+        const refB = String(pb.booking.referenceId || '');
+        if (refA !== refB) return refA.localeCompare(refB);
+        return String(pa.booking.id).localeCompare(String(pb.booking.id));
+      };
+
+      partnersMap.forEach((_, startId) => {
+        if (visited.has(startId)) return;
+        const queue = [startId];
+        const component = [];
+        visited.add(startId);
+
+        while (queue.length > 0) {
+          const curId = queue.shift();
+          const curPrep = prepById.get(curId);
+          if (curPrep) component.push(curPrep);
+          (partnersMap.get(curId) || []).forEach(edge => {
+            const nextId = edge.partner.booking.id;
+            if (!visited.has(nextId)) {
+              visited.add(nextId);
+              queue.push(nextId);
+            }
+          });
+        }
+
+        component.sort(compareSubmittedAsc);
+        const earliestEventMs = Math.min(...component.map(p => p.startMs));
+        rawGroups.push({ members: component, earliestEventMs });
+      });
+
+      rawGroups.sort((g1, g2) => g1.earliestEventMs - g2.earliestEventMs);
+
+      const groups = rawGroups.map((grp, idx) => {
+        const groupId = idx + 1;
+        const groupSize = grp.members.length;
+        const memberIds = grp.members.map(m => m.booking.id);
+
+        grp.members.forEach((m, memberIdx) => {
+          const directEdges = (partnersMap.get(m.booking.id) || [])
+            .slice()
+            .sort((e1, e2) => compareSubmittedAsc(e1.partner, e2.partner));
+
+          const partners = directEdges.map(edge => ({
+            id:          edge.partner.booking.id,
+            referenceId: edge.partner.booking.referenceId || edge.partner.booking.id,
+            status:      edge.partner.booking.status || '',
+            requester:   Utils.getBookingRequesterName(edge.partner.booking),
+            submittedMs: edge.partner.submittedMs,
+            reasons:     edge.reasons
+          }));
+
+          const hasApprovedPartner = partners.some(p => p.status === 'Approved');
+
+          byId.set(m.booking.id, {
+            groupId,
+            rankInGroup: memberIdx + 1,
+            groupSize,
+            hasApprovedPartner,
+            partners,
+            memberIds
+          });
+        });
+
+        return {
+          groupId,
+          size: groupSize,
+          earliestEventMs: grp.earliestEventMs,
+          memberIds
+        };
+      });
+
+      return {
+        byId,
+        groups,
+        totalConflictingCount: byId.size
+      };
+    },
+
     async updateStatus(docId, newStatus, extraFields = {}) {
       try {
         const docRef = db.collection('bookings').doc(docId);

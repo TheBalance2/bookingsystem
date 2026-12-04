@@ -276,6 +276,49 @@
     }).join('');
   }
 
+  function renderEquipmentsTable(allEquipments) {
+    const equipmentsTableBody  = document.getElementById('equipmentsTableBody');
+    const equipmentsEmptyState = document.getElementById('equipmentsEmptyState');
+    if (!equipmentsTableBody) return;
+
+    if (!allEquipments || allEquipments.length === 0) {
+      equipmentsTableBody.innerHTML = '';
+      if (equipmentsEmptyState) equipmentsEmptyState.style.display = 'block';
+      return;
+    }
+
+    if (equipmentsEmptyState) equipmentsEmptyState.style.display = 'none';
+    const editable = canEditCatalog();
+
+    equipmentsTableBody.innerHTML = allEquipments.map(eq => {
+      const statusClass   = eq.status === 'Active' ? 'approved' : 'rejected';
+      const visKey        = Utils.normalizeFacilityVisibility(eq.visibility);
+      const visLabel      = Utils.escapeHtml(Utils.formatFacilityVisibilityLabel(visKey));
+      const visBadgeClass = visKey === 'internal' ? 'internal' : (visKey === 'external' ? 'external' : '');
+      const name          = Utils.escapeHtml(eq.name || '—');
+      const maxQtyText    = eq.maxQty ? Utils.escapeHtml(String(eq.maxQty)) : '<span style="color:var(--gray-300);">Unlimited</span>';
+      const status        = Utils.escapeHtml(eq.status || 'Active');
+      const safeId        = Utils.escapeHtml(eq.id);
+
+      return `
+        <tr>
+          <td><strong style="color:var(--navy);">${name}</strong></td>
+          <td><span class="user-badge ${visBadgeClass}" style="${visKey === 'both' ? 'background:rgba(10,22,40,0.08); color:var(--navy);' : ''}">${visLabel}</span></td>
+          <td>${maxQtyText}</td>
+          <td><span class="status-badge ${statusClass}"><span class="status-dot"></span> ${status}</span></td>
+          <td>
+            ${editable ? `
+              <div class="table-actions">
+                ${Utils.iconButton({ icon: 'edit',   label: 'Edit Equipment',   onclick: `editEquipment('${safeId}')`,   variant: 'edit' })}
+                ${Utils.iconButton({ icon: 'delete', label: 'Delete Equipment', onclick: `deleteEquipment('${safeId}')`, variant: 'delete' })}
+              </div>
+            ` : viewOnlyLabelHtml()}
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
   window.AdminCrudView = {
     renderFacilitiesTable,
     renderClassroomsTable,
@@ -283,6 +326,7 @@
     renderImagePreviews,
     renderVehiclesTable,
     renderDriversTable,
-    renderDepartmentsTable
+    renderDepartmentsTable,
+    renderEquipmentsTable
   };
 })();

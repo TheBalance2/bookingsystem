@@ -135,6 +135,33 @@
     }
   }
 
+  function loadEquipments() {
+    const fallbackEquipments = (window.EquipmentModel && EquipmentModel.DEFAULT_EQUIPMENTS)
+      ? EquipmentModel.DEFAULT_EQUIPMENTS
+      : [
+          { name: 'Tables', visibility: 'both', status: 'Active' },
+          { name: 'Chairs', visibility: 'both', status: 'Active' },
+          { name: 'Tools', visibility: 'both', status: 'Active' },
+          { name: 'Computer/Laptop', visibility: 'both', status: 'Active' },
+          { name: 'Projector', visibility: 'both', status: 'Active' },
+          { name: 'Sound System', visibility: 'both', status: 'Active' },
+          { name: 'Microphone', visibility: 'both', status: 'Active' },
+          { name: 'Whiteboard', visibility: 'both', status: 'Active' }
+        ];
+    if (!window.EquipmentModel || typeof EquipmentModel.getActive !== 'function') {
+      BookingFormView.populateEquipmentCheckboxes(fallbackEquipments);
+      return;
+    }
+    EquipmentModel.getActive()
+      .then(activeEquipments => {
+        BookingFormView.populateEquipmentCheckboxes(activeEquipments.length > 0 ? activeEquipments : fallbackEquipments);
+      })
+      .catch(err => {
+        Logger.warn(LAYER, 'Could not load equipments from Firestore, using fallback defaults:', err);
+        BookingFormView.populateEquipmentCheckboxes(fallbackEquipments);
+      });
+  }
+
   function syncReceiptRefPlaceholder() {
     const receiptRefInput = document.getElementById('receiptRefId');
     if (!receiptRefInput) return;
@@ -150,6 +177,7 @@
   loadClassrooms();
   loadVehicles();
   loadDepartments();
+  loadEquipments();
   syncReceiptRefPlaceholder();
 
   if (window.SettingsModel && typeof SettingsModel.listenSystemConfig === 'function') {
@@ -281,14 +309,13 @@
     });
   }
 
-  // Equipment quantity toggle
-  document.querySelectorAll('.eq-checkbox').forEach(cb => {
-    cb.addEventListener('change', (e) => {
-      const qtyInput = e.target.parentElement.querySelector('.eq-qty');
-      if (qtyInput) {
-        qtyInput.style.display = e.target.checked ? 'inline-block' : 'none';
-      }
-    });
+  // Equipment quantity toggle (event delegation supports dynamically loaded checkboxes)
+  document.addEventListener('change', (e) => {
+    if (!e.target || !e.target.classList || !e.target.classList.contains('eq-checkbox')) return;
+    const qtyInput = e.target.parentElement ? e.target.parentElement.querySelector('.eq-qty') : null;
+    if (qtyInput) {
+      qtyInput.style.display = e.target.checked ? 'inline-block' : 'none';
+    }
   });
 
   // ---- Date Range Linking & Conflict Checking ----

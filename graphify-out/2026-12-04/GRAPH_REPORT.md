@@ -1,17 +1,17 @@
 # Graph Report - bookingsystem  (2026-12-04)
 
 ## Corpus Check
-- 51 files · ~82,797 words
+- 51 files · ~83,650 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 10 file(s) not represented in the graph (top: .css 7, (none) 2, .rules 1)
 
 ## Summary
-- 674 nodes · 989 edges · 57 communities (41 shown, 16 thin omitted)
+- 675 nodes · 990 edges · 57 communities (41 shown, 16 thin omitted)
 - Extraction: 81% EXTRACTED · 19% INFERRED · 0% AMBIGUOUS · INFERRED: 189 edges (avg confidence: 0.87)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `0feee339`
+- Built from commit: `544bfdc1`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -36,7 +36,7 @@
 - Activity Log Controller Logic
 - Admin Resource Catalog Views
 - Dashboard Table & Pagination Views
-- MVC Architectural Rules
+- login-app.js
 - Settings & Signatories Controller
 - Activity Logs Management Section
 - Session Idle Timeout Security
@@ -74,21 +74,21 @@
 5. `FIC Operational Manual & System Overview` - 13 edges
 6. `5. IT Panelist / Technical Defense Q&A Cheat Sheet` - 12 edges
 7. `4. Complete Security Architecture (Defense-in-Depth)` - 11 edges
-8. `buildStandardBookingPdf()` - 10 edges
-9. `notify()` - 10 edges
+8. `notify()` - 10 edges
+9. `buildStandardBookingPdf()` - 10 edges
 10. `Sidebar Navigation Component` - 10 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Zero Double-Bookings Automated Conflict Detection` --conceptually_related_to--> `hasScheduleConflict()`  [INFERRED]
   FACILITY_IN_CHARGE_MANUAL.md → js/models/booking-model.js
+- `5. Input Validation, XSS Prevention & Injection Protection` --references--> `cleanHeaderValue()`  [INFERRED]
+  SYSTEM_TECHNICAL_GUIDE.md → api/send-email.php
 - `Q7: *"What if someone renames a malicious `.exe` or `.html` file to `letter.pdf` and uploads it as a Letter of Intent?"*` --references--> `hasPdfMagicBytes()`  [INFERRED]
   SYSTEM_TECHNICAL_GUIDE.md → js/controllers/booking-controller.js
-- `1. Server-Side Role-Based Access Control (`firestore.rules`)` --references--> `isFacilityInCharge()`  [INFERRED]
-  SYSTEM_TECHNICAL_GUIDE.md → js/core/session.js
-- `Q3: *"What stops someone from inspecting the JavaScript and bypassing your frontend validation or role checks?"*` --references--> `isFacilityInCharge()`  [INFERRED]
-  SYSTEM_TECHNICAL_GUIDE.md → js/core/session.js
 - `3.5 Dual-Role Management Portal (`admin.html`, `dashboard.html`)` --references--> `getApprovedConflictsLive()`  [INFERRED]
   SYSTEM_TECHNICAL_GUIDE.md → js/models/booking-model.js
+- `1. Server-Side Role-Based Access Control (`firestore.rules`)` --references--> `isFacilityInCharge()`  [INFERRED]
+  SYSTEM_TECHNICAL_GUIDE.md → js/core/session.js
 
 ## Import Cycles
 - None detected.
@@ -140,8 +140,8 @@ Cohesion: 0.25
 Nodes (15): exportBookingsToExcel(), exportBookingsToJson(), formatEquipmentText(), getArchiveExpectedPhraseStr(), getArchiveYearMatchingBookings(), getBackupTargetBookings(), getBookingReservationDate(), getPastArchiveYears() (+7 more)
 
 ### Community 11 - "Reservation Business Rules & Workflow"
-Cohesion: 0.13
-Nodes (14): Schedule Conflict Warning Component, External User Reservation Form (#externalBookingForm), Internal User Reservation Form (#internalBookingForm), Letter of Intent PDF Upload Section (#extLoiGroup), Philippine Cascading Address Dropdowns (#extAddressBlock), Payment Receipt Upload Form (#receiptUploadForm), External Reservation Review Workflow, Internal Reservation Review Workflow (+6 more)
+Cohesion: 0.18
+Nodes (9): Schedule Conflict Warning Component, Internal User Reservation Form (#internalBookingForm), Internal Reservation Review Workflow, Audit Reports & Excel Export, Campus Resource Management, FIC Session Security & Idle Timeout Guard, FIC Operational Manual & System Overview, Booking ID Format & PDF Signatories Configuration (+1 more)
 
 ### Community 12 - "Philippine Address Geolocation Service"
 Cohesion: 0.32
@@ -156,8 +156,8 @@ Cohesion: 0.24
 Nodes (3): closeFacilityDetailModal(), mounted(), openFacilityDetail()
 
 ### Community 16 - "Reservation Booking Page"
-Cohesion: 0.40
-Nodes (5): Reservation Booking Page, External Reservation Success Modal (#extSuccessModal), Internal Reservation Success Modal (#successModal), Receipt Upload Success Modal (#receiptSuccessModal), Reservation Mode Toggle (#userTypeToggle)
+Cohesion: 0.22
+Nodes (10): Reservation Booking Page, External User Reservation Form (#externalBookingForm), External Reservation Success Modal (#extSuccessModal), Internal Reservation Success Modal (#successModal), Letter of Intent PDF Upload Section (#extLoiGroup), Philippine Cascading Address Dropdowns (#extAddressBlock), Receipt Upload Success Modal (#receiptSuccessModal), Payment Receipt Upload Form (#receiptUploadForm) (+2 more)
 
 ### Community 17 - "Activity Log Controller Logic"
 Cohesion: 0.38
@@ -171,9 +171,9 @@ Nodes (7): canEditCatalog(), renderClassroomsTable(), renderDepartmentsTable(), 
 Cohesion: 0.26
 Nodes (8): buildPageNumbers(), formatBookingScheduleText(), getExternalOrgName(), isCollegeBooking(), isCollegeSchoolName(), populateFilterDropdowns(), renderApproveConflictModal(), renderBookingsTable()
 
-### Community 20 - "MVC Architectural Rules"
-Cohesion: 0.24
-Nodes (7): getReasonMessage(), login(), mounted(), Debugging Guide (Symptom to File), Project Folder Structure, System Overview, Technology Stack & Frameworks
+### Community 20 - "login-app.js"
+Cohesion: 0.60
+Nodes (3): getReasonMessage(), login(), mounted()
 
 ### Community 21 - "Settings & Signatories Controller"
 Cohesion: 0.39
@@ -200,8 +200,8 @@ Cohesion: 0.38
 Nodes (3): getActive(), getActiveByCategory(), getAll()
 
 ### Community 29 - "email-service.js"
-Cohesion: 0.40
-Nodes (9): canSendPublicSubmissionEmail(), getHostingerEmailEndpoint(), init(), isAllowedOrigin(), resolveFicContactEmail(), sendStatusNotification(), sendSubmissionConfirmation(), sendViaEmailJsFallback() (+1 more)
+Cohesion: 0.25
+Nodes (13): canSendPublicSubmissionEmail(), getHostingerEmailEndpoint(), init(), isAllowedOrigin(), resolveFicContactEmail(), sendStatusNotification(), sendSubmissionConfirmation(), sendViaEmailJsFallback() (+5 more)
 
 ### Community 30 - "FullCalendar Event Rendering View"
 Cohesion: 0.28
@@ -261,19 +261,19 @@ Nodes (4): applyFacilitiesAndRefreshColors(), loadFacilities(), onDateClick(), o
 
 ## Knowledge Gaps
 - **62 isolated node(s):** `activity-log-model.js Data Model`, `admin-crud-view.js View Module`, `auth-model.js Data Model`, `Reservations Search & Filter Controls`, `booking-model.js Data Model` (+57 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 271 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 272 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **16 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Reservation Booking Page` connect `Reservation Booking Page` to `Public Booking Form Controller`, `PDF Generation Service`, `Booking Firestore Data Model`, `Public Landing Page HTML`, `Reservation Business Rules & Workflow`, `Philippine Address Geolocation Service`, `MVC Architectural Rules`, `Facility Firestore Data Model`, `email-service.js`?**
+- **Why does `Reservation Booking Page` connect `Reservation Booking Page` to `Public Booking Form Controller`, `PDF Generation Service`, `Booking Firestore Data Model`, `Public Landing Page HTML`, `Reservation Business Rules & Workflow`, `Philippine Address Geolocation Service`, `Facility Firestore Data Model`, `email-service.js`?**
   _High betweenness centrality (0.085) - this node is a cross-community bridge._
 - **What connects `activity-log-model.js Data Model`, `admin-crud-view.js View Module`, `auth-model.js Data Model` to the rest of the system?**
   _62 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Dashboard Page & Core Integrations` be split into smaller, more focused modules?**
   _Cohesion score 0.05128205128205128 - nodes in this community are weakly interconnected._
-- **Why does `MVC Architectural Rules` connect `MVC Architectural Rules` to `Excel Reports Vue Application`, `Public Booking Form Controller`, `Booking Firestore Data Model`, `Public Landing Page HTML`, `Facilities Showcase Vue Application`, `Reservation Booking Page`?**
+- **Why does `MVC Architectural Rules` connect `Public Landing Page HTML` to `Excel Reports Vue Application`, `Public Booking Form Controller`, `Booking Firestore Data Model`, `Facilities Showcase Vue Application`, `Reservation Booking Page`, `login-app.js`, `email-service.js`?**
   _High betweenness centrality (0.057) - this node is a cross-community bridge._
 - **Should `Excel Reports Vue Application` be split into smaller, more focused modules?**
   _Cohesion score 0.07142857142857142 - nodes in this community are weakly interconnected._
