@@ -18,9 +18,9 @@
     "semantic_hash": ""
   },
   "js/controllers/booking-controller.js": {
-    "mtime": 1796364972.0987046,
-    "seen": 1796365184.926768,
-    "ast_hash": "4b8b1c0af29c40eefc5c3e9bd330f561",
+    "mtime": 1796365659.4572375,
+    "seen": 1796365710.0470457,
+    "ast_hash": "4b3d87b2c812fe98153fa71fd8bdf017",
     "semantic_hash": ""
   },
   "js/controllers/calendar-controller.js": {
@@ -30,8 +30,8 @@
     "semantic_hash": ""
   },
   "js/controllers/dashboard-controller.js": {
-    "mtime": 1796365106.88975,
-    "seen": 1796365184.9267743,
+    "mtime": 1796365295.6742103,
+    "seen": 1796365710.04705,
     "ast_hash": "375510844160b13a5db43072ff531938",
     "semantic_hash": ""
   },
@@ -60,9 +60,9 @@
     "semantic_hash": ""
   },
   "js/controllers/special-booking-controller.js": {
-    "mtime": 1796364973.5002127,
-    "seen": 1796365184.9267914,
-    "ast_hash": "1faab316f50753cfb5d38d5f472b7ba9",
+    "mtime": 1796365660.4321167,
+    "seen": 1796365710.0470622,
+    "ast_hash": "458b811737a11939c4d009849d1dc7b9",
     "semantic_hash": ""
   },
   "js/controllers/vehicle-controller.js": {
@@ -186,8 +186,8 @@
     "semantic_hash": ""
   },
   "js/views/admin-crud-view.js": {
-    "mtime": 1796364867.9492838,
-    "seen": 1796365184.926843,
+    "mtime": 1796365295.9288933,
+    "seen": 1796365710.047109,
     "ast_hash": "f9fce0b9957884f7b2a59afde44a7b20",
     "semantic_hash": ""
   },
@@ -204,8 +204,8 @@
     "semantic_hash": ""
   },
   "js/views/dashboard-view.js": {
-    "mtime": 1796365105.627755,
-    "seen": 1796365184.9268475,
+    "mtime": 1796365296.058252,
+    "seen": 1796365710.0471137,
     "ast_hash": "322912373688f4935a4a53258785032f",
     "semantic_hash": ""
   },
@@ -264,15 +264,15 @@
     "semantic_hash": ""
   },
   "booking.html": {
-    "mtime": 1796364969.319546,
-    "seen": 1796365184.9268694,
-    "ast_hash": "f74f1a963b152613b5e6fa8b9cb9bb17",
+    "mtime": 1796365661.3351047,
+    "seen": 1796365710.0471363,
+    "ast_hash": "064dea6c3778fe625ea85fd0b4068c06",
     "semantic_hash": ""
   },
   "dashboard.html": {
-    "mtime": 1796364922.3450842,
-    "seen": 1796365184.9268708,
-    "ast_hash": "6d2db693a515377c03c8fdc2d99613c0",
+    "mtime": 1796365662.3456113,
+    "seen": 1796365710.0471377,
+    "ast_hash": "ca4b213fe6472bd8047b4ea7e82a4879",
     "semantic_hash": ""
   },
   "index.html": {
@@ -354,9 +354,9 @@
     "semantic_hash": ""
   },
   "js/models/equipment-model.js": {
-    "mtime": 1796364826.8437295,
-    "seen": 1796365184.9268255,
-    "ast_hash": "ba253d6a2c3f48d80edbe14f28c426ac",
+    "mtime": 1796365658.39743,
+    "seen": 1796365710.047091,
+    "ast_hash": "4011d1b706175feb4490a1f508d67927",
     "semantic_hash": ""
   },
   "package-lock.json": {

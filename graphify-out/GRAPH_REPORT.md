@@ -1,7 +1,7 @@
 # Graph Report - bookingsystem  (2026-12-04)
 
 ## Corpus Check
-- 53 files · ~86,973 words
+- 53 files · ~86,846 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 10 file(s) not represented in the graph (top: .css 7, (none) 2, .rules 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `b6e6b951`
+- Built from commit: `e1369457`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -80,16 +80,16 @@
 10. `Sidebar Navigation Component` - 10 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Zero Double-Bookings Automated Conflict Detection` --conceptually_related_to--> `hasScheduleConflict()`  [INFERRED]
-  FACILITY_IN_CHARGE_MANUAL.md → js/models/booking-model.js
 - `1. Server-Side Role-Based Access Control (`firestore.rules`)` --references--> `isFacilityInCharge()`  [INFERRED]
   SYSTEM_TECHNICAL_GUIDE.md → js/core/session.js
+- `Zero Double-Bookings Automated Conflict Detection` --conceptually_related_to--> `hasScheduleConflict()`  [INFERRED]
+  FACILITY_IN_CHARGE_MANUAL.md → js/models/booking-model.js
 - `Q7: *"What if someone renames a malicious `.exe` or `.html` file to `letter.pdf` and uploads it as a Letter of Intent?"*` --references--> `hasPdfMagicBytes()`  [INFERRED]
   SYSTEM_TECHNICAL_GUIDE.md → js/controllers/booking-controller.js
-- `3.5 Dual-Role Management Portal (`admin.html`, `dashboard.html`)` --references--> `findApprovedConflicts()`  [INFERRED]
-  SYSTEM_TECHNICAL_GUIDE.md → js/models/booking-model.js
-- `3.5 Dual-Role Management Portal (`admin.html`, `dashboard.html`)` --references--> `getApprovedConflictsLive()`  [INFERRED]
-  SYSTEM_TECHNICAL_GUIDE.md → js/models/booking-model.js
+- `5. Input Validation, XSS Prevention & Injection Protection` --references--> `cleanHeaderValue()`  [INFERRED]
+  SYSTEM_TECHNICAL_GUIDE.md → api/send-email.php
+- `10. Source Code & Credential Protection` --references--> `info()`  [INFERRED]
+  SYSTEM_TECHNICAL_GUIDE.md → js/core/logger.js
 
 ## Import Cycles
 - None detected.

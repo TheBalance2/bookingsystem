@@ -136,29 +136,17 @@
   }
 
   function loadEquipments() {
-    const fallbackEquipments = (window.EquipmentModel && EquipmentModel.DEFAULT_EQUIPMENTS)
-      ? EquipmentModel.DEFAULT_EQUIPMENTS
-      : [
-          { name: 'Tables', visibility: 'both', status: 'Active' },
-          { name: 'Chairs', visibility: 'both', status: 'Active' },
-          { name: 'Tools', visibility: 'both', status: 'Active' },
-          { name: 'Computer/Laptop', visibility: 'both', status: 'Active' },
-          { name: 'Projector', visibility: 'both', status: 'Active' },
-          { name: 'Sound System', visibility: 'both', status: 'Active' },
-          { name: 'Microphone', visibility: 'both', status: 'Active' },
-          { name: 'Whiteboard', visibility: 'both', status: 'Active' }
-        ];
     if (!window.EquipmentModel || typeof EquipmentModel.getActive !== 'function') {
-      BookingFormView.populateEquipmentCheckboxes(fallbackEquipments);
+      BookingFormView.populateEquipmentCheckboxes([]);
       return;
     }
     EquipmentModel.getActive()
       .then(activeEquipments => {
-        BookingFormView.populateEquipmentCheckboxes(activeEquipments.length > 0 ? activeEquipments : fallbackEquipments);
+        BookingFormView.populateEquipmentCheckboxes(Array.isArray(activeEquipments) ? activeEquipments : []);
       })
       .catch(err => {
-        Logger.warn(LAYER, 'Could not load equipments from Firestore, using fallback defaults:', err);
-        BookingFormView.populateEquipmentCheckboxes(fallbackEquipments);
+        Logger.warn(LAYER, 'Could not load equipments from Firestore:', err);
+        BookingFormView.populateEquipmentCheckboxes([]);
       });
   }
 

@@ -54,7 +54,8 @@
             alreadySeeded = localStorage.getItem(SEED_KEY) === '1';
           } catch (_) {}
 
-          if (snapshot.empty && !alreadySeeded) {
+          const canSeed = !window.Session || typeof Session.isAdmin !== 'function' || Session.isAdmin();
+          if (snapshot.empty && !alreadySeeded && canSeed) {
             Logger.info(LAYER, 'Seeding default equipments in Firestore...');
             try {
               const batch = db.batch();
@@ -80,12 +81,6 @@
           snapshot.forEach(doc => {
             list.push(normalizeEquipment(doc.id, doc.data()));
           });
-          if (list.length === 0) {
-            // If collection is empty and non-Admin couldn't seed, surface defaults read-only
-            DEFAULT_EQUIPMENTS.forEach((eq, idx) => {
-              list.push(normalizeEquipment(`default_eq_${idx}`, eq));
-            });
-          }
           if (typeof onUpdate === 'function') onUpdate(list, snapshot);
         }, err => {
           Logger.error(LAYER, 'Equipments listener error:', err);
@@ -100,17 +95,10 @@
         snapshot.forEach(doc => {
           list.push(normalizeEquipment(doc.id, doc.data()));
         });
-        if (list.length === 0) {
-          let alreadySeeded = false;
-          try { alreadySeeded = localStorage.getItem(SEED_KEY) === '1'; } catch (_) {}
-          if (!alreadySeeded) {
-            return DEFAULT_EQUIPMENTS.map((eq, idx) => normalizeEquipment(`default_eq_${idx}`, eq));
-          }
-        }
         return list;
       } catch (err) {
-        Logger.warn(LAYER, 'Could not fetch equipments from Firestore, using defaults:', err?.code || err);
-        return DEFAULT_EQUIPMENTS.map((eq, idx) => normalizeEquipment(`default_eq_${idx}`, eq));
+        Logger.warn(LAYER, 'Could not fetch equipments from Firestore (check published firestore.rules):', err?.code || err);
+        return [];
       }
     },
 
@@ -155,6 +143,7 @@
 
     async remove(equipmentId) {
       try {
+        try { localStorage.setItem(SEED_KEY, '1'); } catch (_) {}
         await db.collection('equipments').doc(equipmentId).delete();
       } catch (err) {
         Logger.error(LAYER, 'Equipment delete error:', err);

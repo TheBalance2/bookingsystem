@@ -90,12 +90,12 @@
       });
     };
 
-    if (Array.isArray(window._allEquipments) && window._allEquipments.length > 0) {
+    if (Array.isArray(window._allEquipments)) {
       renderList(window._allEquipments);
     } else if (window.EquipmentModel && typeof EquipmentModel.getActive === 'function') {
       EquipmentModel.getActive()
         .then(list => renderList(list))
-        .catch(() => renderList((EquipmentModel && EquipmentModel.DEFAULT_EQUIPMENTS) || []));
+        .catch(() => renderList([]));
     }
   }
 
