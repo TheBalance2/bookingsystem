@@ -104,8 +104,8 @@
   function getHostingerEmailEndpoint() {
     if (typeof window !== 'undefined' && window.location) {
       const host = (window.location.hostname || '').toLowerCase();
-      // When running on Hostinger domain directly, use relative endpoint
-      if (host === 'sicreservations.com' || host === 'www.sicreservations.com' || host.endsWith('.hostingersite.com')) {
+      // Use same-origin relative endpoint on Hostinger and local XAMPP so rate-limit tokens share storage
+      if (host === 'sicreservations.com' || host === 'www.sicreservations.com' || host.endsWith('.hostingersite.com') || host === 'localhost' || host === '127.0.0.1') {
         return 'api/send-email.php';
       }
     }
@@ -114,7 +114,7 @@
   }
 
   async function sendViaHostingerPhp(payload) {
-    if (typeof fetch !== 'function') return false;
+    if (typeof fetch !== 'function') return { sent: false, rejected: false };
     const endpoint = getHostingerEmailEndpoint();
     try {
       const response = await fetch(endpoint, {
@@ -125,17 +125,19 @@
       if (!response.ok) {
         const errData = await response.json().catch(() => ({}));
         Logger.warn(LAYER, 'Hostinger email endpoint returned HTTP ' + response.status + ':', errData.error || '');
-        return false;
+        // Do NOT fall back to EmailJS when the server intentionally blocked or rejected the request (4xx)
+        const isClientRejection = response.status >= 400 && response.status < 500;
+        return { sent: false, rejected: isClientRejection || Boolean(errData && errData.blocked) };
       }
       const res = await response.json();
       if (res && res.ok) {
         Logger.info(LAYER, 'Email sent via Hostinger (' + (res.provider || 'php') + ') to', payload.to_email);
-        return true;
+        return { sent: true, rejected: false };
       }
-      return false;
+      return { sent: false, rejected: Boolean(res && res.blocked) };
     } catch (err) {
       Logger.warn(LAYER, 'Hostinger PHP email endpoint unreachable, checking fallback:', err);
-      return false;
+      return { sent: false, rejected: false };
     }
   }
 
@@ -226,6 +228,7 @@
       purpose:           data.purpose,
       status:            'Booking Submitted',
       reference_id:      data.referenceId,
+      email_token:       data.emailToken || '',
       message:           submissionMessage,
       contact_email:     ficContactEmail,
       pdf_download_url:  pdfDownloadUrl,
@@ -237,8 +240,8 @@
       booking_form_name: ''
     };
 
-    const sent = await sendViaHostingerPhp(payload);
-    if (!sent && typeof EMAILJS_TEMPLATE_APPROVE !== 'undefined') {
+    const result = await sendViaHostingerPhp(payload);
+    if (!result.sent && !result.rejected && typeof EMAILJS_TEMPLATE_APPROVE !== 'undefined') {
       sendViaEmailJsFallback(EMAILJS_TEMPLATE_APPROVE, payload);
     }
   }
@@ -325,8 +328,8 @@
       pdf_filename:     pdfFilename || 'SIC-Request-Form.pdf'
     };
 
-    const sent = await sendViaHostingerPhp(payload);
-    if (!sent && typeof EMAILJS_TEMPLATE_APPROVE !== 'undefined') {
+    const result = await sendViaHostingerPhp(payload);
+    if (!result.sent && !result.rejected && typeof EMAILJS_TEMPLATE_APPROVE !== 'undefined') {
       const templateId = status === 'Approved' ? EMAILJS_TEMPLATE_APPROVE : EMAILJS_TEMPLATE_REJECT;
       sendViaEmailJsFallback(templateId, payload);
     }

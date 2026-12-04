@@ -7,6 +7,7 @@
    ============================================================ */
 
 header('Content-Type: application/json; charset=UTF-8');
+header('Cache-Control: no-store, no-cache, must-revalidate');
 
 // ---- Allowed Origins & Anti-Abuse Guards (sicreservations.com & local testing) ----
 $allowedOrigins = [
@@ -59,31 +60,6 @@ if (!isAllowedHostUrl($origin, $allowedOrigins) && !isAllowedHostUrl($referer, $
     exit;
 }
 
-// Lightweight per-IP rate limiting (max 20 emails per 10 minutes per IP)
-$clientIp = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : 'unknown';
-$rlFile   = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'sic_mail_rl_' . md5($clientIp) . '.json';
-$nowTs    = time();
-$rlWindow = 600; // 10 minutes
-$rlMax    = 20;
-$rlHits   = [];
-if (is_file($rlFile)) {
-    $decodedRl = json_decode((string)@file_get_contents($rlFile), true);
-    if (is_array($decodedRl)) {
-        foreach ($decodedRl as $ts) {
-            if (is_int($ts) && ($nowTs - $ts) < $rlWindow) {
-                $rlHits[] = $ts;
-            }
-        }
-    }
-}
-if (count($rlHits) >= $rlMax) {
-    http_response_code(429);
-    echo json_encode(['ok' => false, 'error' => 'Too many email requests. Please wait a few minutes and try again.']);
-    exit;
-}
-$rlHits[] = $nowTs;
-@file_put_contents($rlFile, json_encode($rlHits), LOCK_EX);
-
 // Enforce safe payload size limit (4 MB max)
 $rawInput = file_get_contents('php://input', false, null, 0, 4 * 1024 * 1024 + 1);
 if ($rawInput === false || strlen($rawInput) > 4 * 1024 * 1024) {
@@ -125,10 +101,11 @@ function cleanHeaderValue($val) {
     return trim(str_replace(["\r", "\n", "\0"], '', (string)$val));
 }
 
-$toEmail      = cleanHeaderValue($data['to_email'] ?? '');
+$toEmail      = strtolower(cleanHeaderValue($data['to_email'] ?? ''));
 $toName       = cleanHeaderValue($data['to_name'] ?? 'Requester');
 $status       = cleanHeaderValue($data['status'] ?? 'Notification');
-$referenceId  = cleanHeaderValue($data['reference_id'] ?? '—');
+$referenceId  = cleanHeaderValue($data['reference_id'] ?? '');
+$emailToken   = trim((string)($data['email_token'] ?? ''));
 $facility     = cleanHeaderValue($data['facility'] ?? '—');
 $vehicle      = cleanHeaderValue($data['vehicle'] ?? '—');
 $destination  = cleanHeaderValue($data['destination'] ?? '—');
@@ -149,6 +126,149 @@ $pdfFilename  = cleanHeaderValue($data['pdf_filename'] ?? 'SIC-Request-Form.pdf'
 if (!filter_var($toEmail, FILTER_VALIDATE_EMAIL)) {
     http_response_code(400);
     echo json_encode(['ok' => false, 'error' => 'Invalid recipient email address']);
+    exit;
+}
+
+if ($referenceId === '' || $referenceId === '—' || strlen($referenceId) < 4 || strlen($referenceId) > 40) {
+    http_response_code(400);
+    echo json_encode(['ok' => false, 'error' => 'Valid booking reference ID is required']);
+    exit;
+}
+
+// ============================================================
+// ANTI-REPLAY, IDEMPOTENCY & CONCURRENCY-SAFE RATE LIMITING
+// Protects against Burp Suite Repeater / Intruder email floods
+// ============================================================
+$clientIp = isset($_SERVER['REMOTE_ADDR']) ? (string)$_SERVER['REMOTE_ADDR'] : 'unknown';
+$nowTs    = time();
+$tmpDir   = rtrim(sys_get_temp_dir(), '/\\');
+
+$isStaffStatusEmail = ($status === 'Approved' || $status === 'Rejected' || $status === 'Denied');
+$normalizedStatusKey = ($status === 'Approved')
+    ? 'approved'
+    : (($status === 'Rejected' || $status === 'Denied') ? 'denied' : 'submitted');
+
+// 1. Require and atomically consume a single-use token minted by api/rate-limit.php
+//    for all public "Booking Submitted" confirmation emails.
+if (!$isStaffStatusEmail) {
+    if (!preg_match('/^[a-f0-9]{64}$/i', $emailToken)) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'blocked' => true, 'error' => 'Missing or invalid single-use submission token.']);
+        exit;
+    }
+
+    $tokenFile   = $tmpDir . DIRECTORY_SEPARATOR . 'sic_mail_tok_' . hash('sha256', strtolower($emailToken)) . '.json';
+    $claimedFile = $tokenFile . '.used.' . getmypid() . '.' . mt_rand(100000, 999999);
+
+    // Atomic kernel rename guarantees only ONE concurrent request can ever claim a token
+    if (!@rename($tokenFile, $claimedFile)) {
+        http_response_code(429);
+        echo json_encode(['ok' => false, 'blocked' => true, 'error' => 'Duplicate submission blocked: confirmation email was already sent or token expired.']);
+        exit;
+    }
+
+    $tokRaw  = @file_get_contents($claimedFile);
+    @unlink($claimedFile);
+    $tokData = json_decode((string)$tokRaw, true);
+
+    $tokValid = is_array($tokData)
+        && isset($tokData['email'], $tokData['ip'], $tokData['exp'])
+        && strtolower((string)$tokData['email']) === $toEmail
+        && (string)$tokData['ip'] === $clientIp
+        && (int)$tokData['exp'] >= $nowTs;
+
+    if (!$tokValid) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'blocked' => true, 'error' => 'Submission email token expired or does not match requester.']);
+        exit;
+    }
+}
+
+// 2. Atomic exclusive-create idempotency lock per (reference_id | status | to_email)
+//    Prevents replaying the same confirmation, approval, or denial email (even under parallel Burp bursts).
+$dedupHash = hash('sha256', strtolower($referenceId) . '|' . $normalizedStatusKey . '|' . $toEmail);
+$dedupFile = $tmpDir . DIRECTORY_SEPARATOR . 'sic_mail_dedup_' . $dedupHash . '.lock';
+$DEDUP_TTL = 86400; // 24 hours
+
+if (is_file($dedupFile)) {
+    $mtime = @filemtime($dedupFile);
+    if ($mtime !== false && ($nowTs - $mtime) >= $DEDUP_TTL) {
+        @unlink($dedupFile);
+    }
+}
+
+$dedupFp = @fopen($dedupFile, 'x'); // POSIX O_CREAT | O_EXCL — atomic across parallel threads
+if (!$dedupFp) {
+    http_response_code(409);
+    echo json_encode([
+        'ok'      => false,
+        'blocked' => true,
+        'error'   => 'Duplicate notification blocked: an email for this reference ID and status has already been sent.'
+    ]);
+    exit;
+}
+fwrite($dedupFp, json_encode(['ts' => $nowTs, 'ref' => $referenceId, 'status' => $normalizedStatusKey]));
+fclose($dedupFp);
+
+// 3. Concurrency-safe flock(LOCK_EX) rate limits (per recipient + per IP)
+function consumeLockedEmailBucket($filePath, $windowSec, $maxHits, $now, &$retryAfterOut) {
+    $fp = @fopen($filePath, 'c+');
+    if (!$fp) return true;
+    @flock($fp, LOCK_EX);
+    rewind($fp);
+    $decoded = json_decode((string)stream_get_contents($fp), true);
+    $recent  = [];
+    if (is_array($decoded)) {
+        foreach ($decoded as $ts) {
+            if (is_int($ts) && ($now - $ts) < $windowSec) {
+                $recent[] = $ts;
+            }
+        }
+    }
+    sort($recent);
+    if (count($recent) >= $maxHits) {
+        $retryAfterOut = max(1, $windowSec - ($now - $recent[0]));
+        flock($fp, LOCK_UN);
+        fclose($fp);
+        return false;
+    }
+    $recent[] = $now;
+    rewind($fp);
+    ftruncate($fp, 0);
+    fwrite($fp, json_encode(array_values($recent)));
+    fflush($fp);
+    flock($fp, LOCK_UN);
+    fclose($fp);
+    return true;
+}
+
+$retryAfter = 0;
+$emailRlFile = $tmpDir . DIRECTORY_SEPARATOR . 'sic_mail_rl_rcpt_' . hash('sha256', $toEmail) . '.json';
+if (!consumeLockedEmailBucket($emailRlFile, 300, 3, $nowTs, $retryAfter)) {
+    @unlink($dedupFile);
+    header('Retry-After: ' . $retryAfter);
+    http_response_code(429);
+    echo json_encode(['ok' => false, 'blocked' => true, 'error' => 'Too many emails sent to this recipient address. Please wait before trying again.']);
+    exit;
+}
+
+if (!$isStaffStatusEmail) {
+    $ipSubRlFile = $tmpDir . DIRECTORY_SEPARATOR . 'sic_mail_rl_ipsub_' . hash('sha256', $clientIp) . '.json';
+    if (!consumeLockedEmailBucket($ipSubRlFile, 300, 5, $nowTs, $retryAfter)) {
+        @unlink($dedupFile);
+        header('Retry-After: ' . $retryAfter);
+        http_response_code(429);
+        echo json_encode(['ok' => false, 'blocked' => true, 'error' => 'Too many confirmation email requests from your network. Please wait before trying again.']);
+        exit;
+    }
+}
+
+$ipAllRlFile = $tmpDir . DIRECTORY_SEPARATOR . 'sic_mail_rl_ipall_' . hash('sha256', $clientIp) . '.json';
+if (!consumeLockedEmailBucket($ipAllRlFile, 600, 12, $nowTs, $retryAfter)) {
+    @unlink($dedupFile);
+    header('Retry-After: ' . $retryAfter);
+    http_response_code(429);
+    echo json_encode(['ok' => false, 'blocked' => true, 'error' => 'Too many email requests from your network. Please wait a few minutes and try again.']);
     exit;
 }
 
@@ -450,6 +570,10 @@ if ($sent) {
         'attached' => ($pdfBinary !== null)
     ]);
 } else {
+    // Release dedup lock ONLY if the mail transport actually failed so a genuine retry is possible
+    if (isset($dedupFile) && is_file($dedupFile)) {
+        @unlink($dedupFile);
+    }
     http_response_code(500);
     echo json_encode([
         'ok'    => false,

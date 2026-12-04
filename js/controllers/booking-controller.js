@@ -960,12 +960,14 @@
           return;
         }
 
+        let submissionEmailToken = '';
         if (window.RateLimitService && typeof RateLimitService.checkAndConsume === 'function') {
           const rl = await RateLimitService.checkAndConsume(email);
           if (!rl.allowed) {
             showRateLimitBanner('int', rl.message);
             return;
           }
+          submissionEmailToken = rl.emailToken || '';
         }
 
         const refId = await BookingModel.create({
@@ -1029,7 +1031,8 @@
           vehicle,
           destination,
           considerations,
-          dateSubmitted:    filingDateStr
+          dateSubmitted:    filingDateStr,
+          emailToken:       submissionEmailToken
         };
 
         EmailService.sendSubmissionConfirmation(internalBookingData);
@@ -1158,12 +1161,14 @@
           return;
         }
 
+        let extEmailToken = '';
         if (window.RateLimitService && typeof RateLimitService.checkAndConsume === 'function') {
           const rl = await RateLimitService.checkAndConsume(email);
           if (!rl.allowed) {
             showRateLimitBanner('ext', rl.message);
             return;
           }
+          extEmailToken = rl.emailToken || '';
         }
 
         const loiBase64DataUrl = await new Promise((resolve, reject) => {
@@ -1253,7 +1258,8 @@
           equipment,
           otherEquipment,
           considerations,
-          dateSubmitted: filingDateStr
+          dateSubmitted: filingDateStr,
+          emailToken:    extEmailToken
         };
 
         PdfService.generateExternalBookingPDF(bookingData);

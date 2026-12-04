@@ -135,7 +135,7 @@
         }
         if (res.ok && data && data.ok) {
           recordLocalSubmission(cleanEmail, now);
-          return { allowed: true };
+          return { allowed: true, emailToken: String(data.emailToken || '') };
         }
       } catch (err) {
         Logger.warn(LAYER, 'Server rate-limit endpoint unreachable; enforcing local browser rate limit:', err);

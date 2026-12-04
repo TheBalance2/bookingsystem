@@ -185,9 +185,24 @@ $ipHits[]    = $now;
 saveAndCloseBucket($emailLock['fp'], $emailHits);
 saveAndCloseBucket($ipLock['fp'], $ipHits);
 
+// Mint a single-use, email+IP-bound token required by api/send-email.php for
+// public "Booking Submitted" confirmation emails (blocks Burp Suite replay attacks).
+try {
+    $emailToken = bin2hex(random_bytes(32));
+} catch (Throwable $e) {
+    $emailToken = hash('sha256', uniqid((string)mt_rand(), true) . microtime(true) . $email . $clientIp);
+}
+$tokenFile = $tmpDir . DIRECTORY_SEPARATOR . 'sic_mail_tok_' . hash('sha256', $emailToken) . '.json';
+@file_put_contents($tokenFile, json_encode([
+    'email' => $email,
+    'ip'    => $clientIp,
+    'exp'   => $now + 180 // valid for 3 minutes, burned atomically on first use
+]), LOCK_EX);
+
 echo json_encode([
     'ok'             => true,
     'blocked'        => false,
+    'emailToken'     => $emailToken,
     'remainingEmail' => max(0, $MAX_PER_EMAIL - count($emailHits)),
     'remainingIp'    => max(0, $MAX_PER_IP - count($ipHits))
 ]);

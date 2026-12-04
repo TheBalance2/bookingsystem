@@ -137,7 +137,11 @@ If IT experts ask *"What security measures are implemented?"*, you can walk thro
 ### 4. Anti-Spam Rate Limiting & Abuse Controls (NFR-02)
 - **Server-Side Booking Rate Limiter (`api/rate-limit.php`):** Enforces **max 3 submissions per 5 minutes per email** and **max 5 submissions per 5 minutes per IP** using atomic POSIX file locking (`flock(LOCK_EX)`) with SHA-256 hashed bucket keys and proper `HTTP 429 Too Many Requests` + `Retry-After` headers.
 - **Client-Side Mirror & Countdown (`rate-limit-service.js`):** Mirrors the 5-minute window in `localStorage` and shows a friendly inline warning banner with remaining wait time, plus `isSubmitting` mutex locks preventing double-clicks.
-- **Email Endpoint Guard (`api/send-email.php`):** Enforces **max 20 emails per 10 minutes per IP**, strict **4 MB request payload cap** (`HTTP 413`), and strict **Origin / Referer allowlisting** (`HTTP 403`) so external bots cannot abuse it as an open mail relay.
+- **Email Endpoint Anti-Replay & Burp Suite Hardening (`api/send-email.php` + `api/rate-limit.php`):**
+  - **Single-Use Submission Token:** `api/rate-limit.php` mints a cryptographically random 64-hex-char `emailToken` bound to the requester's email and IP (3-minute TTL). `api/send-email.php` atomically claims and burns it via kernel `rename()` on first use—blocking Burp Repeater/Intruder replays even if the attacker alters `reference_id`.
+  - **Atomic Idempotency Lock (`O_CREAT | O_EXCL`):** Locks `SHA-256(reference_id | status | to_email)` for 24 hours across parallel threads (`HTTP 409 Conflict` on duplicates).
+  - **Concurrency-Safe `flock(LOCK_EX)` Rate Limits:** Enforces max **3 emails / 5 min per recipient**, **5 submission emails / 5 min per IP**, and **12 total emails / 10 min per IP**, plus a 4 MB payload cap (`HTTP 413`) and strict Origin/Referer allowlisting (`HTTP 403`).
+  - **No Client Fallback on 4xx Rejections (`email-service.js`):** Intentional server rejections (`HTTP 400/403/409/429`) never fall back to EmailJS.
 
 ### 5. Input Validation, XSS Prevention & Injection Protection
 - **XSS Sanitization (`utils.js`):** Every dynamic value injected into HTML passes through `Utils.escapeHtml()` (`&`, `<`, `>`, `"`, `'`). All image/PDF URLs pass through `Utils.sanitizeUrl()`, allowing only `http://`, `https://`, `data:image/`, and `data:application/pdf` (blocking `javascript:` and `data:text/html` payloads).
