@@ -217,6 +217,8 @@
     if (visEl) visEl.value = Utils.normalizeFacilityVisibility(facility.visibility);
 
     currentAmenities = [...(facility.amenities || [])];
+    if (amenityInput) amenityInput.value = '';
+    if (facImageFileInput) facImageFileInput.value = '';
     refreshAmenityTags();
 
     currentImages = await FacilityModel.getImages(docId, facility.images || []);
@@ -230,17 +232,17 @@
       e.preventDefault();
       if (window.Session && !Session.requireAdmin('manage facilities')) return;
 
-      const name        = document.getElementById('facName').value.trim();
-      const description = document.getElementById('facDescription').value.trim();
-      const capacity    = document.getElementById('facCapacity').value.trim();
-      const status      = document.getElementById('facStatus').value;
+      const nameEl      = document.getElementById('facName');
+      const descEl      = document.getElementById('facDescription');
+      const capEl       = document.getElementById('facCapacity');
+      const statusEl    = document.getElementById('facStatus');
       const visEl       = document.getElementById('facVisibility');
-      const visibility  = visEl ? visEl.value : 'both';
 
-      if (!name) {
-        alert('Please enter a facility name.');
-        return;
-      }
+      const name        = (nameEl ? nameEl.value : '').trim();
+      const description = (descEl ? descEl.value : '').trim();
+      const capacity    = (capEl ? capEl.value : '').trim();
+      const status      = (statusEl ? statusEl.value : '').trim();
+      const visibility  = (visEl ? visEl.value : '').trim();
 
       if (amenityInput) {
         const leftoverVal = amenityInput.value;
@@ -254,6 +256,37 @@
         }
         amenityInput.value = '';
         refreshAmenityTags();
+      }
+
+      if (!name) {
+        alert('Please enter a facility name.');
+        if (nameEl) nameEl.focus();
+        return;
+      }
+      if (!description) {
+        alert('Please enter a facility description.');
+        if (descEl) descEl.focus();
+        return;
+      }
+      if (!capacity) {
+        alert('Please enter the facility capacity.');
+        if (capEl) capEl.focus();
+        return;
+      }
+      if (!status) {
+        alert('Please select a facility status.');
+        if (statusEl) statusEl.focus();
+        return;
+      }
+      if (!visibility) {
+        alert('Please select where this facility appears in the booking forms.');
+        if (visEl) visEl.focus();
+        return;
+      }
+      if (currentAmenities.length === 0) {
+        alert('Please add at least one amenity or feature.');
+        if (amenityInput) amenityInput.focus();
+        return;
       }
 
       const submitBtn = document.getElementById('facilitySubmitBtn');
@@ -334,6 +367,8 @@
     editingFacilityId = null;
     currentAmenities  = [];
     currentImages     = [];
+    if (amenityInput) amenityInput.value = '';
+    if (facImageFileInput) facImageFileInput.value = '';
     refreshAmenityTags();
     refreshImagePreviews();
   };

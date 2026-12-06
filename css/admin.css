@@ -1211,6 +1211,12 @@
   border-color: rgba(243, 156, 18, 0.35);
 }
 
+.notif-action-btn.read-all:hover {
+  background: rgba(15, 39, 71, 0.08);
+  color: var(--navy);
+  border-color: rgba(15, 39, 71, 0.25);
+}
+
 .notif-action-btn.clear:hover {
   background: var(--danger-light);
   color: var(--danger);

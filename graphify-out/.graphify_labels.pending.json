@@ -1,9 +1,10 @@
 {
   "7": "Public Landing Page HTML",
   "16": "Reservation Booking Page",
+  "17": "activity-log-controller.js",
   "20": "MVC Architectural Rules",
-  "24": "4. Complete Security Architecture (Defense-in-Depth)",
-  "25": "5. IT Panelist / Technical Defense Q&A Cheat Sheet",
+  "24": "send-email.php",
+  "25": "session.js",
   "29": "email-service.js",
   "32": "equipment-model.js",
   "52": "equipment-controller.js",
@@ -12,5 +13,11 @@
   "55": "navbar.js",
   "56": "rate-limit-service.js",
   "57": "calendar-controller.js",
-  "58": "rate-limit.php"
+  "58": "rate-limit.php",
+  "59": "test-admin-ux-improvements.js",
+  "60": "5. IT Panelist / Technical Defense Q&A Cheat Sheet",
+  "61": "San Isidro College Digital Reservation System — Technical & Security Defense Guide",
+  "62": "4. Complete Security Architecture (Defense-in-Depth)",
+  "63": "logger.js",
+  "64": "3. How Every Major Feature Was Designed & Added"
 }

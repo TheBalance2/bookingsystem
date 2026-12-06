@@ -99,35 +99,370 @@
     });
   }
 
-  function formatDetailsSummary(logItem) {
-    const d = logItem.details || {};
-    const parts = [];
-    if (d.requester)      parts.push(`Requester: ${d.requester}`);
-    if (d.location)       parts.push(`Facility/Vehicle: ${d.location}`);
-    if (d.driverName)     parts.push(`Driver: ${d.driverName}${d.driverPhone ? ' (' + d.driverPhone + ')' : ''}`);
-    if (d.department)     parts.push(`Dept: ${d.department}`);
-    if (d.startDate)      parts.push(`Schedule: ${d.startDate}${d.endDate && d.endDate !== d.startDate ? ' to ' + d.endDate : ''}`);
-    if (d.capacity)       parts.push(`Capacity: ${d.capacity}`);
-    if (d.visibility)     parts.push(`Visibility: ${d.visibility}`);
-    if (d.headName)       parts.push(`Head/Dean: ${d.headName}`);
-    if (d.status)         parts.push(`Status: ${Utils.formatStatusLabel(d.status)}`);
-    if (d.newStatus)      parts.push(`New Status: ${Utils.formatStatusLabel(d.newStatus)}`);
-    if (d.denialReason)   parts.push(`Reason: ${d.denialReason}`);
-    if (d.count !== undefined) parts.push(`Count: ${d.count}`);
-    if (d.restoredCount !== undefined) parts.push(`Restored: ${d.restoredCount} (Skipped: ${d.skippedCount || 0})`);
-    if (d.scope)          parts.push(`Scope: ${d.scope}`);
-    if (d.format)         parts.push(`Format: ${d.format}`);
-    if (d.sampleRefs && d.sampleRefs.length) parts.push(`Refs: ${d.sampleRefs.join(', ')}`);
+  const FRIENDLY_KEY_LABELS = {
+    fullName:                'Name',
+    lastName:                'Last Name',
+    firstName:               'First Name',
+    middleInitial:           'Middle Initial',
+    contactNumber:           'Contact Number',
+    phone:                   'Contact Number',
+    email:                   'Email',
+    position:                'Position',
+    role:                    'Role',
+    status:                  'Status',
+    previousStatus:          'Previous Status',
+    newStatus:               'New Status',
+    requester:               'Requester',
+    location:                'Facility / Vehicle',
+    department:              'Department',
+    driverName:              'Driver',
+    driverPhone:             'Driver Contact',
+    denialReason:            'Reason',
+    capacity:                'Capacity',
+    visibility:              'Form Visibility',
+    maxQty:                  'Max Qty',
+    headName:                'Office Head',
+    category:                'Category',
+    referenceId:             'Booking Reference',
+    archiveYear:             'Archive Year',
+    verificationCode:        'Verification Code',
+    filterSummary:           'Filters',
+    facilitiesInCharge:      'Facilities-In-Charge',
+    comptroller:             'Comptroller',
+    generalAdminCoordinator: 'General Admin Coordinator',
+    vpAdminFinance:          'VP for Admin & Finance',
+    ficContactEmail:         'FIC Contact Email',
+    nextSequence:            'Next Number',
+    testingMode:             'Testing Mode',
+    monthKey:                'Month',
+    purgedMonth:             'Month',
+    deletedCount:            'Deleted',
+    restoredCount:           'Restored',
+    skippedCount:            'Skipped',
+    sampleRefs:              'References'
+  };
 
-    if (parts.length === 0) {
-      const keys = Object.keys(d);
-      keys.forEach(k => {
-        if (d[k] !== undefined && d[k] !== '') {
-          parts.push(`${k}: ${ typeof d[k] === 'object' ? JSON.stringify(d[k]) : d[k] }`);
-        }
-      });
+  function formatRoleName(role) {
+    if (role === 'admin') return 'Administrator';
+    if (role === 'facility_incharge') return 'Facility-In-Charge';
+    return role ? String(role) : '';
+  }
+
+  function formatVisibilityFriendly(vis) {
+    if (!vis) return '';
+    const norm = String(vis).trim().toLowerCase();
+    if (norm === 'internal') return 'Internal Form Only';
+    if (norm === 'external') return 'External Form Only';
+    if (norm === 'both')     return 'Internal & External Forms';
+    return String(vis);
+  }
+
+  function formatScheduleRange(startDate, endDate) {
+    if (!startDate) return '';
+    if (window.Utils && typeof Utils.formatDateRange === 'function') {
+      return Utils.formatDateRange(startDate, endDate || startDate);
     }
-    return parts.join(' • ') || '—';
+    return endDate && endDate !== startDate ? `${startDate} to ${endDate}` : startDate;
+  }
+
+  function pluralize(count, singular, plural) {
+    const n = Number(count) || 0;
+    return `${n} ${n === 1 ? singular : (plural || singular + 's')}`;
+  }
+
+  function humanizeKey(key) {
+    if (FRIENDLY_KEY_LABELS[key]) return FRIENDLY_KEY_LABELS[key];
+    return String(key || '')
+      .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+      .replace(/[_-]+/g, ' ')
+      .replace(/\b\w/g, ch => ch.toUpperCase())
+      .trim();
+  }
+
+  function humanizeValue(key, val) {
+    if (val === undefined || val === null || val === '') return '';
+    if (typeof val === 'boolean') return val ? 'Enabled' : 'Disabled';
+    if (Array.isArray(val)) return val.filter(Boolean).join(', ');
+    if (typeof val === 'object') {
+      return Object.entries(val)
+        .filter(([, v]) => v !== undefined && v !== null && v !== '')
+        .map(([k, v]) => `${humanizeKey(k)}: ${humanizeValue(k, v)}`)
+        .join(', ');
+    }
+    const str = String(val).trim();
+    if (str === 'facility_incharge') return 'Facility-In-Charge';
+    if (str === 'admin' && /role/i.test(key)) return 'Administrator';
+    if (str === 'idle_timeout') return 'Inactivity timeout';
+    if (key === 'visibility') return formatVisibilityFriendly(str);
+    if (key === 'status' || key === 'newStatus' || key === 'previousStatus') {
+      return Utils.formatStatusLabel(str);
+    }
+    return str;
+  }
+
+  function formatDetailsSummary(logItem) {
+    const action = (logItem && logItem.action) || '';
+    const d = (logItem && logItem.details) || {};
+    const roleLabel = formatRoleName(d.role);
+    const sched = formatScheduleRange(d.startDate, d.endDate);
+
+    switch (action) {
+      case 'AUTH_LOGIN':
+        return roleLabel ? `Signed in as ${roleLabel}` : 'Signed in to the portal';
+
+      case 'AUTH_LOGOUT': {
+        const suffix = roleLabel ? ` (${roleLabel})` : '';
+        if (d.reason === 'idle_timeout') {
+          return `Signed out automatically due to inactivity${suffix}`;
+        }
+        return `Signed out manually${suffix}`;
+      }
+
+      case 'BOOKING_APPROVE': {
+        const who   = d.requester ? ` by ${d.requester}` : '';
+        const where = d.location ? ` for ${d.location}` : '';
+        const when  = sched ? ` (${sched})` : '';
+        const drv   = d.driverName
+          ? ` — Driver: ${d.driverName}${d.driverPhone ? ' (' + d.driverPhone + ')' : ''}`
+          : '';
+        return `Approved request${who}${where}${when}${drv}`.trim();
+      }
+
+      case 'BOOKING_REJECT': {
+        const who    = d.requester ? ` by ${d.requester}` : '';
+        const where  = d.location ? ` for ${d.location}` : '';
+        const when   = sched ? ` (${sched})` : '';
+        const reason = d.denialReason ? ` — Reason: ${d.denialReason}` : '';
+        return `Denied request${who}${where}${when}${reason}`.trim();
+      }
+
+      case 'BOOKING_SPECIAL_CREATE': {
+        const who   = d.requester ? ` for ${d.requester}` : '';
+        const dept  = d.department ? ` (${d.department})` : '';
+        const where = d.location ? ` at ${d.location}` : '';
+        const when  = sched ? ` on ${sched}` : '';
+        const time  = (d.startTime || d.endTime) && Utils.formatTimeRange12
+          ? ` (${Utils.formatTimeRange12(d.startTime, d.endTime)})`
+          : '';
+        return `Created approved special booking${who}${dept}${where}${when}${time}`.trim();
+      }
+
+      case 'BOOKING_DELETE': {
+        const who   = d.requester ? ` by ${d.requester}` : '';
+        const where = d.location ? ` for ${d.location}` : '';
+        const when  = sched ? ` (${sched})` : '';
+        return `Permanently deleted denied booking${who}${where}${when}`.trim();
+      }
+
+      case 'BOOKING_BULK_DELETE': {
+        const refs = (d.sampleRefs && d.sampleRefs.length) ? ` — Refs: ${d.sampleRefs.join(', ')}` : '';
+        return `Deleted ${pluralize(d.count, 'booking')}${refs}`;
+      }
+
+      case 'BOOKING_ARCHIVE': {
+        const yr = d.year ? ` from year ${d.year}` : '';
+        return `Archived ${pluralize(d.count, 'booking')}${yr}`;
+      }
+
+      case 'BOOKING_ARCHIVE_RESTORE': {
+        if (d.count !== undefined) {
+          const yr = d.year ? ` from year ${d.year}` : '';
+          return `Restored ${pluralize(d.count, 'archived booking')}${yr}`;
+        }
+        const ref = d.referenceId ? ` ${d.referenceId}` : '';
+        const yr  = d.archiveYear ? ` from year ${d.archiveYear}` : '';
+        return `Restored archived booking${ref}${yr}`.trim();
+      }
+
+      case 'BOOKING_AUTO_PURGE': {
+        const refs = (d.sampleRefs && d.sampleRefs.length) ? ` — Refs: ${d.sampleRefs.join(', ')}` : '';
+        return `Automatically deleted ${pluralize(d.count, 'expired denied booking')} (30+ days old)${refs}`;
+      }
+
+      case 'BOOKING_BACKUP': {
+        const fmt   = d.format || 'backup';
+        const scope = d.scope ? ` (${d.scope})` : '';
+        return `Downloaded ${fmt} backup of ${pluralize(d.count, 'booking')}${scope}`;
+      }
+
+      case 'BOOKING_RESTORE': {
+        const skipped = d.skippedCount ? ` (${d.skippedCount} skipped)` : '';
+        return `Restored ${pluralize(d.restoredCount, 'booking')} from backup${skipped}`;
+      }
+
+      case 'DATA_SYNC_PUBLIC_SCHEDULE':
+        return `Synced ${pluralize(d.count, 'active booking')} to the public availability calendar`;
+
+      case 'REPORT_EXPORT': {
+        const fmt  = d.format || 'PDF';
+        const cnt  = d.count !== undefined ? ` with ${pluralize(d.count, 'record')}` : '';
+        const code = d.verificationCode ? ` (Verification Code: ${d.verificationCode})` : '';
+        const flt  = (!code && d.filterSummary) ? ` — ${d.filterSummary}` : '';
+        return `Downloaded ${fmt} report${cnt}${code}${flt}`;
+      }
+
+      case 'LOGS_EXPORT':
+        return `Exported ${pluralize(d.count, 'activity log entry', 'activity log entries')}${d.monthKey ? ` for ${d.monthKey}` : ''}`;
+
+      case 'LOGS_DELETE_MONTH':
+        return `Deleted ${pluralize(d.deletedCount, 'activity log entry', 'activity log entries')}${d.purgedMonth ? ` for ${d.purgedMonth}` : ''}`;
+
+      case 'FACILITY_CREATE':
+      case 'FACILITY_UPDATE': {
+        const verb = action === 'FACILITY_CREATE' ? 'Added facility' : 'Updated facility';
+        const bits = [];
+        if (d.capacity)   bits.push(`Capacity: ${d.capacity}`);
+        if (d.visibility) bits.push(`Shown on: ${formatVisibilityFriendly(d.visibility)}`);
+        if (d.status)     bits.push(`Status: ${Utils.formatStatusLabel(d.status)}`);
+        return bits.length ? `${verb} (${bits.join(', ')})` : verb;
+      }
+
+      case 'FACILITY_DELETE':
+        return d.name ? `Removed facility "${d.name}" from the catalog` : 'Removed facility from the catalog';
+
+      case 'CLASSROOM_CREATE':
+      case 'CLASSROOM_UPDATE': {
+        const verb = action === 'CLASSROOM_CREATE' ? 'Added classroom' : 'Updated classroom';
+        const bits = [];
+        if (d.capacity) bits.push(`Capacity: ${d.capacity}`);
+        if (d.status)   bits.push(`Status: ${Utils.formatStatusLabel(d.status)}`);
+        return bits.length ? `${verb} (${bits.join(', ')})` : verb;
+      }
+
+      case 'CLASSROOM_DELETE':
+        return d.name ? `Removed classroom "${d.name}"` : 'Removed classroom';
+
+      case 'VEHICLE_CREATE':
+      case 'VEHICLE_UPDATE': {
+        const verb = action === 'VEHICLE_CREATE' ? 'Added vehicle' : 'Updated vehicle';
+        const bits = [];
+        if (d.capacity) bits.push(`Capacity: ${d.capacity}`);
+        if (d.status)   bits.push(`Status: ${Utils.formatStatusLabel(d.status)}`);
+        return bits.length ? `${verb} (${bits.join(', ')})` : verb;
+      }
+
+      case 'VEHICLE_DELETE':
+        return d.name ? `Removed vehicle "${d.name}"` : 'Removed vehicle';
+
+      case 'DRIVER_CREATE':
+      case 'DRIVER_UPDATE': {
+        const verb = action === 'DRIVER_CREATE' ? 'Added driver' : 'Updated driver';
+        const bits = [];
+        if (d.phone)  bits.push(`Contact: ${d.phone}`);
+        if (d.status) bits.push(`Status: ${Utils.formatStatusLabel(d.status)}`);
+        return bits.length ? `${verb} (${bits.join(', ')})` : verb;
+      }
+
+      case 'DRIVER_DELETE':
+        return d.name
+          ? `Removed driver "${d.name}"${d.phone ? ` (${d.phone})` : ''}`
+          : 'Removed driver';
+
+      case 'DEPARTMENT_CREATE':
+      case 'DEPARTMENT_UPDATE': {
+        const verb = action === 'DEPARTMENT_CREATE' ? 'Added office/school' : 'Updated office/school';
+        const bits = [];
+        if (d.category) bits.push(`Group: ${d.category}`);
+        if (d.headName) bits.push(`Office Head: ${d.headName}`);
+        if (d.status)   bits.push(`Status: ${Utils.formatStatusLabel(d.status)}`);
+        return bits.length ? `${verb} (${bits.join(', ')})` : verb;
+      }
+
+      case 'DEPARTMENT_DELETE':
+        return d.name
+          ? `Removed "${d.name}"${d.category ? ` from ${d.category}` : ''}`
+          : 'Removed office/school';
+
+      case 'EQUIPMENT_CREATE':
+      case 'EQUIPMENT_UPDATE': {
+        const verb = action === 'EQUIPMENT_CREATE' ? 'Added equipment' : 'Updated equipment';
+        const bits = [];
+        if (d.visibility) bits.push(`Available on: ${formatVisibilityFriendly(d.visibility)}`);
+        if (d.maxQty !== undefined && d.maxQty !== null && d.maxQty !== '') {
+          bits.push(`Max Qty: ${d.maxQty}`);
+        }
+        if (d.status) bits.push(`Status: ${Utils.formatStatusLabel(d.status)}`);
+        return bits.length ? `${verb} (${bits.join(', ')})` : verb;
+      }
+
+      case 'EQUIPMENT_DELETE':
+        return d.name ? `Removed equipment "${d.name}"` : 'Removed equipment';
+
+      case 'SETTINGS_BOOKING_ID_UPDATE':
+      case 'SETTINGS_BOOKING_ID_RESET': {
+        const formattedId = (d.prefix && d.year && d.nextSequence !== undefined && Utils.formatSequentialBookingId)
+          ? Utils.formatSequentialBookingId(d.prefix, d.year, d.nextSequence)
+          : (logItem && logItem.targetLabel) || '';
+        const verb = action === 'SETTINGS_BOOKING_ID_RESET' ? 'Reset Booking ID counter to' : 'Updated next Booking ID to';
+        return formattedId ? `${verb} ${formattedId}` : verb;
+      }
+
+      case 'SETTINGS_SIGNATORIES_UPDATE': {
+        const bits = [];
+        if (d.facilitiesInCharge)      bits.push(`FIC: ${d.facilitiesInCharge}`);
+        if (d.comptroller)             bits.push(`Comptroller: ${d.comptroller}`);
+        if (d.generalAdminCoordinator) bits.push(`General Admin: ${d.generalAdminCoordinator}`);
+        if (d.vpAdminFinance)          bits.push(`VP Admin & Finance: ${d.vpAdminFinance}`);
+        if (d.ficContactEmail)         bits.push(`FIC Email: ${d.ficContactEmail}`);
+        return bits.length ? `Updated signatories (${bits.join(', ')})` : 'Updated PDF signatories and contact email';
+      }
+
+      case 'SETTINGS_TESTING_MODE_TOGGLE':
+        return d.testingMode
+          ? 'Enabled Testing Mode (past dates and off-hours allowed)'
+          : 'Switched to Production Mode (strict scheduling enforced)';
+
+      case 'ACCOUNT_CREATE':
+      case 'ACCOUNT_REGISTER_EXISTING': {
+        const verb = action === 'ACCOUNT_CREATE'
+          ? `Created ${roleLabel || 'staff'} account`
+          : `Registered existing login as ${roleLabel || 'staff'}`;
+        const bits = [];
+        if (d.position)      bits.push(`Position: ${d.position}`);
+        if (d.contactNumber) bits.push(`Contact: ${d.contactNumber}`);
+        if (d.status)        bits.push(`Status: ${Utils.formatStatusLabel(d.status)}`);
+        return bits.length ? `${verb} (${bits.join(', ')})` : verb;
+      }
+
+      case 'ACCOUNT_UPDATE': {
+        const bits = [];
+        if (d.position)      bits.push(`Position: ${d.position}`);
+        if (d.contactNumber) bits.push(`Contact: ${d.contactNumber}`);
+        if (d.status)        bits.push(`Status: ${Utils.formatStatusLabel(d.status)}`);
+        return bits.length ? `Updated account details (${bits.join(', ')})` : 'Updated account details';
+      }
+
+      case 'ACCOUNT_ACTIVATE':
+      case 'ACCOUNT_DEACTIVATE': {
+        if (d.previousStatus && d.newStatus) {
+          return `Changed account status from ${Utils.formatStatusLabel(d.previousStatus)} to ${Utils.formatStatusLabel(d.newStatus)}`;
+        }
+        return action === 'ACCOUNT_ACTIVATE' ? 'Activated staff account' : 'Deactivated staff account';
+      }
+
+      case 'ACCOUNT_DELETE': {
+        const rolePart = roleLabel ? `${roleLabel} ` : '';
+        return d.email
+          ? `Removed ${rolePart}account access for ${d.email}`
+          : `Removed ${rolePart}account access`;
+      }
+
+      case 'ACCOUNT_PASSWORD_RESET':
+        return d.email ? `Sent password reset link to ${d.email}` : 'Sent password reset email';
+
+      default:
+        break;
+    }
+
+    // Humanized fallback for any unrecognized future action — never leaks raw camelCase keys or internal slugs
+    const fallbackParts = [];
+    Object.keys(d).forEach(k => {
+      const formattedVal = humanizeValue(k, d[k]);
+      if (formattedVal) {
+        fallbackParts.push(`${humanizeKey(k)}: ${formattedVal}`);
+      }
+    });
+    return fallbackParts.join(', ') || '—';
   }
 
   function populateAccountFilterOptions() {
@@ -415,7 +750,8 @@
   window.ActivityLogController = {
     loadMonthLogs,
     populateAccountFilterOptions,
-    filterByActor
+    filterByActor,
+    formatDetailsSummary
   };
 })();
 

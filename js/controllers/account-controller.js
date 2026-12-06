@@ -27,7 +27,9 @@
   const accountModal              = document.getElementById('accountModal');
   const accountModalTitle         = document.getElementById('accountModalTitle');
   const accountForm               = document.getElementById('accountForm');
-  const accFullNameInput          = document.getElementById('accFullName');
+  const accLastNameInput          = document.getElementById('accLastName');
+  const accFirstNameInput         = document.getElementById('accFirstName');
+  const accMiddleInitialInput     = document.getElementById('accMiddleInitial');
   const accEmailInput             = document.getElementById('accEmail');
   const accContactInput           = document.getElementById('accContact');
   const accPositionInput          = document.getElementById('accPosition');
@@ -44,7 +46,9 @@
   const registerExistingForm      = document.getElementById('registerExistingForm');
   const regUidInput               = document.getElementById('regUid');
   const regEmailInput             = document.getElementById('regEmail');
-  const regFullNameInput          = document.getElementById('regFullName');
+  const regLastNameInput          = document.getElementById('regLastName');
+  const regFirstNameInput         = document.getElementById('regFirstName');
+  const regMiddleInitialInput     = document.getElementById('regMiddleInitial');
   const regContactInput           = document.getElementById('regContact');
   const regPositionInput          = document.getElementById('regPosition');
   const regRoleSelect             = document.getElementById('regRole');
@@ -56,12 +60,34 @@
   const deleteAccountNameEl       = document.getElementById('deleteAccountName');
   const confirmDeleteAccountBtn   = document.getElementById('confirmDeleteAccountBtn');
 
-  if (accContactInput && window.Utils && typeof Utils.stripNonDigitsInput === 'function') {
-    Utils.stripNonDigitsInput(accContactInput);
+  function bindPhMobileInput(el) {
+    if (!el) return;
+    if (window.Utils && typeof Utils.stripNonDigitsInput === 'function') {
+      Utils.stripNonDigitsInput(el);
+    }
+    el.addEventListener('input', () => {
+      const digits = el.value.replace(/\D+/g, '').slice(0, 11);
+      if (el.value !== digits) el.value = digits;
+    });
   }
-  if (regContactInput && window.Utils && typeof Utils.stripNonDigitsInput === 'function') {
-    Utils.stripNonDigitsInput(regContactInput);
+
+  function bindDefaultNAInput(el) {
+    if (!el) return;
+    el.addEventListener('focus', () => {
+      if (String(el.value || '').trim().toUpperCase() === 'N/A' && typeof el.select === 'function') {
+        el.select();
+      }
+    });
+    el.addEventListener('blur', () => {
+      const cleaned = String(el.value || '').trim().replace(/\.+$/, '');
+      el.value = (window.Utils && typeof Utils.orNA === 'function') ? Utils.orNA(cleaned) : (cleaned || 'N/A');
+    });
   }
+
+  bindPhMobileInput(accContactInput);
+  bindPhMobileInput(regContactInput);
+  bindDefaultNAInput(accMiddleInitialInput);
+  bindDefaultNAInput(regMiddleInitialInput);
 
   if (toggleAccPasswordBtn && accPasswordInput) {
     toggleAccPasswordBtn.addEventListener('click', () => {
@@ -182,6 +208,7 @@
       editingUid = null;
       if (accountModalTitle) accountModalTitle.textContent = 'Add Staff Account';
       if (accountForm) accountForm.reset();
+      if (accMiddleInitialInput) accMiddleInitialInput.value = 'N/A';
       if (accEmailInput) accEmailInput.disabled = false;
       if (accRoleSelect) {
         accRoleSelect.value = 'facility_incharge';
@@ -205,7 +232,18 @@
 
     editingUid = uid;
     if (accountModalTitle) accountModalTitle.textContent = 'Edit Account Details';
-    if (accFullNameInput) accFullNameInput.value = user.fullName || '';
+    const hasSplit = Boolean(user.lastName || user.firstName);
+    const nameParts = hasSplit
+      ? {
+          lastName:      String(user.lastName || '').trim(),
+          firstName:     String(user.firstName || '').trim(),
+          middleInitial: Utils.orNA(String(user.middleInitial || '').replace(/\.+$/, ''))
+        }
+      : Utils.parseFullNameParts(user.fullName || '');
+
+    if (accLastNameInput)      accLastNameInput.value      = nameParts.lastName;
+    if (accFirstNameInput)     accFirstNameInput.value     = nameParts.firstName;
+    if (accMiddleInitialInput) accMiddleInitialInput.value = nameParts.middleInitial || 'N/A';
     if (accEmailInput) {
       accEmailInput.value = user.email || '';
       accEmailInput.disabled = true;
@@ -238,17 +276,26 @@
       e.preventDefault();
       if (!Session.requireAdmin('manage accounts')) return;
 
-      const fullName      = (accFullNameInput ? accFullNameInput.value : '').trim();
+      const lastName      = (accLastNameInput ? accLastNameInput.value : '').trim();
+      const firstName     = (accFirstNameInput ? accFirstNameInput.value : '').trim();
+      const rawMi         = (accMiddleInitialInput ? accMiddleInitialInput.value : '').trim().replace(/\.+$/, '');
+      const middleInitial = Utils.orNA(rawMi);
+      const fullName      = Utils.formatCombinedName(lastName, firstName, middleInitial);
       const email         = (accEmailInput ? accEmailInput.value : '').trim().toLowerCase();
       const contactNumber = (accContactInput ? accContactInput.value : '').trim();
       const position      = (accPositionInput ? accPositionInput.value : '').trim();
       const role          = (accRoleSelect && accRoleSelect.value === 'admin') ? 'admin' : 'facility_incharge';
       const status        = accStatusSelect ? accStatusSelect.value : 'Active';
 
-      if (!fullName) { alert('Please enter the full name.'); return; }
-      if (!email || !Utils.isValidEmail(email)) { alert('Please enter a valid email address.'); return; }
-      if (!contactNumber) { alert('Please enter a contact number.'); return; }
-      if (!position) { alert('Please enter the position or title.'); return; }
+      if (!lastName)  { alert('Please enter the last name.'); if (accLastNameInput) accLastNameInput.focus(); return; }
+      if (!firstName) { alert('Please enter the first name.'); if (accFirstNameInput) accFirstNameInput.focus(); return; }
+      if (!email || !Utils.isValidEmail(email)) { alert('Please enter a valid email address.'); if (accEmailInput) accEmailInput.focus(); return; }
+      if (!Utils.isValidPhMobile(contactNumber)) {
+        alert('Contact number must be a valid 11-digit Philippine mobile number starting with 09 (e.g. 09171234567).');
+        if (accContactInput) accContactInput.focus();
+        return;
+      }
+      if (!position) { alert('Please enter the position or title.'); if (accPositionInput) accPositionInput.focus(); return; }
 
       if (!editingUid) {
         const pwd        = accPasswordInput ? accPasswordInput.value : '';
@@ -272,6 +319,9 @@
           const newUid = await AuthModel.createLoginWithSecondaryApp(email, pwd);
           await UserModel.createProfile(newUid, {
             email,
+            lastName,
+            firstName,
+            middleInitial,
             fullName,
             contactNumber,
             position,
@@ -322,7 +372,7 @@
         }
 
         try {
-          await UserModel.update(editingUid, { fullName, contactNumber, position, status });
+          await UserModel.update(editingUid, { lastName, firstName, middleInitial, fullName, contactNumber, position, status });
           if (window.ActivityLogModel) {
             ActivityLogModel.log('ACCOUNT_UPDATE', 'Account', {
               targetId:    editingUid,
@@ -351,6 +401,7 @@
     registerExistingLoginBtn.addEventListener('click', () => {
       if (!Session.requireAdmin('register existing logins')) return;
       if (registerExistingForm) registerExistingForm.reset();
+      if (regMiddleInitialInput) regMiddleInitialInput.value = 'N/A';
       if (registerExistingModal) registerExistingModal.classList.add('visible');
     });
   }
@@ -366,17 +417,26 @@
 
       const uid           = (regUidInput ? regUidInput.value : '').trim();
       const email         = (regEmailInput ? regEmailInput.value : '').trim().toLowerCase();
-      const fullName      = (regFullNameInput ? regFullNameInput.value : '').trim();
+      const lastName      = (regLastNameInput ? regLastNameInput.value : '').trim();
+      const firstName     = (regFirstNameInput ? regFirstNameInput.value : '').trim();
+      const rawMi         = (regMiddleInitialInput ? regMiddleInitialInput.value : '').trim().replace(/\.+$/, '');
+      const middleInitial = Utils.orNA(rawMi);
+      const fullName      = Utils.formatCombinedName(lastName, firstName, middleInitial);
       const contactNumber = (regContactInput ? regContactInput.value : '').trim();
       const position      = (regPositionInput ? regPositionInput.value : '').trim();
       const role          = (regRoleSelect && regRoleSelect.value === 'admin') ? 'admin' : 'facility_incharge';
       const status        = regStatusSelect ? regStatusSelect.value : 'Active';
 
-      if (!uid)      { alert('Please paste the User UID from Firebase Console -> Authentication.'); return; }
-      if (!email || !Utils.isValidEmail(email)) { alert('Please enter a valid email address.'); return; }
-      if (!fullName) { alert('Please enter the full name.'); return; }
-      if (!contactNumber) { alert('Please enter a contact number.'); return; }
-      if (!position) { alert('Please enter the position or title.'); return; }
+      if (!uid)       { alert('Please paste the User UID from Firebase Console -> Authentication.'); if (regUidInput) regUidInput.focus(); return; }
+      if (!email || !Utils.isValidEmail(email)) { alert('Please enter a valid email address.'); if (regEmailInput) regEmailInput.focus(); return; }
+      if (!lastName)  { alert('Please enter the last name.'); if (regLastNameInput) regLastNameInput.focus(); return; }
+      if (!firstName) { alert('Please enter the first name.'); if (regFirstNameInput) regFirstNameInput.focus(); return; }
+      if (!Utils.isValidPhMobile(contactNumber)) {
+        alert('Contact number must be a valid 11-digit Philippine mobile number starting with 09 (e.g. 09171234567).');
+        if (regContactInput) regContactInput.focus();
+        return;
+      }
+      if (!position) { alert('Please enter the position or title.'); if (regPositionInput) regPositionInput.focus(); return; }
 
       if (registerExistingSubmitBtn) {
         registerExistingSubmitBtn.innerHTML = '<span class="spinner"></span> Registering...';
@@ -385,7 +445,7 @@
       }
 
       try {
-        await UserModel.createProfile(uid, { email, fullName, contactNumber, position, role, status });
+        await UserModel.createProfile(uid, { email, lastName, firstName, middleInitial, fullName, contactNumber, position, role, status });
         if (window.ActivityLogModel) {
           ActivityLogModel.log('ACCOUNT_REGISTER_EXISTING', 'Account', {
             targetId:    uid,

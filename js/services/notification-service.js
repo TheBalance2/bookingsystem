@@ -34,6 +34,7 @@
   let dropdownEl   = null;
   let permBannerEl = null;
   let muteBtn      = null;
+  let readAllBtn   = null;
   let clearBtn     = null;
   let listEl       = null;
 
@@ -202,15 +203,26 @@
     return historyItems.filter(item => item.unread).length;
   }
 
-  function renderBadge() {
-    if (!badgeEl) return;
-    const unread = getUnreadCount();
-    if (unread > 0) {
-      badgeEl.textContent = unread > 99 ? '99+' : String(unread);
-      badgeEl.style.display = 'inline-flex';
-    } else {
-      badgeEl.style.display = 'none';
+  function renderActionButtons() {
+    if (readAllBtn) {
+      readAllBtn.style.display = getUnreadCount() > 0 ? 'inline-flex' : 'none';
     }
+    if (clearBtn) {
+      clearBtn.style.display = historyItems.length > 0 ? 'inline-flex' : 'none';
+    }
+  }
+
+  function renderBadge() {
+    if (badgeEl) {
+      const unread = getUnreadCount();
+      if (unread > 0) {
+        badgeEl.textContent = unread > 99 ? '99+' : String(unread);
+        badgeEl.style.display = 'inline-flex';
+      } else {
+        badgeEl.style.display = 'none';
+      }
+    }
+    renderActionButtons();
   }
 
   function renderMuteState() {
@@ -294,10 +306,8 @@
   }
 
   function renderHistoryList() {
+    renderActionButtons();
     if (!listEl) return;
-    if (clearBtn) {
-      clearBtn.style.display = historyItems.length > 0 ? 'inline-flex' : 'none';
-    }
 
     if (historyItems.length === 0) {
       listEl.innerHTML = `
@@ -597,6 +607,7 @@
     dropdownEl   = document.getElementById('notifDropdown');
     permBannerEl = document.getElementById('notifPermBanner');
     muteBtn      = document.getElementById('notifMuteBtn');
+    readAllBtn   = document.getElementById('notifReadAllBtn');
     clearBtn     = document.getElementById('notifClearBtn');
     listEl       = document.getElementById('notifList');
 
@@ -619,6 +630,13 @@
       muteBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         setMuted(!isMuted);
+      });
+    }
+
+    if (readAllBtn) {
+      readAllBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        markAllRead();
       });
     }
 

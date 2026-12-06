@@ -1,17 +1,17 @@
-# Graph Report - bookingsystem  (2026-12-04)
+# Graph Report - bookingsystem  (2026-12-06)
 
 ## Corpus Check
-- 53 files · ~86,846 words
+- 56 files · ~95,794 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 10 file(s) not represented in the graph (top: .css 7, (none) 2, .rules 1)
+- Unclassified: 11 file(s) not represented in the graph (top: .css 7, (none) 2, .patch 1)
 
 ## Summary
-- 692 nodes · 1014 edges · 59 communities (42 shown, 17 thin omitted)
-- Extraction: 81% EXTRACTED · 19% INFERRED · 0% AMBIGUOUS · INFERRED: 195 edges (avg confidence: 0.87)
+- 731 nodes · 1101 edges · 65 communities (47 shown, 18 thin omitted)
+- Extraction: 80% EXTRACTED · 20% INFERRED · 0% AMBIGUOUS · INFERRED: 217 edges (avg confidence: 0.88)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `e1369457`
+- Built from commit: `a8979950`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -33,15 +33,15 @@
 - User & Role Data Model
 - Facilities Showcase Vue Application
 - Reservation Booking Page
-- Activity Log Controller Logic
+- activity-log-controller.js
 - Admin Resource Catalog Views
 - Dashboard Table & Pagination Views
 - MVC Architectural Rules
 - Settings & Signatories Controller
 - Activity Logs Management Section
 - Session Idle Timeout Security
-- 4. Complete Security Architecture (Defense-in-Depth)
-- 5. IT Panelist / Technical Defense Q&A Cheat Sheet
+- send-email.php
+- session.js
 - Department & Office Data Model
 - Facility Firestore Data Model
 - email-service.js
@@ -66,35 +66,41 @@
 - build-prod.js
 - rate-limit-service.js
 - calendar-controller.js
+- test-admin-ux-improvements.js
+- 5. IT Panelist / Technical Defense Q&A Cheat Sheet
+- San Isidro College Digital Reservation System — Technical & Security Defense Guide
+- 4. Complete Security Architecture (Defense-in-Depth)
+- logger.js
+- 3. How Every Major Feature Was Designed & Added
 
 ## God Nodes (most connected - your core abstractions)
 1. `Dashboard Management Portal Page` - 75 edges
 2. `Reservation Booking Page` - 19 edges
-3. `init()` - 15 edges
+3. `init()` - 16 edges
 4. `Public Landing Page HTML` - 15 edges
 5. `FIC Operational Manual & System Overview` - 13 edges
-6. `5. IT Panelist / Technical Defense Q&A Cheat Sheet` - 12 edges
-7. `4. Complete Security Architecture (Defense-in-Depth)` - 11 edges
-8. `notify()` - 10 edges
-9. `buildStandardBookingPdf()` - 10 edges
-10. `Sidebar Navigation Component` - 10 edges
+6. `formatDetailsSummary()` - 12 edges
+7. `5. IT Panelist / Technical Defense Q&A Cheat Sheet` - 12 edges
+8. `4. Complete Security Architecture (Defense-in-Depth)` - 11 edges
+9. `notify()` - 10 edges
+10. `buildStandardBookingPdf()` - 10 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `1. Server-Side Role-Based Access Control (`firestore.rules`)` --references--> `isFacilityInCharge()`  [INFERRED]
-  SYSTEM_TECHNICAL_GUIDE.md → js/core/session.js
-- `Zero Double-Bookings Automated Conflict Detection` --conceptually_related_to--> `hasScheduleConflict()`  [INFERRED]
-  FACILITY_IN_CHARGE_MANUAL.md → js/models/booking-model.js
-- `Q7: *"What if someone renames a malicious `.exe` or `.html` file to `letter.pdf` and uploads it as a Letter of Intent?"*` --references--> `hasPdfMagicBytes()`  [INFERRED]
-  SYSTEM_TECHNICAL_GUIDE.md → js/controllers/booking-controller.js
-- `5. Input Validation, XSS Prevention & Injection Protection` --references--> `cleanHeaderValue()`  [INFERRED]
-  SYSTEM_TECHNICAL_GUIDE.md → api/send-email.php
-- `10. Source Code & Credential Protection` --references--> `info()`  [INFERRED]
-  SYSTEM_TECHNICAL_GUIDE.md → js/core/logger.js
+- `Task 2: Split Staff Account Names (Last, First, M.I. Default `N/A`) & PH Mobile Validation (`09XXXXXXXXX`)` --references--> `formatCombinedName()`  [INFERRED]
+  docs/superpowers/plans/2026-12-06-admin-ux-and-validation-improvements.md → js/core/utils.js
+- `Task 1: Require All Facility Fields Except Photos (Add & Edit)` --references--> `testFacilityValidation()`  [INFERRED]
+  docs/superpowers/plans/2026-12-06-admin-ux-and-validation-improvements.md → scripts/tests/test-admin-ux-improvements.js
+- `Task 2: Split Staff Account Names (Last, First, M.I. Default `N/A`) & PH Mobile Validation (`09XXXXXXXXX`)` --references--> `testAccountNamesAndPhone()`  [INFERRED]
+  docs/superpowers/plans/2026-12-06-admin-ux-and-validation-improvements.md → scripts/tests/test-admin-ux-improvements.js
+- `Task 4: Plain-English Activity Logs Details Formatter (UI Table & Excel Export)` --references--> `testActivityLogPlainEnglish()`  [INFERRED]
+  docs/superpowers/plans/2026-12-06-admin-ux-and-validation-improvements.md → scripts/tests/test-admin-ux-improvements.js
+- `Task 5: Notifications "Read All" Button Alongside "Clear"` --references--> `testNotificationsReadAllAndClear()`  [INFERRED]
+  docs/superpowers/plans/2026-12-06-admin-ux-and-validation-improvements.md → scripts/tests/test-admin-ux-improvements.js
 
 ## Import Cycles
 - None detected.
 
-## Communities (59 total, 17 thin omitted)
+## Communities (65 total, 18 thin omitted)
 
 ### Community 0 - "Dashboard Page & Core Integrations"
 Cohesion: 0.05
@@ -105,12 +111,12 @@ Cohesion: 0.07
 Nodes (12): buildAndDownloadExcelWorkbook(), exportToExcel(), filteredBookings(), formatEquipmentCell(), formatFacilityCell(), getBookingCategoryLabel(), getBookingFacilityColumnValue(), getBookingIsoDateStr() (+4 more)
 
 ### Community 2 - "Notification Service & Dropdown"
-Cohesion: 0.19
-Nodes (28): buildNotificationPayload(), clearHistory(), closeDropdown(), ensureAudioContext(), getBookingDateLabel(), getPermissionState(), getUnreadCount(), init() (+20 more)
+Cohesion: 0.14
+Nodes (35): Admin UX & Validation Improvements Implementation Plan, File Structure, Global Constraints, Review Focus, Task 5: Notifications "Read All" Button Alongside "Clear", Task 6: Production Build, Cache-Busting, Docs, Regression Suite & Graphify Sync, buildNotificationPayload(), clearHistory() (+27 more)
 
 ### Community 3 - "Shared Utilities & Helpers"
 Cohesion: 0.07
-Nodes (16): escapeHtml(), formatExternalOrganization(), formatFacilityVisibilityLabel(), formatFilingDate(), formatSubmittedDateTime(), formatTime12(), formatTimeRange12(), formatVehicleList() (+8 more)
+Nodes (20): Task 2: Split Staff Account Names (Last, First, M.I. Default `N/A`) & PH Mobile Validation (`09XXXXXXXXX`), escapeHtml(), formatCombinedName(), formatExternalOrganization(), formatFacilityVisibilityLabel(), formatFilingDate(), formatSubmittedDateTime(), formatTime12() (+12 more)
 
 ### Community 4 - "Public Booking Form Controller"
 Cohesion: 0.09
@@ -149,8 +155,8 @@ Cohesion: 0.32
 Nodes (12): byLabel(), collect(), enableManualAddress(), fillSelect(), init(), psgcFetch(), resetAddressBelow(), resolveDom() (+4 more)
 
 ### Community 14 - "User & Role Data Model"
-Cohesion: 0.27
-Nodes (6): createProfile(), getAll(), getProfile(), listenAll(), listenProfile(), normalizeProfile()
+Cohesion: 0.29
+Nodes (8): createProfile(), getAll(), getProfile(), listenAll(), listenProfile(), normalizeNameFields(), normalizeProfile(), update()
 
 ### Community 15 - "Facilities Showcase Vue Application"
 Cohesion: 0.24
@@ -160,9 +166,9 @@ Nodes (3): closeFacilityDetailModal(), mounted(), openFacilityDetail()
 Cohesion: 0.40
 Nodes (5): Reservation Booking Page, External Reservation Success Modal (#extSuccessModal), Internal Reservation Success Modal (#successModal), Receipt Upload Success Modal (#receiptSuccessModal), Reservation Mode Toggle (#userTypeToggle)
 
-### Community 17 - "Activity Log Controller Logic"
-Cohesion: 0.38
-Nodes (8): filterByActor(), formatDetailsSummary(), formatLogTimestamp(), getFilteredLogs(), loadMonthLogs(), populateAccountFilterOptions(), renderStats(), renderTable()
+### Community 17 - "activity-log-controller.js"
+Cohesion: 0.19
+Nodes (17): Task 4: Plain-English Activity Logs Details Formatter (UI Table & Excel Export), filterByActor(), formatDetailsSummary(), formatLogTimestamp(), formatRoleName(), formatScheduleRange(), formatVisibilityFriendly(), getFilteredLogs() (+9 more)
 
 ### Community 18 - "Admin Resource Catalog Views"
 Cohesion: 0.40
@@ -188,13 +194,9 @@ Nodes (8): activity-log-controller.js Controller, Staff Activity Logs Section, D
 Cohesion: 0.61
 Nodes (7): evaluateIdleState(), hideWarningModal(), init(), recordActivity(), showWarningModal(), triggerIdleLogout(), updateCountdownDisplay()
 
-### Community 24 - "4. Complete Security Architecture (Defense-in-Depth)"
-Cohesion: 0.09
-Nodes (16): cleanHeaderValue(), error(), formatPrefix(), info(), warn(), 10. Source Code & Credential Protection, 1. Server-Side Role-Based Access Control (`firestore.rules`), 2. Zero-PII Public Data Isolation & Cryptographic Receipt Lookup (+8 more)
-
-### Community 25 - "5. IT Panelist / Technical Defense Q&A Cheat Sheet"
-Cohesion: 0.07
-Nodes (28): isAdmin(), isFacilityInCharge(), isStaff(), requireAdmin(), requireFic(), requireStaff(), 1. 60-Second System Summary (How to Introduce It), 2.1 Technology Stack (+20 more)
+### Community 25 - "session.js"
+Cohesion: 0.24
+Nodes (8): isAdmin(), isFacilityInCharge(), isStaff(), requireAdmin(), requireFic(), requireStaff(), 1. Server-Side Role-Based Access Control (`firestore.rules`), Q3: *"What stops someone from inspecting the JavaScript and bypassing your frontend validation or role checks?"*
 
 ### Community 27 - "Department & Office Data Model"
 Cohesion: 0.38
@@ -237,7 +239,7 @@ Cohesion: 0.50
 Nodes (4): Add/Edit Driver Modal, vehicle-controller.js Controller, Add/Edit Vehicle Modal, Manage Vehicles & Drivers Section
 
 ### Community 42 - "Staff Account Management Controller"
-Cohesion: 0.70
+Cohesion: 0.43
 Nodes (4): countActiveAdmins(), formatTimestamp(), renderAccountsTable(), startListening()
 
 ### Community 45 - "Reservation Management Table & Modals"
@@ -264,25 +266,49 @@ Nodes (7): checkAndConsume(), evaluateLocalLimit(), formatWaitTime(), getServerE
 Cohesion: 0.32
 Nodes (4): applyFacilitiesAndRefreshColors(), loadFacilities(), onDateClick(), openDateAvailability()
 
+### Community 59 - "test-admin-ux-improvements.js"
+Cohesion: 0.19
+Nodes (13): Task 1: Require All Facility Fields Except Photos (Add & Edit), Task 3: Rename "Admin Portal" Links & Login Subtitle to "FIC and Admin Portal", assert, fs, loadIntoSandbox(), makeElement(), path, testAccountNamesAndPhone() (+5 more)
+
+### Community 60 - "5. IT Panelist / Technical Defense Q&A Cheat Sheet"
+Cohesion: 0.22
+Nodes (9): 5. IT Panelist / Technical Defense Q&A Cheat Sheet, Q10: *"What if someone tries to open `/js/core/firebase-config.js` or `/firestore.rules` directly in the browser?"*, Q11: *"Wait—what if an IT expert asks if you used AI tools while building this?"*, Q1: *"Why did you use Firebase Firestore instead of a traditional MySQL database?"*, Q2: *"Isn't your Firebase API key visible on the frontend? Is that a security vulnerability?"*, Q4: *"How do you protect users' personal information (Data Privacy Act compliance) if the calendar is public?"*, Q6: *"How do you prevent someone from spamming 50 fake booking requests in a minute?"*, Q8: *"How do you prevent XSS (Cross-Site Scripting) attacks when requesters type `<script>` tags in the Purpose or Name fields?"* (+1 more)
+
+### Community 61 - "San Isidro College Digital Reservation System — Technical & Security Defense Guide"
+Cohesion: 0.25
+Nodes (7): 1. 60-Second System Summary (How to Introduce It), 2.1 Technology Stack, 2.2 MVC Architectural Rules (Why the Code Is Structured This Way), 2.3 Cloud Firestore Data Architecture (14 Collections), 2. How the System Was Built (Architecture & Tech Stack), 6. Quick 5-Minute Pre-Testing Checklist, San Isidro College Digital Reservation System — Technical & Security Defense Guide
+
+### Community 62 - "4. Complete Security Architecture (Defense-in-Depth)"
+Cohesion: 0.25
+Nodes (8): 2. Zero-PII Public Data Isolation & Cryptographic Receipt Lookup, 3. Authentication & Session Hardening, 4. Anti-Spam Rate Limiting & Abuse Controls (NFR-02), 4. Complete Security Architecture (Defense-in-Depth), 6. File Upload Security (Magic-Byte Verification), 7. HTTP Security Headers & Content Security Policy (CSP), 8. Immutable Audit Trail (`activity_logs`), 9. Server-Enforced Business Rules & Schedule Integrity
+
+### Community 63 - "logger.js"
+Cohesion: 0.43
+Nodes (5): error(), formatPrefix(), info(), warn(), 10. Source Code & Credential Protection
+
+### Community 64 - "3. How Every Major Feature Was Designed & Added"
+Cohesion: 0.40
+Nodes (5): 3.1 Public Landing Page & Synchronized Availability Calendar (`index.html`), 3.2 Internal & External Reservation Forms (`booking.html`, `booking-controller.js`), 3.3 Official PDF Form Generator (`pdf-service.js`), 3.4 Native Hostinger PHP Email System (`api/send-email.php`, `email-service.js`), 3. How Every Major Feature Was Designed & Added
+
 ## Knowledge Gaps
 - **62 isolated node(s):** `activity-log-model.js Data Model`, `admin-crud-view.js View Module`, `auth-model.js Data Model`, `Reservations Search & Filter Controls`, `booking-model.js Data Model` (+57 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 278 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **17 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 284 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **18 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Reservation Booking Page` connect `Reservation Booking Page` to `Public Booking Form Controller`, `PDF Generation Service`, `Booking Firestore Data Model`, `Public Landing Page HTML`, `Reservation Business Rules & Workflow`, `Philippine Address Geolocation Service`, `MVC Architectural Rules`, `Facility Firestore Data Model`, `email-service.js`?**
-  _High betweenness centrality (0.082) - this node is a cross-community bridge._
+  _High betweenness centrality (0.074) - this node is a cross-community bridge._
 - **What connects `activity-log-model.js Data Model`, `admin-crud-view.js View Module`, `auth-model.js Data Model` to the rest of the system?**
   _62 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Dashboard Page & Core Integrations` be split into smaller, more focused modules?**
   _Cohesion score 0.05128205128205128 - nodes in this community are weakly interconnected._
 - **Why does `MVC Architectural Rules` connect `MVC Architectural Rules` to `Excel Reports Vue Application`, `Public Booking Form Controller`, `Booking Firestore Data Model`, `Public Landing Page HTML`, `Facilities Showcase Vue Application`, `Reservation Booking Page`?**
-  _High betweenness centrality (0.055) - this node is a cross-community bridge._
+  _High betweenness centrality (0.049) - this node is a cross-community bridge._
 - **Should `Excel Reports Vue Application` be split into smaller, more focused modules?**
   _Cohesion score 0.07142857142857142 - nodes in this community are weakly interconnected._
-- **Why does `5. IT Panelist / Technical Defense Q&A Cheat Sheet` connect `5. IT Panelist / Technical Defense Q&A Cheat Sheet` to `Public Booking Form Controller`, `Booking Firestore Data Model`?**
-  _High betweenness centrality (0.038) - this node is a cross-community bridge._
-- **Should `Shared Utilities & Helpers` be split into smaller, more focused modules?**
-  _Cohesion score 0.06825396825396825 - nodes in this community are weakly interconnected._
+- **Why does `5. IT Panelist / Technical Defense Q&A Cheat Sheet` connect `5. IT Panelist / Technical Defense Q&A Cheat Sheet` to `session.js`, `Public Booking Form Controller`, `San Isidro College Digital Reservation System — Technical & Security Defense Guide`, `Booking Firestore Data Model`?**
+  _High betweenness centrality (0.034) - this node is a cross-community bridge._
+- **Should `Notification Service & Dropdown` be split into smaller, more focused modules?**
+  _Cohesion score 0.14264264264264265 - nodes in this community are weakly interconnected._

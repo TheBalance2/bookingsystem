@@ -109,6 +109,10 @@ A common question from IT evaluators is *"Why are there multiple collections ins
   - If an overlap exists, approval is **hard-blocked** and `#approveConflictModal` displays every conflicting Approved booking's Reference ID, requester, resource, schedule, and purpose—with a one-click **Deny This Request** button that opens the Denial modal pre-filled with the conflicting Reference ID.
   - The same conflict check also guards **`+ Special Booking`** submissions (which auto-approve immediately) while preserving the staff member's form inputs if blocked.
 - **Integrity Reports (`reports-app.js`, `pdf-service.js`):** FIC downloads print-only Integrity PDF reports (`userPermissions: ['print']` locked with a per-export random owner password, stamped with Generator info, timestamp, page numbers, and a 12-character SHA-256 verification code recorded in `activity_logs` as `REPORT_EXPORT`). Admins can download either the Integrity PDF or multi-sheet `.xlsx` Excel reports.
+- **Usability, Validation & Audit Polish (`facility-controller.js`, `account-controller.js`, `activity-log-controller.js`, `notification-service.js`):**
+  - **Facility Catalog Validation:** Adding or editing a facility requires all metadata fields (`Name`, `Description`, `Capacity`, `Status`, `Show in Booking Form`, and at least one Amenity/Feature tag) while keeping Facility Photos optional.
+  - **Structured Staff Account Profiles:** Creating, editing, or registering FIC/Admin accounts uses separated `Last Name`, `First Name`, and `Middle Initial` (defaulting to `N/A`, displayed as `Last, First M.`) and strictly enforces 11-digit Philippine mobile numbers (`09XXXXXXXXX`).
+  - **Plain-English Activity Logs & Notification Center:** Every entry in Activity Logs (table and Excel export) translates internal fields into plain-English sentences for non-technical staff, and the Notification Center provides both **Read All** (clears unread badges while preserving alert history) and **Clear** (removes history). Public footer links and the login screen consistently display **"FIC and Admin Portal"**.
 
 ---
 
@@ -229,5 +233,5 @@ Before letting IT evaluators test `https://sicreservations.com`:
 2. **Verify `firestore.rules` Is Published:** Confirm the latest `firestore.rules` in this repo matches what is published in Firebase Console → Firestore Database → Rules.
 3. **Check Testing Mode Toggle:** In `dashboard.html` (logged in as **True Admin**), verify whether **Testing / Backdate Mode** is ON (if testing outside 8 AM–5 PM PHT or booking dates fewer than 3 days away) or OFF (if evaluators are specifically testing the 3-day advance notice & working-hours restriction!).
 4. **Verify Hostinger SMTP File:** Confirm `api/smtp-credentials.php` exists on Hostinger so confirmation, approval (with PDF attachment), and denial emails arrive reliably.
-5. **Hard Refresh Browser (`Ctrl + Shift + R`):** Ensure the browser loads the latest `dist/*.min.js?v=22` and `dist/*.min.css?v=22` bundles.
+5. **Hard Refresh Browser (`Ctrl + Shift + R`):** Ensure the browser loads the latest `dist/*.min.js?v=27` and `dist/*.min.css?v=27` bundles.
 6. **Have Test Accounts Ready:** Keep one **True Admin** login and one **Facility-in-Charge** login handy so you can quickly demonstrate role separation, password re-auth, approval conflict blocking, and denial reason emails.

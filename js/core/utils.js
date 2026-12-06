@@ -169,7 +169,7 @@
     const first = (firstName || '').trim();
     let mi = (middleInitial || '').trim();
 
-    if (/^(n\/?a|none|-|\.)$/i.test(mi)) {
+    if (/^(n\/?a|n\.a\.?|none|-|\.)$/i.test(mi)) {
       mi = '';
     } else if (mi) {
       mi = mi.toUpperCase();
@@ -183,6 +183,62 @@
       return `${last}, ${firstAndMi}`;
     }
     return last || firstAndMi || '';
+  }
+
+  // Parse a combined full name ("Dela Cruz, Juan P." or "CHRISTIAN JAY A. PANCHACALA")
+  // into { lastName, firstName, middleInitial } (middleInitial defaults to 'N/A').
+  function parseFullNameParts(fullName) {
+    const raw = String(fullName || '').trim();
+    if (!raw) return { lastName: '', firstName: '', middleInitial: 'N/A' };
+
+    const cleanMi = (token) => {
+      const stripped = String(token || '').trim().replace(/\.+$/, '');
+      return orNA(stripped);
+    };
+
+    if (raw.includes(',')) {
+      const commaIdx = raw.indexOf(',');
+      const lastName = raw.slice(0, commaIdx).trim();
+      const rightTokens = raw.slice(commaIdx + 1).trim().split(/\s+/).filter(Boolean);
+      let middleInitial = 'N/A';
+      if (rightTokens.length >= 2) {
+        const lastTok = rightTokens[rightTokens.length - 1];
+        if (/^(n\/?a|n\.a\.?|none|-|\.|[a-z]\.?)$/i.test(lastTok)) {
+          middleInitial = cleanMi(lastTok);
+          rightTokens.pop();
+        }
+      }
+      return { lastName, firstName: rightTokens.join(' '), middleInitial };
+    }
+
+    const tokens = raw.split(/\s+/).filter(Boolean);
+    if (tokens.length === 1) {
+      return { lastName: tokens[0], firstName: '', middleInitial: 'N/A' };
+    }
+    if (tokens.length === 2) {
+      return { lastName: tokens[1], firstName: tokens[0], middleInitial: 'N/A' };
+    }
+
+    let miIndex = -1;
+    for (let i = tokens.length - 2; i >= 1; i--) {
+      if (/^[a-z]\.?$/i.test(tokens[i])) {
+        miIndex = i;
+        break;
+      }
+    }
+    if (miIndex !== -1) {
+      return {
+        lastName:      tokens.slice(miIndex + 1).join(' '),
+        firstName:     tokens.slice(0, miIndex).join(' '),
+        middleInitial: cleanMi(tokens[miIndex])
+      };
+    }
+
+    return {
+      lastName:      tokens[tokens.length - 1],
+      firstName:     tokens.slice(0, -1).join(' '),
+      middleInitial: 'N/A'
+    };
   }
 
   function getBookingRequesterName(b, fallback = '—') {
@@ -250,13 +306,13 @@
 
   function orNA(value) {
     const cleaned = String(value === undefined || value === null ? '' : value).trim().toUpperCase();
-    if (!cleaned || /^N\/?A$/i.test(cleaned)) return 'N/A';
+    if (!cleaned || /^(N\/?A|N\.A\.?|NONE|-|\.)$/i.test(cleaned)) return 'N/A';
     return cleaned;
   }
 
   function isEmptyOrNA(value) {
     const cleaned = String(value === undefined || value === null ? '' : value).trim();
-    return !cleaned || /^(n\/?a|none|-|\.)$/i.test(cleaned);
+    return !cleaned || /^(n\/?a|n\.a\.?|none|-|\.)$/i.test(cleaned);
   }
 
   function formatExternalOrganization(agencyName, officeName) {
@@ -358,6 +414,7 @@
     formatFacilityVisibilityLabel,
     getBookingLocation,
     formatCombinedName,
+    parseFullNameParts,
     getBookingRequesterName,
     formatSequentialBookingId,
     sanitizeIdSegment,
