@@ -846,12 +846,18 @@
   border-color: rgba(126, 34, 206, 0.18);
 }
 
-/* Table actions */
+/* Table actions — always horizontal so icon buttons never stack vertically */
 .table-actions {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.bookings-table td:first-child,
+.bookings-table td:last-child {
+  white-space: nowrap;
 }
 
 .action-btn {
@@ -3033,6 +3039,12 @@ body:not(.role-fic) .fic-only {
 .conflict-badge-btn {
   cursor: pointer;
   font-family: inherit;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: inline-block;
+  vertical-align: middle;
   transition: transform var(--transition-fast), filter var(--transition-fast);
 }
 
