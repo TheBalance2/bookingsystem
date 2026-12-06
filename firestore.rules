@@ -229,12 +229,13 @@ service cloud.firestore {
                     );
 
       // Permanent deletion is STRICTLY limited to Denied (status == 'Rejected') bookings:
-      //  • True Admin can delete a Denied booking at any time.
+      //  • True Admin can manually delete a Denied booking ONLY after it has been archived first
+      //    (resource.data.archived == true — two-step safety net protecting important records).
       //  • Any active Staff member can run the 30-day auto-purge when deniedAt
       //    is a Firestore timestamp at least 30 days in the past.
       allow delete: if resource.data.status == 'Rejected'
                     && (
-                      isSuperAdmin()
+                      (isSuperAdmin() && resource.data.archived == true)
                       || (isStaff()
                           && resource.data.deniedAt is timestamp
                           && resource.data.deniedAt < request.time - duration.value(30, 'd'))

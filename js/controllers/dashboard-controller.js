@@ -1091,23 +1091,47 @@
     });
   };
 
-  // Delete Booking
+  // Archive First / Permanently Delete Booking (Two-Step Safety Net)
   const deleteBookingModal      = document.getElementById('deleteBookingModal');
-  const deleteBookingRef        = document.getElementById('deleteBookingRef');
+  const deleteBookingModalTitle = document.getElementById('deleteBookingModalTitle');
+  const deleteBookingModalText  = document.getElementById('deleteBookingModalText');
   const confirmDeleteBookingBtn = document.getElementById('confirmDeleteBookingBtn');
 
   window.deleteBooking = function (docId) {
-    if (window.Session && !Session.requireAdmin('delete denied bookings')) return;
+    if (window.Session && !Session.requireAdmin('archive or delete denied bookings')) return;
     const booking = allBookings.find(b => b.id === docId);
     if (!booking) return;
 
     if (booking.status !== 'Rejected') {
-      UiView.showToast('warning', 'Delete Restricted', 'Only Denied reservations can be permanently deleted. Use Yearly Archive in Backup & Cleanup for other records.');
+      UiView.showToast('warning', 'Action Restricted', 'Only Denied reservations can be archived individually or permanently deleted. Use Yearly Archive in Backup & Cleanup for other records.');
       return;
     }
 
     deletingBookingId = docId;
-    if (deleteBookingRef) deleteBookingRef.textContent = `"${booking.referenceId || docId}"`;
+    const refLabel = Utils.escapeHtml(`"${booking.referenceId || docId}"`);
+
+    if (booking.archived === true) {
+      // Step 2: Already archived -> Permanent Delete
+      if (deleteBookingModalTitle) deleteBookingModalTitle.textContent = 'Permanently Delete Archived Booking?';
+      if (deleteBookingModalText) {
+        deleteBookingModalText.innerHTML = `Are you sure you want to permanently delete archived booking <strong id="deleteBookingRef">${refLabel}</strong>? This action cannot be undone.`;
+      }
+      if (confirmDeleteBookingBtn) {
+        confirmDeleteBookingBtn.textContent = 'Permanently Delete';
+        confirmDeleteBookingBtn.className = 'btn btn-danger btn-sm';
+      }
+    } else {
+      // Step 1: Active Denied -> Move to Archived tab first
+      if (deleteBookingModalTitle) deleteBookingModalTitle.textContent = 'Move Denied Booking to Archive?';
+      if (deleteBookingModalText) {
+        deleteBookingModalText.innerHTML = `Booking <strong id="deleteBookingRef">${refLabel}</strong> will be moved to the <strong>Archived</strong> tab first so important documents are protected. You can restore it or permanently delete it from Archived.`;
+      }
+      if (confirmDeleteBookingBtn) {
+        confirmDeleteBookingBtn.textContent = 'Move to Archive';
+        confirmDeleteBookingBtn.className = 'btn btn-primary btn-sm';
+      }
+    }
+
     if (deleteBookingModal) deleteBookingModal.classList.add('visible');
   };
 
@@ -1142,19 +1166,50 @@
   if (confirmDeleteBookingBtn) {
     confirmDeleteBookingBtn.addEventListener('click', async () => {
       if (!deletingBookingId) return;
-      if (window.Session && !Session.requireAdmin('delete denied bookings')) return;
+      if (window.Session && !Session.requireAdmin('archive or delete denied bookings')) return;
 
       const booking = allBookings.find(b => b.id === deletingBookingId);
       const targetId = deletingBookingId;
       window.closeDeleteBookingModal();
 
       if (!booking || booking.status !== 'Rejected') {
-        UiView.showToast('warning', 'Delete Restricted', 'Only Denied reservations can be permanently deleted.');
+        UiView.showToast('warning', 'Action Restricted', 'Only Denied reservations can be archived individually or permanently deleted.');
         return;
       }
 
+      // STEP 1: Active Denied booking -> Move to Archived tab first (no permanent delete yet)
+      if (booking.archived !== true) {
+        try {
+          const actorLabel = (window.Session && Session.profile && (Session.profile.email || Session.profile.fullName)) || 'admin';
+          const res = await BookingModel.archiveOne(booking, actorLabel);
+          if (window.ActivityLogModel) {
+            ActivityLogModel.log('BOOKING_ARCHIVE', 'Data', {
+              targetId,
+              targetLabel: booking.referenceId || targetId,
+              details: {
+                referenceId: booking.referenceId || '',
+                requester:   Utils.getBookingRequesterName(booking),
+                location:    Utils.getBookingLocation(booking),
+                startDate:   booking.startDate || booking.date || '',
+                archiveYear: res.archiveYear
+              }
+            });
+          }
+          UiView.showToast(
+            'info',
+            'Moved to Archive',
+            `Booking "${booking.referenceId || targetId}" was moved to the Archived tab. Open Archived to restore or permanently delete it.`
+          );
+        } catch (err) {
+          Logger.error(LAYER, 'Move booking to archive error:', err);
+          UiView.showToast('error', 'Error', 'Failed to move booking to archive.');
+        }
+        return;
+      }
+
+      // STEP 2: Already Archived Denied booking -> Permanent deletion (requires Admin password)
       if (window.UiView && typeof UiView.requirePassword === 'function') {
-        const verified = await UiView.requirePassword(`permanently delete denied booking "${booking?.referenceId || targetId}"`);
+        const verified = await UiView.requirePassword(`permanently delete archived denied booking "${booking?.referenceId || targetId}"`);
         if (!verified) return;
       }
 
@@ -1162,7 +1217,7 @@
         const hasReceipt = Boolean(booking && (booking.hasReceipt || booking.receiptUploadedAt));
         const hasLetterOfIntent = Boolean(booking && booking.hasLetterOfIntent);
         const lookupKey = (booking && booking.lookupKey) || '';
-        await BookingModel.remove(targetId, hasReceipt, hasLetterOfIntent, lookupKey, booking.status);
+        await BookingModel.remove(targetId, hasReceipt, hasLetterOfIntent, lookupKey, booking.status, true);
         if (window.ActivityLogModel) {
           ActivityLogModel.log('BOOKING_DELETE', 'Data', {
             targetId,
@@ -1176,10 +1231,10 @@
             }
           });
         }
-        UiView.showToast('warning', 'Booking Deleted', `Booking "${booking?.referenceId || ''}" has been permanently deleted.`);
+        UiView.showToast('warning', 'Booking Permanently Deleted', `Archived booking "${booking?.referenceId || ''}" has been permanently deleted.`);
       } catch (err) {
         Logger.error(LAYER, 'Delete booking error:', err);
-        UiView.showToast('error', 'Error', 'Failed to delete booking.');
+        UiView.showToast('error', 'Error', 'Failed to permanently delete archived booking. Please ensure updated firestore.rules are published.');
       }
     });
   }

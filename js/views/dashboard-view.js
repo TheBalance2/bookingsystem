@@ -425,6 +425,11 @@
           actionButtons.push(
             Utils.iconButton({ icon: 'restore', label: 'Restore Archived Reservation', onclick: `restoreBooking('${safeId}')`, variant: 'restore' })
           );
+          if (isDenied) {
+            actionButtons.push(
+              Utils.iconButton({ icon: 'delete', label: 'Permanently Delete Archived Denied Reservation', onclick: `deleteBooking('${safeId}')`, variant: 'delete' })
+            );
+          }
         }
       } else {
         if (isStaffRole && showActions) {
@@ -435,7 +440,7 @@
         }
         if (isAdminRole && isDenied) {
           actionButtons.push(
-            Utils.iconButton({ icon: 'delete', label: 'Permanently Delete Denied Reservation', onclick: `deleteBooking('${safeId}')`, variant: 'delete' })
+            Utils.iconButton({ icon: 'delete', label: 'Move Denied Reservation to Archive (Archive Before Deleting)', onclick: `deleteBooking('${safeId}')`, variant: 'delete' })
           );
         }
       }
@@ -820,8 +825,9 @@
     }
 
     if (deleteBtn) {
-      if (isAdminRole && !isArchived && booking.status === 'Rejected') {
+      if (isAdminRole && booking.status === 'Rejected') {
         deleteBtn.style.display = 'inline-flex';
+        deleteBtn.textContent = isArchived ? 'Permanently Delete' : 'Move to Archive';
         deleteBtn.onclick = () => { if (onClose) onClose(); if (onDelete) onDelete(booking.id); };
       } else {
         deleteBtn.style.display = 'none';

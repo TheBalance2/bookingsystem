@@ -1,9 +1,9 @@
 # Graph Report - bookingsystem  (2026-12-06)
 
 ## Corpus Check
-- 56 files · ~95,549 words
+- 56 files · ~95,794 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 10 file(s) not represented in the graph (top: .css 7, (none) 2, .rules 1)
+- Unclassified: 11 file(s) not represented in the graph (top: .css 7, (none) 2, .patch 1)
 
 ## Summary
 - 731 nodes · 1101 edges · 65 communities (47 shown, 18 thin omitted)
@@ -83,18 +83,18 @@
 7. `5. IT Panelist / Technical Defense Q&A Cheat Sheet` - 12 edges
 8. `4. Complete Security Architecture (Defense-in-Depth)` - 11 edges
 9. `notify()` - 10 edges
-10. `File Structure` - 10 edges
+10. `buildStandardBookingPdf()` - 10 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `File Structure` --references--> `formatDetailsSummary()`  [INFERRED]
-  docs/superpowers/plans/2026-12-06-admin-ux-and-validation-improvements.md → js/controllers/activity-log-controller.js
-- `Pre-Flight Interface Scan` --references--> `formatDetailsSummary()`  [INFERRED]
-  .superpowers/sdd/2026-12-06-admin-ux-and-validation-improvements/progress.md → js/controllers/activity-log-controller.js
 - `Task 2: Split Staff Account Names (Last, First, M.I. Default `N/A`) & PH Mobile Validation (`09XXXXXXXXX`)` --references--> `formatCombinedName()`  [INFERRED]
   docs/superpowers/plans/2026-12-06-admin-ux-and-validation-improvements.md → js/core/utils.js
-- `Task 2: Split Staff Account Names (Last, First, M.I. Default `N/A`) & PH Mobile Validation (`09XXXXXXXXX`)` --references--> `normalizeProfile()`  [INFERRED]
-  docs/superpowers/plans/2026-12-06-admin-ux-and-validation-improvements.md → js/models/user-model.js
 - `Task 1: Require All Facility Fields Except Photos (Add & Edit)` --references--> `testFacilityValidation()`  [INFERRED]
+  docs/superpowers/plans/2026-12-06-admin-ux-and-validation-improvements.md → scripts/tests/test-admin-ux-improvements.js
+- `Task 2: Split Staff Account Names (Last, First, M.I. Default `N/A`) & PH Mobile Validation (`09XXXXXXXXX`)` --references--> `testAccountNamesAndPhone()`  [INFERRED]
+  docs/superpowers/plans/2026-12-06-admin-ux-and-validation-improvements.md → scripts/tests/test-admin-ux-improvements.js
+- `Task 4: Plain-English Activity Logs Details Formatter (UI Table & Excel Export)` --references--> `testActivityLogPlainEnglish()`  [INFERRED]
+  docs/superpowers/plans/2026-12-06-admin-ux-and-validation-improvements.md → scripts/tests/test-admin-ux-improvements.js
+- `Task 5: Notifications "Read All" Button Alongside "Clear"` --references--> `testNotificationsReadAllAndClear()`  [INFERRED]
   docs/superpowers/plans/2026-12-06-admin-ux-and-validation-improvements.md → scripts/tests/test-admin-ux-improvements.js
 
 ## Import Cycles

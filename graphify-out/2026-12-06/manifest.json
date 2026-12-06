@@ -48,9 +48,9 @@
     "semantic_hash": ""
   },
   "js/controllers/facility-controller.js": {
-    "mtime": 1796515007.847528,
-    "seen": 1796515347.3138564,
-    "ast_hash": "9fbab0dbf058139a6c2d704f15518c51",
+    "mtime": 1796515710.5155234,
+    "seen": 1796515734.5540948,
+    "ast_hash": "ab64e088f75ad930372ff5d464b50162",
     "semantic_hash": ""
   },
   "js/controllers/settings-controller.js": {
@@ -96,9 +96,9 @@
     "semantic_hash": ""
   },
   "js/core/utils.js": {
-    "mtime": 1796515101.74773,
-    "seen": 1796515347.3138762,
-    "ast_hash": "79eede841e4e6817ada5b6a671cfc2e6",
+    "mtime": 1796515710.4375827,
+    "seen": 1796515734.5541115,
+    "ast_hash": "f42f96a285781f831b5d58515c80b53c",
     "semantic_hash": ""
   },
   "js/models/activity-log-model.js": {
@@ -270,9 +270,9 @@
     "semantic_hash": ""
   },
   "dashboard.html": {
-    "mtime": 1796515299.3551223,
-    "seen": 1796515347.3139427,
-    "ast_hash": "412e2b3a301d311198f618a4b575398b",
+    "mtime": 1796515710.4681268,
+    "seen": 1796515734.554165,
+    "ast_hash": "4c6071ce2648a446924b10dcf2de5ace",
     "semantic_hash": ""
   },
   "index.html": {
@@ -360,15 +360,15 @@
     "semantic_hash": ""
   },
   "scripts/tests/test-admin-ux-improvements.js": {
-    "mtime": 1796515254.1644685,
-    "seen": 1796515347.3139265,
-    "ast_hash": "b7c706377f3b75f9824aba15e7090a14",
+    "mtime": 1796515688.3710027,
+    "seen": 1796515734.554152,
+    "ast_hash": "b6d3b29bd1035e9e5d55e2b058b1c699",
     "semantic_hash": ""
   },
   ".superpowers/sdd/2026-12-06-admin-ux-and-validation-improvements/progress.md": {
-    "mtime": 1796515299.3276381,
-    "seen": 1796515347.3139317,
-    "ast_hash": "8392c95c5f55abfb093b9636ebad7bda",
+    "mtime": 1796515359.1522412,
+    "seen": 1796515734.5541563,
+    "ast_hash": "494c1dcb164a8579abe4b9b045877325",
     "semantic_hash": ""
   },
   "docs/superpowers/plans/2026-12-06-admin-ux-and-validation-improvements.md": {

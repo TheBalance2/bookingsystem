@@ -783,16 +783,24 @@
       return fallbackPublicData;
     },
 
-    // Permanently delete a booking — strictly restricted to Denied (status === 'Rejected') bookings.
-    async remove(docId, hasReceipt = false, hasLetterOfIntent = false, lookupKey = '', currentStatus = '') {
+    // Permanently delete a booking — strictly restricted to ARCHIVED Denied
+    // (status === 'Rejected' && archived === true) bookings so important records
+    // are always archived before permanent removal.
+    async remove(docId, hasReceipt = false, hasLetterOfIntent = false, lookupKey = '', currentStatus = '', currentArchived = undefined) {
       try {
-        let verifiedStatus = String(currentStatus || '').trim();
-        if (!verifiedStatus) {
+        let verifiedStatus   = String(currentStatus || '').trim();
+        let verifiedArchived = typeof currentArchived === 'boolean' ? currentArchived : undefined;
+        if (!verifiedStatus || verifiedArchived === undefined) {
           const snap = await db.collection('bookings').doc(docId).get();
-          verifiedStatus = snap.exists ? String((snap.data() || {}).status || '') : '';
+          const d = snap.exists ? (snap.data() || {}) : {};
+          if (!verifiedStatus) verifiedStatus = String(d.status || '');
+          if (verifiedArchived === undefined) verifiedArchived = d.archived === true;
         }
         if (verifiedStatus !== 'Rejected') {
           throw new Error('Only Denied reservations can be permanently deleted. Use Yearly Archive for other bookings.');
+        }
+        if (verifiedArchived !== true) {
+          throw new Error('Only archived Denied reservations can be permanently deleted. Move this booking to Archive first.');
         }
 
         const batch = db.batch();
@@ -823,6 +831,40 @@
         Logger.error(LAYER, 'Delete booking failed:', err);
         throw err;
       }
+    },
+
+    // Move a single active Denied booking to the Archived tab (first step before permanent deletion).
+    async archiveOne(booking, actorLabel = '') {
+      if (!booking || !booking.id) {
+        throw new Error('Invalid reservation record.');
+      }
+      if (booking.status !== 'Rejected') {
+        throw new Error('Only Denied reservations can be archived individually. Use Yearly Archive for Approved or Pending records.');
+      }
+      if (booking.archived === true) {
+        return { archived: true, archiveYear: booking.archiveYear || new Date().getFullYear() };
+      }
+
+      const rawDate = String(booking.startDate || booking.date || '').trim();
+      const yearMatch = /^(\d{4})/.exec(rawDate);
+      const archiveYear = yearMatch ? parseInt(yearMatch[1], 10) : new Date().getFullYear();
+
+      const updatePayload = {
+        archived:    true,
+        archivedAt:  firebase.firestore.FieldValue.serverTimestamp(),
+        archivedBy:  String(actorLabel || ''),
+        archiveYear
+      };
+
+      await db.collection('bookings').doc(booking.id).update(updatePayload);
+
+      try {
+        await db.collection(PUBLIC_SCHEDULE_COLLECTION).doc(booking.id).set({ archived: true }, { merge: true });
+      } catch (mirrorErr) {
+        Logger.warn(LAYER, 'Single archive mirror update skipped:', mirrorErr?.code || mirrorErr);
+      }
+
+      return { archived: true, archiveYear };
     },
 
     // Archive all provided bookings for a past year (marks archived: true; never deletes data).

@@ -260,8 +260,14 @@
       }
 
       case 'BOOKING_ARCHIVE': {
-        const yr = d.year ? ` from year ${d.year}` : '';
-        return `Archived ${pluralize(d.count, 'booking')}${yr}`;
+        if (d.count !== undefined && d.count !== null) {
+          const yr = d.year ? ` from year ${d.year}` : '';
+          return `Archived ${pluralize(d.count, 'booking')}${yr}`;
+        }
+        const ref = d.referenceId ? ` ${d.referenceId}` : '';
+        const who = d.requester ? ` by ${d.requester}` : '';
+        const yr  = d.archiveYear ? ` (${d.archiveYear})` : '';
+        return `Moved denied booking${ref}${who} to Archive${yr}`.trim();
       }
 
       case 'BOOKING_ARCHIVE_RESTORE': {
