@@ -402,7 +402,7 @@
         }
 
         btn.innerHTML = '<span class="spinner"></span> Submitting...';
-        const refId = await BookingModel.create({
+        const bookingPayload = {
           userType:         'Internal',
           firstName,
           lastName,
@@ -431,7 +431,8 @@
           considerations,
           dateSubmitted:    filingDateStr,
           status:           'Approved'
-        });
+        };
+        const refId = await BookingModel.create(bookingPayload);
 
         if (window.ActivityLogModel) {
           ActivityLogModel.log('BOOKING_SPECIAL_CREATE', 'Booking', {
@@ -450,8 +451,16 @@
           });
         }
 
+        if (window.EmailService && typeof EmailService.sendStatusNotification === 'function' && email) {
+          Promise.resolve(
+            EmailService.sendStatusNotification({ ...bookingPayload, referenceId: refId }, 'Approved')
+          ).catch(emailErr => {
+            Logger.warn(LAYER, 'Special booking approval email could not be sent:', emailErr);
+          });
+        }
+
         specialBookingModal.classList.remove('visible');
-        UiView.showToast('success', 'Special Booking Created', `Reservation ${refId} has been created and automatically approved.`);
+        UiView.showToast('success', 'Special Booking Created', `Reservation ${refId} has been created, automatically approved, and an approval email is being sent to ${email}.`);
         specialBookingForm.reset();
         updateSbVehicleVisibility();
         updateSbCollegeSchoolVisibility();
