@@ -9,12 +9,14 @@
   'use strict';
 
   const LAYER = 'ActivityLogController';
+  const LOGS_PAGE_SIZE = 10;
 
   let monthLogs        = [];
   let currentMonthKey  = ActivityLogModel.getCurrentMonthKey();
   let filterActorUid   = 'all';
   let filterCategory   = 'all';
   let filterSearch     = '';
+  let currentPage      = 1;
 
   const logMonthFilter          = document.getElementById('logMonthFilter');
   const logAccountFilter        = document.getElementById('logAccountFilter');
@@ -25,6 +27,7 @@
   const openDeleteLogsModalBtn  = document.getElementById('openDeleteLogsModalBtn');
   const activityLogsTableBody   = document.getElementById('activityLogsTableBody');
   const activityLogsEmptyState  = document.getElementById('activityLogsEmptyState');
+  const activityLogsPagination  = document.getElementById('activityLogsPagination');
 
   // Summary Stats
   const logStatTotal            = document.getElementById('logStatTotal');
@@ -544,20 +547,45 @@
     if (logStatTopActor)  logStatTopActor.textContent  = topActor;
   }
 
+  function buildPageNumbers(page, totalPages) {
+    if (totalPages <= 7) {
+      return Array.from({ length: totalPages }, (_, i) => i + 1);
+    }
+    const pages = [1];
+    const start = Math.max(2, page - 1);
+    const end   = Math.min(totalPages - 1, page + 1);
+    if (start > 2) pages.push('...');
+    for (let p = start; p <= end; p++) pages.push(p);
+    if (end < totalPages - 1) pages.push('...');
+    pages.push(totalPages);
+    return pages;
+  }
+
   function renderTable() {
     if (!activityLogsTableBody) return;
     renderStats();
     const filtered = getFilteredLogs();
+    const totalItems = filtered.length;
 
-    if (filtered.length === 0) {
+    if (totalItems === 0) {
       activityLogsTableBody.innerHTML = '';
       if (activityLogsEmptyState) activityLogsEmptyState.style.display = 'block';
+      if (activityLogsPagination) {
+        activityLogsPagination.style.display = 'none';
+        activityLogsPagination.innerHTML = '';
+      }
       return;
     }
 
     if (activityLogsEmptyState) activityLogsEmptyState.style.display = 'none';
 
-    activityLogsTableBody.innerHTML = filtered.map(item => {
+    const totalPages = Math.max(1, Math.ceil(totalItems / LOGS_PAGE_SIZE));
+    currentPage = Math.min(Math.max(1, currentPage), totalPages);
+    const startIdx  = (currentPage - 1) * LOGS_PAGE_SIZE;
+    const endIdx    = Math.min(startIdx + LOGS_PAGE_SIZE, totalItems);
+    const pageItems = filtered.slice(startIdx, endIdx);
+
+    activityLogsTableBody.innerHTML = pageItems.map(item => {
       const meta        = ACTION_META[item.action] || { label: item.action || 'Action', badge: 'pending' };
       const timeStr     = Utils.escapeHtml(formatLogTimestamp(item._createdMs));
       const actorName   = Utils.escapeHtml(item.actorName || 'Staff');
@@ -584,6 +612,44 @@
         </tr>
       `;
     }).join('');
+
+    if (activityLogsPagination) {
+      const pageButtonsHtml = buildPageNumbers(currentPage, totalPages).map(p => {
+        if (p === '...') {
+          return '<span class="pagination-btn pagination-ellipsis" aria-hidden="true">&hellip;</span>';
+        }
+        const isActive = p === currentPage;
+        return `<button type="button" class="pagination-btn ${isActive ? 'active' : ''}" data-page="${p}" ${isActive ? 'aria-current="page"' : ''} aria-label="Page ${p}">${p}</button>`;
+      }).join('');
+
+      activityLogsPagination.style.display = 'flex';
+      activityLogsPagination.innerHTML = `
+        <div class="pagination-info">
+          Showing <strong>${startIdx + 1}&ndash;${endIdx}</strong> of <strong>${totalItems}</strong> ${totalItems === 1 ? 'log entry' : 'log entries'}
+          <span class="pagination-page-indicator">(Page ${currentPage} of ${totalPages})</span>
+        </div>
+        <div class="pagination-controls">
+          <button type="button" class="pagination-btn pagination-nav-btn" data-page="${currentPage - 1}" ${currentPage <= 1 ? 'disabled' : ''} aria-label="Previous page">
+            &larr; Previous
+          </button>
+          ${pageButtonsHtml}
+          <button type="button" class="pagination-btn pagination-nav-btn" data-page="${currentPage + 1}" ${currentPage >= totalPages ? 'disabled' : ''} aria-label="Next page">
+            Next &rarr;
+          </button>
+        </div>
+      `;
+
+      activityLogsPagination.querySelectorAll('button[data-page]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (btn.disabled) return;
+          const targetPage = parseInt(btn.getAttribute('data-page'), 10);
+          if (Number.isFinite(targetPage) && targetPage >= 1 && targetPage <= totalPages && targetPage !== currentPage) {
+            currentPage = targetPage;
+            renderTable();
+          }
+        });
+      });
+    }
   }
 
   async function loadMonthLogs(monthKey) {
@@ -595,6 +661,7 @@
 
     try {
       monthLogs = await ActivityLogModel.listByMonth(currentMonthKey);
+      currentPage = 1;
       populateAccountFilterOptions();
       renderTable();
     } catch (err) {
@@ -605,24 +672,30 @@
 
   if (logMonthFilter) {
     logMonthFilter.addEventListener('change', () => {
-      if (logMonthFilter.value) loadMonthLogs(logMonthFilter.value);
+      if (logMonthFilter.value) {
+        currentPage = 1;
+        loadMonthLogs(logMonthFilter.value);
+      }
     });
   }
   if (logAccountFilter) {
     logAccountFilter.addEventListener('change', () => {
       filterActorUid = logAccountFilter.value || 'all';
+      currentPage = 1;
       renderTable();
     });
   }
   if (logCategoryFilter) {
     logCategoryFilter.addEventListener('change', () => {
       filterCategory = logCategoryFilter.value || 'all';
+      currentPage = 1;
       renderTable();
     });
   }
   if (logSearchInput) {
     logSearchInput.addEventListener('input', () => {
       filterSearch = (logSearchInput.value || '').trim();
+      currentPage = 1;
       renderTable();
     });
   }
@@ -749,6 +822,7 @@
 
   function filterByActor(uid) {
     filterActorUid = uid || 'all';
+    currentPage = 1;
     if (logAccountFilter) logAccountFilter.value = filterActorUid;
     loadMonthLogs(currentMonthKey);
   }

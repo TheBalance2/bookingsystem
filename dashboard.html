@@ -12,7 +12,7 @@
   <!-- Bootstrap 5 Grid & Utilities -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-grid.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-utilities.min.css">
-  <link rel="stylesheet" href="dist/dashboard.min.css?v=30">
+  <link rel="stylesheet" href="dist/dashboard.min.css?v=31">
 </head>
 <body>
 
@@ -1244,6 +1244,9 @@
             <h3>No activity logs for this month</h3>
             <p>Actions performed by Facility-In-Charge and Admin accounts will appear here automatically.</p>
           </div>
+
+          <!-- Pagination (10 activity logs per page) -->
+          <div class="table-pagination" id="activityLogsPagination" style="display:none;" role="navigation" aria-label="Activity logs pagination"></div>
         </div>
       </div>
 
@@ -2461,6 +2464,6 @@
   <!-- Vue.js 3 -->
   <script src="https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js"></script>
 
-  <script src="dist/dashboard.min.js?v=30"></script>
+  <script src="dist/dashboard.min.js?v=31"></script>
 </body>
 </html>

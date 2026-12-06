@@ -12,8 +12,8 @@
     "semantic_hash": ""
   },
   "js/controllers/activity-log-controller.js": {
-    "mtime": 1796516812.189847,
-    "seen": 1796516837.6753933,
+    "mtime": 1796516876.150187,
+    "seen": 1796545344.5400202,
     "ast_hash": "f7c548f8d10ae5e4363b2cd221ad802d",
     "semantic_hash": ""
   },
@@ -30,8 +30,8 @@
     "semantic_hash": ""
   },
   "js/controllers/dashboard-controller.js": {
-    "mtime": 1796516812.1490407,
-    "seen": 1796516837.6753995,
+    "mtime": 1796516876.215194,
+    "seen": 1796545344.5400288,
     "ast_hash": "80619012d564d066d47c1cfe26e60337",
     "semantic_hash": ""
   },
@@ -60,9 +60,9 @@
     "semantic_hash": ""
   },
   "js/controllers/special-booking-controller.js": {
-    "mtime": 1796365805.484775,
-    "seen": 1796515347.3138602,
-    "ast_hash": "458b811737a11939c4d009849d1dc7b9",
+    "mtime": 1796545305.868716,
+    "seen": 1796545344.5400448,
+    "ast_hash": "90d1b6157df3be956af483e0748aa8ae",
     "semantic_hash": ""
   },
   "js/controllers/vehicle-controller.js": {
@@ -114,8 +114,8 @@
     "semantic_hash": "3bbc252001e19508f8aa64ff04479fd8"
   },
   "js/models/booking-model.js": {
-    "mtime": 1796516768.1772442,
-    "seen": 1796516837.67543,
+    "mtime": 1796516876.2874496,
+    "seen": 1796545344.5400758,
     "ast_hash": "c3b78c6b65a6a0dbaf97a979b2398722",
     "semantic_hash": ""
   },
@@ -204,8 +204,8 @@
     "semantic_hash": ""
   },
   "js/views/dashboard-view.js": {
-    "mtime": 1796516812.10523,
-    "seen": 1796516837.675459,
+    "mtime": 1796516876.4125516,
+    "seen": 1796545344.5401225,
     "ast_hash": "9f60f62f7f1225db4acfb1d9e7f8c5b3",
     "semantic_hash": ""
   },
@@ -270,9 +270,9 @@
     "semantic_hash": ""
   },
   "dashboard.html": {
-    "mtime": 1796516812.017305,
-    "seen": 1796516837.6754856,
-    "ast_hash": "6431d3c17b158b46ca7e4f6ede4f2dcf",
+    "mtime": 1796545305.9115028,
+    "seen": 1796545344.5401726,
+    "ast_hash": "824834d6ff1646ba544add8d95eae91b",
     "semantic_hash": ""
   },
   "index.html": {
@@ -375,6 +375,18 @@
     "mtime": 1796516739.874967,
     "seen": 1796516837.6754725,
     "ast_hash": "268ef812894b7a465eb0810f9bd02859",
+    "semantic_hash": ""
+  },
+  "scripts/tests/test-special-booking-email.js": {
+    "mtime": 1796545281.3627539,
+    "seen": 1796545344.5401485,
+    "ast_hash": "adb41bf3c3060c72c17dce5d1bbe7c35",
+    "semantic_hash": ""
+  },
+  "DEFENSE_STUDY_GUIDE.md": {
+    "mtime": 1796527193.9960225,
+    "seen": 1796545344.5401564,
+    "ast_hash": "f55a3ed5f7a04ddf1e8d87197ceb6ca3",
     "semantic_hash": ""
   },
   "package-lock.json": {

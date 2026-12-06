@@ -233,5 +233,5 @@ Before letting IT evaluators test `https://sicreservations.com`:
 2. **Verify `firestore.rules` Is Published:** Confirm the latest `firestore.rules` in this repo matches what is published in Firebase Console → Firestore Database → Rules.
 3. **Check Testing Mode Toggle:** In `dashboard.html` (logged in as **True Admin**), verify whether **Testing / Backdate Mode** is ON (if testing outside 8 AM–5 PM PHT or booking dates fewer than 3 days away) or OFF (if evaluators are specifically testing the 3-day advance notice & working-hours restriction!).
 4. **Verify Hostinger SMTP File:** Confirm `api/smtp-credentials.php` exists on Hostinger so confirmation, approval (with PDF attachment), and denial emails arrive reliably.
-5. **Hard Refresh Browser (`Ctrl + Shift + R`):** Ensure the browser loads the latest `dist/*.min.js?v=28` and `dist/*.min.css?v=28` bundles.
+5. **Hard Refresh Browser (`Ctrl + Shift + R`):** Ensure the browser loads the latest `dist/*.min.js?v=31` and `dist/*.min.css?v=31` bundles.
 6. **Have Test Accounts Ready:** Keep one **True Admin** login and one **Facility-in-Charge** login handy so you can quickly demonstrate role separation, password re-auth, approval conflict blocking, and denial reason emails.
