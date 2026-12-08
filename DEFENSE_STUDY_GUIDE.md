@@ -28,8 +28,8 @@ created: 2026-12-06
 - [[#Extra 3: Admin vs Facility-In-Charge Permissions]]
 - [[#Extra 4: Special Features Panelists Notice Live]]
 - [[#Extra 5: Complete File-by-File Dictionary (Every File in 1 Line)]]
-- [[#Extra 6: Top 15 Panelist Q&A Flashcards]]
-- [[#Extra 7: Defense Day Checklist & Blank-Out Rescue Plan]]
+- [[#Extra 6: Top 17 Panelist Q&A Flashcards]]
+- [[#Extra 7: Defense Day Checklist, Live Demo Edit & Rescue Plan]]
 
 ---
 
@@ -348,6 +348,12 @@ flowchart LR
 | Backup (Excel/JSON), Restore JSON, Yearly Archive, Delete Denied | Yes (with Password Re-Auth) | **No** |
 | Toggle **Testing / Backdate Mode** (`settings/system`) | Yes | **No** |
 
+> [!tip] `firestore.rules` Helper Functions (`L25–L51`)
+> All three first check `hasActiveProfile()` (signed in + `users/{uid}` has `status == 'Active'`):
+> - **`isSuperAdmin()`** → `role == 'admin'` (**Admin only** — accounts, audit logs, catalogs, `testingMode`, resetting `bookingId`).
+> - **`isFacilityInCharge()`** → `role == 'facility_incharge'` (**FIC only**).
+> - **`isStaff()`** → `isSuperAdmin() || isFacilityInCharge()` (**Both Admin & FIC** — reading bookings/receipts/LOIs, approving/denying, editing PDF signatories, creating audit logs).
+
 ---
 
 ## Extra 4: Special Features Panelists Notice Live
@@ -452,7 +458,7 @@ If a panelist randomly points at ANY file in your VS Code sidebar, check here:
 
 ---
 
-## Extra 6: Top 15 Panelist Q&A Flashcards
+## Extra 6: Top 17 Panelist Q&A Flashcards
 
 *(Tap each question in Obsidian to reveal the answer!)*
 
@@ -510,12 +516,30 @@ If a panelist randomly points at ANY file in your VS Code sidebar, check here:
 > [!question]- Q15: If I ask you to edit a feature right now, what do you edit and what must you run?
 > We never edit `dist/*.min.js` directly! We edit the modular source file in `js/` (e.g., `js/controllers/` or `js/models/`) or `css/`, then run **`npm run build`** (`scripts/build-prod.js`) to regenerate the minified/obfuscated bundles in `dist/`, and hard-refresh the browser (`Ctrl + Shift + R`). If we change security rules, we edit `firestore.rules` and publish it in Firebase Console.
 
-> [!question]- Bonus — Q16: Did you use AI tools to build this?
+> [!question]- Q16: The school's domain uses PHP Laravel + MySQL. How can your system be included in theirs?
+> **Two practical ways (remember: "Subdomain today, swap `js/models/` later"):**
+> 1. **Immediate Integration via Subdomain (Recommended / Decoupled Architecture):** Deploy on a school subdomain like `reservations.sic.edu.ph` and link it from the main Laravel portal—just like universities separate Enrollment, LMS, and Library systems. It runs on the same Apache/PHP hosting with **zero risk of breaking the main Laravel site** and **zero extra load on their MySQL server**.
+> 2. **Easy Migration to Laravel + MySQL Thanks to Strict MVC:** Because **ONLY `js/models/`** talks to Firebase, none of our HTML, Views, Controllers, Calendar, or PDF Generator depend on Firestore directly. To move into MySQL later, the frontend stays untouched—only swap `js/models/*.js` to call Laravel REST API endpoints (`fetch('/api/...')`). Our 14 Firestore collections already map almost 1-to-1 to normalized MySQL tables, and we already support full JSON/Excel export!
+> 3. **Why Firebase first?** Real-time `onSnapshot` calendar & bell alerts work out of the box without paying for/maintaining a separate WebSocket server (like Pusher or Laravel Reverb) on shared hosting. For future SSO, Laravel can issue Firebase Custom Auth Tokens so staff sign in with one account.
+
+> [!question]- Bonus — Q17: Did you use AI tools to build this?
 > *"Yes, we used AI coding assistance as a development productivity tool—just like modern software teams use copilots. We defined the requirements around San Isidro College's actual reservation workflow, structured the codebase in MVC, and reviewed and tested every security rule, conflict check, PDF form, rate limiter, and deployment ourselves."*
 
 ---
 
-## Extra 7: Defense Day Checklist & Blank-Out Rescue Plan
+## Extra 7: Defense Day Checklist, Live Demo Edit & Rescue Plan
+
+### Quick Live Demo Trick: Changing the Idle Timeout to 30 Seconds
+If a panelist asks to see the 30-minute auto-logout happen live in **30 seconds**:
+1. Open **`js/core/idle-timeout.js`** (lines **14–16**):
+   ```js
+   const IDLE_LIMIT_MS      = 30 * 1000; // 30 seconds (for demo)
+   const WARNING_BEFORE_MS  = 10 * 1000; // Warn with 10s left (at 20s)
+   const CHECK_INTERVAL_MS  = 1000;      // Check every 1 second
+   ```
+2. Run **`npm run build`** in the terminal (so `dist/dashboard.min.js` updates!).
+3. Hard-refresh the browser (**`Ctrl + Shift + R`**) and don't move the mouse for 20s → warning modal pops up counting down `0:10` → auto-logs out at `0:00` to `admin.html?reason=idle`.
+4. **After the demo:** Change those 3 lines back to `30 * 60 * 1000`, `2 * 60 * 1000`, and `5000`, then run `npm run build` again!
 
 ### 5-Minute Pre-Defense Setup
 - [ ] **Check Testing / Backdate Mode** (Log in as True Admin → Data Management):
