@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class UserController extends Controller
@@ -169,16 +170,19 @@ class UserController extends Controller
                 'password' => Hash::make($validated['newPassword']),
             ])->save();
 
+            $actorName = Str::substr($freshActor->full_name ?: $freshActor->email, 0, 191);
+            $rawTargetLabel = $user->full_name ? "{$user->full_name} ({$user->email})" : $user->email;
+
             ActivityLog::create([
                 'actor_user_id' => $freshActor->id,
                 'actor_uid' => (string) $freshActor->id,
                 'actor_email' => $freshActor->email,
-                'actor_name' => $freshActor->full_name ?: $freshActor->email,
+                'actor_name' => $actorName,
                 'actor_role' => $freshActor->role,
                 'action' => 'ACCOUNT_PASSWORD_RESET',
                 'category' => 'Account',
                 'target_id' => (string) $user->id,
-                'target_label' => $user->full_name ? "{$user->full_name} ({$user->email})" : $user->email,
+                'target_label' => Str::substr($rawTargetLabel, 0, 255),
                 'details' => [
                     'email' => $user->email,
                     'resetBy' => $freshActor->email,
@@ -287,13 +291,13 @@ class UserController extends Controller
             }
 
             if ($canonical === 'email') {
-                $input['email'] = strtolower(trim((string) $rawValue));
+                $input['email'] = is_string($rawValue) ? strtolower(trim($rawValue)) : $rawValue;
 
                 continue;
             }
 
             if (in_array($canonical, ['lastName', 'firstName', 'middleInitial', 'fullName', 'contactNumber', 'position'], true)) {
-                $input[$canonical] = trim((string) $rawValue);
+                $input[$canonical] = is_string($rawValue) ? trim($rawValue) : $rawValue;
 
                 continue;
             }

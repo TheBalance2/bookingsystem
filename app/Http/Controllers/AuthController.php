@@ -23,7 +23,8 @@ class AuthController extends Controller
      */
     public function login(Request $request): JsonResponse
     {
-        $normalizedEmail = strtolower(trim((string) $request->input('email', '')));
+        $rawEmail = $request->input('email');
+        $normalizedEmail = is_string($rawEmail) ? strtolower(trim($rawEmail)) : $rawEmail;
 
         $validated = Validator::make(
             [
@@ -100,6 +101,15 @@ class AuthController extends Controller
         $user = $request->user();
 
         if (! $user) {
+            if (EnsureActiveStaff::hasSessionUserMarker($request)) {
+                EnsureActiveStaff::revokeSession($request, false);
+
+                return response()->json([
+                    'user' => null,
+                    'revoked' => true,
+                ]);
+            }
+
             return response()->json(['user' => null]);
         }
 

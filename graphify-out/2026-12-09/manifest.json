@@ -9960,9 +9960,9 @@
     "semantic_hash": ""
   },
   "app/Http/Controllers/UserController.php": {
-    "mtime": 1796803633.030429,
-    "seen": 1796803738.2349734,
-    "ast_hash": "7d53d6c49afb870d7ae67690732af8f7",
+    "mtime": 1796803773.914148,
+    "seen": 1796803810.598523,
+    "ast_hash": "148a5841dcc6e6d8791b79d1b4be68d6",
     "semantic_hash": ""
   },
   "app/Http/Middleware/EnsureActiveStaff.php": {

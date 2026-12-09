@@ -32,6 +32,15 @@ class EnsureActiveStaff
         $user = $request->user();
 
         if (! $user) {
+            if (self::hasSessionUserMarker($request)) {
+                self::revokeSession($request, false);
+
+                return response()->json([
+                    'code' => 'account-inactive',
+                    'message' => 'Your account has been deactivated.',
+                ], 403);
+            }
+
             return response()->json([
                 'message' => 'Unauthenticated.',
             ], 401);
@@ -49,6 +58,20 @@ class EnsureActiveStaff
         }
 
         return $freshUser;
+    }
+
+    /**
+     * Determine whether the current HTTP session still carries an authenticated user marker.
+     */
+    public static function hasSessionUserMarker(Request $request): bool
+    {
+        if (! $request->hasSession()) {
+            return false;
+        }
+
+        $guard = Auth::guard('web');
+
+        return method_exists($guard, 'getName') && $request->session()->has($guard->getName());
     }
 
     /**

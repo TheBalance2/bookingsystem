@@ -130,6 +130,7 @@ class StaffAuthAndUserManagementTest extends TestCase
 
         // Mid-session deactivation
         $fic->update(['status' => 'Inactive']);
+        $this->app['auth']->forgetGuards();
 
         // Protected route immediately logs out session and returns 403 account-inactive
         $this->getJson('/api/users')
@@ -145,6 +146,7 @@ class StaffAuthAndUserManagementTest extends TestCase
         ])->assertOk();
 
         $fic->update(['status' => 'Inactive']);
+        $this->app['auth']->forgetGuards();
 
         // Protected staff.active route also revokes immediately
         $this->postJson('/api/auth/reauthenticate', ['password' => 'Fic@1234'])
@@ -160,6 +162,7 @@ class StaffAuthAndUserManagementTest extends TestCase
         ])->assertOk();
 
         $fic->update(['status' => 'Inactive']);
+        $this->app['auth']->forgetGuards();
 
         $this->getJson('/api/auth/me')
             ->assertOk()
@@ -174,7 +177,7 @@ class StaffAuthAndUserManagementTest extends TestCase
             ->assertOk()
             ->assertExactJson(['user' => null]);
 
-        // Mid-session hard deletion also revokes cleanly without errors
+        // Mid-session hard deletion with fresh guard resolution (real multi-request HTTP behavior)
         $fic->update(['status' => 'Active']);
         $this->postJson('/api/auth/login', [
             'email' => 'fic@sic.edu.ph',
@@ -182,6 +185,7 @@ class StaffAuthAndUserManagementTest extends TestCase
         ])->assertOk();
 
         $fic->delete();
+        $this->app['auth']->forgetGuards();
 
         $this->getJson('/api/auth/me')
             ->assertOk()
@@ -190,6 +194,36 @@ class StaffAuthAndUserManagementTest extends TestCase
                 'revoked' => true,
             ]);
         $this->assertGuest();
+
+        // Session is now invalidated so subsequent /api/auth/me returns plain null
+        $this->app['auth']->forgetGuards();
+        $this->getJson('/api/auth/me')
+            ->assertOk()
+            ->assertExactJson(['user' => null]);
+
+        // Also verify protected route returns 403 account-inactive and invalidates session on hard-deletion
+        $otherFic = User::factory()->create([
+            'email' => 'fic2@sic.edu.ph',
+            'password' => Hash::make('FicPass2'),
+            'role' => 'facility_incharge',
+            'status' => 'Active',
+        ]);
+        $this->postJson('/api/auth/login', [
+            'email' => 'fic2@sic.edu.ph',
+            'password' => 'FicPass2',
+        ])->assertOk();
+
+        $otherFic->delete();
+        $this->app['auth']->forgetGuards();
+
+        $this->postJson('/api/auth/reauthenticate', ['password' => 'FicPass2'])
+            ->assertStatus(403)
+            ->assertJsonPath('code', 'account-inactive');
+        $this->assertGuest();
+
+        $this->app['auth']->forgetGuards();
+        $this->postJson('/api/auth/reauthenticate', ['password' => 'FicPass2'])
+            ->assertStatus(401);
     }
 
     public function test_unauthenticated_and_fic_rbac_guards_on_staff_and_admin_routes(): void
@@ -370,5 +404,87 @@ class StaffAuthAndUserManagementTest extends TestCase
             'password' => 'ResetPass1',
         ])->assertOk()
             ->assertJsonPath('user.uid', (string) $fic->id);
+    }
+
+    public function test_array_payloads_return_422_instead_of_500_on_login_and_user_management(): void
+    {
+        $this->postJson('/api/auth/login', [
+            'email' => ['admin@sic.edu.ph'],
+            'password' => 'Admin@1234',
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['email']);
+
+        $this->postJson('/api/auth/login', [
+            'email' => 'admin@sic.edu.ph',
+            'password' => 'Admin@1234',
+        ])->assertOk();
+
+        $this->postJson('/api/users', [
+            'email' => ['array@sic.edu.ph'],
+            'password' => 'ValidPass1',
+            'lastName' => ['DOE'],
+            'firstName' => ['JANE'],
+            'middleInitial' => ['A'],
+            'fullName' => ['DOE, JANE'],
+            'contactNumber' => ['09171234567'],
+            'position' => ['Staff'],
+            'role' => 'facility_incharge',
+            'status' => 'Active',
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors([
+                'email',
+                'lastName',
+                'firstName',
+                'middleInitial',
+                'fullName',
+                'contactNumber',
+                'position',
+            ]);
+
+        $admin = User::where('email', 'admin@sic.edu.ph')->firstOrFail();
+        $this->patchJson("/api/users/{$admin->id}", [
+            'email' => ['admin@sic.edu.ph'],
+            'firstName' => ['ADMIN'],
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['email', 'firstName']);
+    }
+
+    public function test_password_reset_clamps_long_actor_name_and_target_label_for_mysql_strict_mode(): void
+    {
+        $longAdmin = User::factory()->create([
+            'email' => 'longadmin@sic.edu.ph',
+            'password' => Hash::make('AdminPass1'),
+            'full_name' => str_repeat('A', 250),
+            'role' => 'admin',
+            'status' => 'Active',
+        ]);
+
+        $longTarget = User::factory()->create([
+            'email' => str_repeat('b', 140) . '@sic.edu.ph',
+            'password' => Hash::make('FicPass1'),
+            'full_name' => str_repeat('C', 250),
+            'role' => 'facility_incharge',
+            'status' => 'Active',
+        ]);
+
+        $this->postJson('/api/auth/login', [
+            'email' => 'longadmin@sic.edu.ph',
+            'password' => 'AdminPass1',
+        ])->assertOk();
+
+        $this->postJson("/api/users/{$longTarget->id}/reset-password", [
+            'adminPassword' => 'AdminPass1',
+            'newPassword' => 'NewFicPass1',
+        ])->assertOk()
+            ->assertExactJson(['ok' => true]);
+
+        $log = ActivityLog::where('action', 'ACCOUNT_PASSWORD_RESET')
+            ->where('target_id', (string) $longTarget->id)
+            ->firstOrFail();
+
+        $this->assertLessThanOrEqual(191, mb_strlen($log->actor_name, 'UTF-8'));
+        $this->assertLessThanOrEqual(255, mb_strlen($log->target_label, 'UTF-8'));
+        $this->assertSame(191, mb_strlen($log->actor_name, 'UTF-8'));
+        $this->assertSame(255, mb_strlen($log->target_label, 'UTF-8'));
     }
 }

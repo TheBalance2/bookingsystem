@@ -1,13 +1,13 @@
 # Graph Report - bookingsystem  (2026-12-09)
 
 ## Corpus Check
-- 421 files · ~1,079,229 words
+- 421 files · ~1,079,218 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 111 file(s) not represented in the graph (top: .css 91, (none) 17, .example 1)
 
 ## Summary
 - 3603 nodes · 7020 edges · 230 communities (180 shown, 50 thin omitted)
-- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 582 edges (avg confidence: 0.87)
+- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 584 edges (avg confidence: 0.87)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
@@ -226,16 +226,16 @@
 10. `mountPrint()` - 35 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Task 4: Conflict Detection Service, Public & Staff Booking Lifecycle, Private Uploads & PDF Payload API` --references--> `archiveYear()`  [INFERRED]
-  docs/superpowers/plans/2026-12-08-laravel-mysql-migration.md → resources/js/models/booking-model.js
 - `Q7: *"What if someone renames a malicious `.exe` or `.html` file to `letter.pdf` and uploads it as a Letter of Intent?"*` --references--> `hasPdfMagicBytes()`  [INFERRED]
   SYSTEM_TECHNICAL_GUIDE.md → resources/js/controllers/booking-controller.js
-- `Task 1: Git Backup, Laravel 11 Scaffold, 13-Table MySQL Schema, Eloquent Models & Seeder` --references--> `FacilityImage`  [INFERRED]
-  docs/superpowers/plans/2026-12-08-laravel-mysql-migration.md → app/Models/FacilityImage.php
-- `Task 1: Git Backup, Laravel 11 Scaffold, 13-Table MySQL Schema, Eloquent Models & Seeder` --references--> `Classroom`  [INFERRED]
-  docs/superpowers/plans/2026-12-08-laravel-mysql-migration.md → app/Models/Classroom.php
-- `Task 3: Catalogs, Symlink-Free Facility Media, Settings & Immutable Activity Logs API` --references--> `Classroom`  [INFERRED]
-  docs/superpowers/plans/2026-12-08-laravel-mysql-migration.md → app/Models/Classroom.php
+- `Task 4: Conflict Detection Service, Public & Staff Booking Lifecycle, Private Uploads & PDF Payload API` --references--> `archiveYear()`  [INFERRED]
+  docs/superpowers/plans/2026-12-08-laravel-mysql-migration.md → resources/js/models/booking-model.js
+- `Task 1: Git Backup, Laravel 11 Scaffold, 13-Table MySQL Schema, Eloquent Models & Seeder` --references--> `Booking`  [INFERRED]
+  docs/superpowers/plans/2026-12-08-laravel-mysql-migration.md → app/Models/Booking.php
+- `Task 1: Git Backup, Laravel 11 Scaffold, 13-Table MySQL Schema, Eloquent Models & Seeder` --references--> `BookingEquipment`  [INFERRED]
+  docs/superpowers/plans/2026-12-08-laravel-mysql-migration.md → app/Models/BookingEquipment.php
+- `Task 1: Git Backup, Laravel 11 Scaffold, 13-Table MySQL Schema, Eloquent Models & Seeder` --references--> `BookingVehicle`  [INFERRED]
+  docs/superpowers/plans/2026-12-08-laravel-mysql-migration.md → app/Models/BookingVehicle.php
 
 ## Import Cycles
 - None detected.
@@ -970,7 +970,7 @@ Nodes (7): guard(), isWarm(), mount(), params, pickEdge(), tones(), uniforms()
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `now()` connect `5.3 Backend Endpoints, Auth, Validation & Security` to `Illuminate\Database\Eloquent\Model`, `init`?**
+- **Why does `init()` connect `init` to `5.3 Backend Endpoints, Auth, Validation & Security`, `loop`?**
   _High betweenness centrality (0.179) - this node is a cross-community bridge._
 - **Are the 51 inferred relationships involving `lib()` (e.g. with `arrive()` and `audit()`) actually correct?**
   _`lib()` has 51 INFERRED edges - model-reasoned connections that need verification._
@@ -978,7 +978,7 @@ _Questions this graph is uniquely positioned to answer:_
   _13 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `lib` be split into smaller, more focused modules?**
   _Cohesion score 0.05791505791505792 - nodes in this community are weakly interconnected._
-- **Why does `init()` connect `init` to `5.3 Backend Endpoints, Auth, Validation & Security`, `loop`?**
+- **Why does `now()` connect `5.3 Backend Endpoints, Auth, Validation & Security` to `Illuminate\Database\Eloquent\Model`, `init`?**
   _High betweenness centrality (0.179) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `shader()` (e.g. with `fx.js` and `draw()`) actually correct?**
   _`shader()` has 2 INFERRED edges - model-reasoned connections that need verification._
