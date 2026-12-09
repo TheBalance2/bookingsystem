@@ -1,33 +1,38 @@
 # ============================================================
-# San Isidro College Reservation System — Apache Hardening
+# San Isidro College Reservation System — Apache Root Rewrite & Hardening
 # ============================================================
 
 # 1. Prevent directory browsing
 Options -Indexes
 ServerSignature Off
 
-# 2. Block direct HTTP access to raw source, tooling & repo folders
+# 2. Block direct HTTP access to internal Laravel, tooling & repo directories
 <IfModule mod_rewrite.c>
-  RewriteEngine On
-  RewriteRule ^(js|scripts|graphify-out|node_modules|\.git|\.agents)(/|$) - [F,L,NC]
+    RewriteEngine On
+
+    # Block direct access to non-public application directories
+    RewriteRule ^(app|bootstrap|config|database|resources|routes|storage|tests|vendor|scripts|graphify-out|node_modules|\.git|\.agents|\.superpowers)(/|$) - [F,L,NC]
+
+    # Route all other requests into public/ unless already targeting public/
+    RewriteRule ^((?!public(?:/|$)).*)$ public/$1 [L]
 </IfModule>
 
-# 3. Block direct HTTP access to sensitive configuration, rules, docs & credentials
-<FilesMatch "(^\.|^firestore\.rules$|^firebase\.json$|^package(-lock)?\.json$|^skills-lock\.json$|^smtp-credentials\.php$|\.md$|\.map$|\.bak$|\.log$|\.docx$)">
-  <IfModule mod_authz_core.c>
-    Require all denied
-  </IfModule>
-  <IfModule !mod_authz_core.c>
-    Order allow,deny
-    Deny from all
-  </IfModule>
+# 3. Block direct HTTP access to sensitive configuration, env, docs & tooling files
+<FilesMatch "(^\.|^artisan$|^composer\.(json|lock|phar)$|^phpunit\.xml$|^package(-lock)?\.json$|^skills-lock\.json$|^smtp-credentials\.php$|\.md$|\.map$|\.bak$|\.log$|\.docx$|\.sqlite$)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
 </FilesMatch>
 
 # 4. Production HTTP Security Headers
 <IfModule mod_headers.c>
-  Header always set X-Content-Type-Options "nosniff"
-  Header always set X-Frame-Options "SAMEORIGIN"
-  Header always set Referrer-Policy "strict-origin-when-cross-origin"
-  Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
-  Header always unset X-Powered-By
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+    Header always unset X-Powered-By
 </IfModule>
