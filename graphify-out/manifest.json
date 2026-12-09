@@ -1956,8 +1956,8 @@
     "semantic_hash": ""
   },
   "database/migrations/0001_01_01_000000_create_users_table.php": {
-    "mtime": 1796801966.099245,
-    "seen": 1796802235.2457893,
+    "mtime": 1796805057.04097,
+    "seen": 1796805367.406198,
     "ast_hash": "f52e51f3310719b8d89584472360ec04",
     "semantic_hash": ""
   },
@@ -9990,9 +9990,9 @@
     "semantic_hash": ""
   },
   "app/Http/Controllers/ActivityLogController.php": {
-    "mtime": 1796804665.4775114,
-    "seen": 1796804857.6825712,
-    "ast_hash": "25142d6124b0ec960abee608f72ddf18",
+    "mtime": 1796805292.7152846,
+    "seen": 1796805367.4061227,
+    "ast_hash": "195c16e2afd32bf7e6c8ff78612db17c",
     "semantic_hash": ""
   },
   "app/Http/Controllers/ClassroomController.php": {
@@ -10044,9 +10044,9 @@
     "semantic_hash": ""
   },
   "tests/Feature/CatalogSettingsAndAuditLogTest.php": {
-    "mtime": 1796804546.8811412,
-    "seen": 1796804857.682854,
-    "ast_hash": "09b048ac2222b329c3af6a7231c6770e",
+    "mtime": 1796805261.8144202,
+    "seen": 1796805367.4062917,
+    "ast_hash": "8c8f59da050dde1d4a7301df301586ed",
     "semantic_hash": ""
   },
   "package-lock.json": {

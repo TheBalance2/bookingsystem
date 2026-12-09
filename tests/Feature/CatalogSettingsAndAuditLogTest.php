@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Models\Vehicle;
 use Database\Seeders\SicDefaultDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -429,12 +430,15 @@ class CatalogSettingsAndAuditLogTest extends TestCase
 
     public function test_activity_logs_immutable_create_admin_list_newest_first_clamping_and_monthly_purge(): void
     {
+        $frozenManilaNow = Carbon::create(2026, 12, 1, 1, 0, 0, 'Asia/Manila');
+        $this->travelTo($frozenManilaNow);
+
         // Guests are blocked
         $this->postJson('/api/activity-logs', ['action' => 'TEST'])->assertStatus(401);
         $this->getJson('/api/activity-logs?month=2026-12')->assertStatus(401);
         $this->deleteJson('/api/activity-logs/2026-12')->assertStatus(401);
 
-        // Long-name FIC logs in and writes an audit log with spoofed actor fields
+        // Long-name FIC logs in and writes an audit log with spoofed actor fields and spoofed monthKey
         $fic = User::factory()->create([
             'email' => 'longfic@sic.edu.ph',
             'password' => Hash::make('FicPass1'),
@@ -457,7 +461,8 @@ class CatalogSettingsAndAuditLogTest extends TestCase
             'targetId' => '42',
             'targetLabel' => str_repeat('Y', 300),
             'details' => ['referenceId' => 'SIC-2026-042'],
-            'monthKey' => '2026-12',
+            'monthKey' => '1999-01',
+            'month_key' => '1999-02',
         ])->assertStatus(201);
 
         $firstLogId = $logRes->json('id');
@@ -470,6 +475,8 @@ class CatalogSettingsAndAuditLogTest extends TestCase
         $this->assertSame('facility_incharge', $storedLog->actor_role);
         $this->assertSame(191, mb_strlen($storedLog->actor_name, 'UTF-8'));
         $this->assertSame(255, mb_strlen($storedLog->target_label, 'UTF-8'));
+        $this->assertSame('2026-12', $storedLog->month_key);
+        $this->assertTrue($storedLog->created_at->equalTo($frozenManilaNow));
 
         // FIC cannot list or purge activity logs
         $this->getJson('/api/activity-logs?month=2026-12')->assertStatus(403);
@@ -544,5 +551,7 @@ class CatalogSettingsAndAuditLogTest extends TestCase
 
         $this->assertSame(0, ActivityLog::where('month_key', '2026-12')->count());
         $this->assertSame(1, ActivityLog::where('month_key', '2026-11')->count());
+
+        $this->travelBack();
     }
 }

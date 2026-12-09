@@ -53,7 +53,7 @@ class ActivityLogController extends Controller
     }
 
     /**
-     * Append an immutable audit log entry with server-stamped authenticated actor fields.
+     * Append an immutable audit log entry with server-stamped actor, month_key, and created_at.
      */
     public function store(Request $request): JsonResponse
     {
@@ -63,10 +63,9 @@ class ActivityLogController extends Controller
             'targetId' => ['targetId', 'target_id'],
             'targetLabel' => ['targetLabel', 'target_label'],
             'details' => ['details'],
-            'monthKey' => ['monthKey', 'month_key'],
         ]);
 
-        foreach (['action', 'category', 'targetLabel', 'monthKey'] as $field) {
+        foreach (['action', 'category', 'targetLabel'] as $field) {
             if (array_key_exists($field, $raw)) {
                 $raw[$field] = $this->trimIfString($raw[$field]);
             }
@@ -82,20 +81,16 @@ class ActivityLogController extends Controller
             $raw['category'] = 'General';
         }
 
-        if (! array_key_exists('monthKey', $raw) || $raw['monthKey'] === null || $raw['monthKey'] === '') {
-            $raw['monthKey'] = now('Asia/Manila')->format('Y-m');
-        }
-
         $validated = Validator::make($raw, [
             'action' => ['required', 'string', 'max:100'],
             'category' => ['required', 'string', 'max:100'],
             'targetId' => ['sometimes', 'nullable', 'string', 'max:100'],
             'targetLabel' => ['sometimes', 'nullable', 'string'],
             'details' => ['sometimes', 'nullable', 'array'],
-            'monthKey' => ['required', 'string', 'regex:/^\d{4}-\d{2}$/'],
         ])->validate();
 
         $user = $request->user();
+        $now = now('Asia/Manila');
         $actorName = Str::substr($user->full_name ?: $user->email, 0, 191);
         $actorEmail = Str::substr($user->email, 0, 191);
         $actorRole = Str::substr($user->role, 0, 50);
@@ -114,8 +109,8 @@ class ActivityLogController extends Controller
             'target_id' => $validated['targetId'] ?? null,
             'target_label' => $targetLabel,
             'details' => $validated['details'] ?? [],
-            'month_key' => $validated['monthKey'],
-            'created_at' => now(),
+            'month_key' => $now->format('Y-m'),
+            'created_at' => $now,
         ]);
 
         return response()->json([
