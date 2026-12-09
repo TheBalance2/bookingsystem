@@ -9954,21 +9954,21 @@
     "semantic_hash": ""
   },
   "app/Http/Controllers/AuthController.php": {
-    "mtime": 1796803632.7519193,
-    "seen": 1796803738.2349696,
-    "ast_hash": "415604caf99ead09cd86850addbf089a",
+    "mtime": 1796804171.2209256,
+    "seen": 1796804229.1457934,
+    "ast_hash": "35534c8f5891d924340801b8f860c3f0",
     "semantic_hash": ""
   },
   "app/Http/Controllers/UserController.php": {
-    "mtime": 1796803773.914148,
-    "seen": 1796803810.598523,
-    "ast_hash": "148a5841dcc6e6d8791b79d1b4be68d6",
+    "mtime": 1796804171.3086078,
+    "seen": 1796804229.1457982,
+    "ast_hash": "45ddc75b1c2949a02d6d7a92376bc51e",
     "semantic_hash": ""
   },
   "app/Http/Middleware/EnsureActiveStaff.php": {
-    "mtime": 1796803694.3695345,
-    "seen": 1796803738.2349749,
-    "ast_hash": "5af06d37c793056bc15d2ecd5bdc1255",
+    "mtime": 1796804170.6286037,
+    "seen": 1796804229.1457999,
+    "ast_hash": "6caf33b82ac4c50bad541ced6b9c4894",
     "semantic_hash": ""
   },
   "app/Http/Middleware/EnsureTrueAdmin.php": {
@@ -9984,9 +9984,9 @@
     "semantic_hash": ""
   },
   "tests/Feature/StaffAuthAndUserManagementTest.php": {
-    "mtime": 1796803694.6483123,
-    "seen": 1796803738.235124,
-    "ast_hash": "555dbef062d77174b38084e35141122a",
+    "mtime": 1796804180.6438868,
+    "seen": 1796804229.1459515,
+    "ast_hash": "f1b96737525a258f4db9a43bca4ee9df",
     "semantic_hash": ""
   },
   "package-lock.json": {
