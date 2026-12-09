@@ -1,0 +1,150 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Middleware\EnsureActiveStaff;
+use App\Http\Resources\UserResource;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Validator;
+
+class AuthController extends Controller
+{
+    private const MAX_LOGIN_ATTEMPTS = 5;
+
+    private const DECAY_SECONDS = 60;
+
+    /**
+     * Authenticate a staff account via Laravel's session guard with per-email+IP throttling.
+     */
+    public function login(Request $request): JsonResponse
+    {
+        $normalizedEmail = strtolower(trim((string) $request->input('email', '')));
+
+        $validated = Validator::make(
+            [
+                'email' => $normalizedEmail,
+                'password' => $request->input('password'),
+            ],
+            [
+                'email' => ['required', 'string', 'email'],
+                'password' => ['required', 'string'],
+            ]
+        )->validate();
+
+        $throttleKey = $this->throttleKey($validated['email'], (string) $request->ip());
+
+        if (RateLimiter::tooManyAttempts($throttleKey, self::MAX_LOGIN_ATTEMPTS)) {
+            return response()->json([
+                'code' => 'auth/too-many-requests',
+                'message' => 'Too many failed attempts. Please wait a few minutes and try again.',
+                'retryAfterSeconds' => RateLimiter::availableIn($throttleKey),
+            ], 429);
+        }
+
+        $user = User::where('email', $validated['email'])->first();
+
+        if (! $user || ! Hash::check($validated['password'], $user->password)) {
+            RateLimiter::hit($throttleKey, self::DECAY_SECONDS);
+
+            return response()->json([
+                'code' => 'auth/invalid-credential',
+                'message' => 'Invalid email or password. Please try again.',
+            ], 401);
+        }
+
+        if (! $user->isActive()) {
+            if (Auth::guard('web')->check()) {
+                EnsureActiveStaff::revokeSession($request, true);
+            }
+
+            return response()->json([
+                'code' => 'account-inactive',
+                'message' => 'Your account has been deactivated. Please contact the Administrator.',
+            ], 403);
+        }
+
+        RateLimiter::clear($throttleKey);
+        Auth::guard('web')->login($user);
+
+        if ($request->hasSession()) {
+            $request->session()->regenerate();
+        }
+
+        $user->forceFill(['last_login_at' => now()])->save();
+
+        return response()->json([
+            'user' => new UserResource($user),
+        ]);
+    }
+
+    /**
+     * End the active staff session and regenerate the CSRF token.
+     */
+    public function logout(Request $request): JsonResponse
+    {
+        EnsureActiveStaff::revokeSession($request, Auth::guard('web')->user() !== null);
+
+        return response()->json(['ok' => true]);
+    }
+
+    /**
+     * Return the currently authenticated active staff profile, revoking inactive sessions.
+     */
+    public function me(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        if (! $user) {
+            return response()->json(['user' => null]);
+        }
+
+        $freshUser = $user->exists ? $user->fresh() : $user;
+
+        if (! $freshUser || ! $freshUser->isActive()) {
+            EnsureActiveStaff::revokeSession($request, $freshUser !== null);
+
+            return response()->json([
+                'user' => null,
+                'revoked' => true,
+            ]);
+        }
+
+        return response()->json([
+            'user' => new UserResource($freshUser),
+        ]);
+    }
+
+    /**
+     * Confirm the current active staff user's password prior to sensitive actions.
+     */
+    public function reauthenticate(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'password' => ['required', 'string'],
+        ]);
+
+        $user = $request->user();
+        $freshUser = $user->exists ? ($user->fresh() ?? $user) : $user;
+
+        if (! Hash::check($validated['password'], $freshUser->password)) {
+            return response()->json([
+                'message' => 'Incorrect password. Please try again.',
+                'errors' => [
+                    'password' => ['Incorrect password. Please try again.'],
+                ],
+            ], 422);
+        }
+
+        return response()->json(['ok' => true]);
+    }
+
+    private function throttleKey(string $email, string $ip): string
+    {
+        return 'auth-login:'.sha1(strtolower(trim($email)).'|'.$ip);
+    }
+}

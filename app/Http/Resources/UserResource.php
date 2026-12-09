@@ -1,0 +1,35 @@
+<?php
+
+namespace App\Http\Resources;
+
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/** @mixin \App\Models\User */
+class UserResource extends JsonResource
+{
+    /**
+     * Transform the user model into the frontend camelCase profile payload.
+     *
+     * @return array<string, mixed>
+     */
+    public function toArray(Request $request): array
+    {
+        return [
+            'uid' => (string) $this->id,
+            'email' => $this->email,
+            'lastName' => $this->last_name,
+            'firstName' => $this->first_name,
+            'middleInitial' => $this->middle_initial ?: 'N/A',
+            'fullName' => $this->full_name,
+            'contactNumber' => $this->contact_number,
+            'position' => $this->position,
+            'role' => $this->role,
+            'status' => $this->status,
+            'createdBy' => (string) ($this->created_by_user_id ?? ''),
+            'createdAt' => $this->created_at?->toIso8601String(),
+            'updatedAt' => $this->updated_at?->toIso8601String(),
+            'lastLoginAt' => $this->last_login_at?->toIso8601String(),
+        ];
+    }
+}

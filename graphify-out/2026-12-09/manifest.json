@@ -1872,9 +1872,9 @@
     "semantic_hash": ""
   },
   "bootstrap/app.php": {
-    "mtime": 1737752106.0,
-    "seen": 1796802235.24577,
-    "ast_hash": "3f8974b9195d258cbf6f924c79a66c41",
+    "mtime": 1796803633.0398002,
+    "seen": 1796803738.235006,
+    "ast_hash": "ba6d9b1cc9f7f36eb1e976c494163473",
     "semantic_hash": ""
   },
   "bootstrap/providers.php": {
@@ -1998,9 +1998,9 @@
     "semantic_hash": ""
   },
   "public/index.php": {
-    "mtime": 1737752106.0,
-    "seen": 1796802235.245807,
-    "ast_hash": "f9b5759b193d6bcb41ce28e59781fc47",
+    "mtime": 1796803054.3958333,
+    "seen": 1796803204.308605,
+    "ast_hash": "8fdb9ab6af916d1e6dfd9702f0056e29",
     "semantic_hash": ""
   },
   "resources/js/controllers/account-controller.js": {
@@ -2268,9 +2268,9 @@
     "semantic_hash": ""
   },
   "routes/web.php": {
-    "mtime": 1737752106.0,
-    "seen": 1796802235.2458804,
-    "ast_hash": "84625c52e743b1a4178bb27b7afb3615",
+    "mtime": 1796803633.1440766,
+    "seen": 1796803738.2351081,
+    "ast_hash": "b0ffc47ce4d9a9cff586225621dd69b6",
     "semantic_hash": ""
   },
   "tests/Feature/ExampleTest.php": {
@@ -9939,6 +9939,54 @@
     "mtime": 315504000.0,
     "seen": 1796802235.2477367,
     "ast_hash": "ceda216fcebb1a1eb9101041a81bbc1c",
+    "semantic_hash": ""
+  },
+  "app/Support/SubdirectoryRequestNormalizer.php": {
+    "mtime": 1796803054.2828774,
+    "seen": 1796803204.308566,
+    "ast_hash": "0be70f760f052eb04671da936d62e398",
+    "semantic_hash": ""
+  },
+  "tests/Feature/SubdirectoryRoutingTest.php": {
+    "mtime": 1796802748.8934288,
+    "seen": 1796803204.3086894,
+    "ast_hash": "1980f168084712b2b2c6aa68a8d111c9",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/AuthController.php": {
+    "mtime": 1796803632.7519193,
+    "seen": 1796803738.2349696,
+    "ast_hash": "415604caf99ead09cd86850addbf089a",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/UserController.php": {
+    "mtime": 1796803633.030429,
+    "seen": 1796803738.2349734,
+    "ast_hash": "7d53d6c49afb870d7ae67690732af8f7",
+    "semantic_hash": ""
+  },
+  "app/Http/Middleware/EnsureActiveStaff.php": {
+    "mtime": 1796803694.3695345,
+    "seen": 1796803738.2349749,
+    "ast_hash": "5af06d37c793056bc15d2ecd5bdc1255",
+    "semantic_hash": ""
+  },
+  "app/Http/Middleware/EnsureTrueAdmin.php": {
+    "mtime": 1796803694.4642372,
+    "seen": 1796803738.2349763,
+    "ast_hash": "744d2a2b1165350c2220751018aa4c45",
+    "semantic_hash": ""
+  },
+  "app/Http/Resources/UserResource.php": {
+    "mtime": 1796803632.1445377,
+    "seen": 1796803738.2349775,
+    "ast_hash": "24b350211a8efcf4a66f6063183f1b73",
+    "semantic_hash": ""
+  },
+  "tests/Feature/StaffAuthAndUserManagementTest.php": {
+    "mtime": 1796803694.6483123,
+    "seen": 1796803738.235124,
+    "ast_hash": "555dbef062d77174b38084e35141122a",
     "semantic_hash": ""
   },
   "package-lock.json": {
