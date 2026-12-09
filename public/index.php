@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\SubdirectoryRequestNormalizer;
 use Illuminate\Http\Request;
 
 define('LARAVEL_START', microtime(true));
@@ -11,6 +12,9 @@ if (file_exists($maintenance = __DIR__.'/../storage/framework/maintenance.php'))
 
 // Register the Composer autoloader...
 require __DIR__.'/../vendor/autoload.php';
+
+// Normalize subdirectory rewrite server variables before capturing the request...
+SubdirectoryRequestNormalizer::applyToGlobals();
 
 // Bootstrap Laravel and handle the request...
 (require_once __DIR__.'/../bootstrap/app.php')

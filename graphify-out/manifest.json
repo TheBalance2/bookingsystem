@@ -1998,9 +1998,9 @@
     "semantic_hash": ""
   },
   "public/index.php": {
-    "mtime": 1737752106.0,
-    "seen": 1796802235.245807,
-    "ast_hash": "f9b5759b193d6bcb41ce28e59781fc47",
+    "mtime": 1796803054.3958333,
+    "seen": 1796803204.308605,
+    "ast_hash": "8fdb9ab6af916d1e6dfd9702f0056e29",
     "semantic_hash": ""
   },
   "resources/js/controllers/account-controller.js": {
@@ -9939,6 +9939,18 @@
     "mtime": 315504000.0,
     "seen": 1796802235.2477367,
     "ast_hash": "ceda216fcebb1a1eb9101041a81bbc1c",
+    "semantic_hash": ""
+  },
+  "app/Support/SubdirectoryRequestNormalizer.php": {
+    "mtime": 1796803054.2828774,
+    "seen": 1796803204.308566,
+    "ast_hash": "0be70f760f052eb04671da936d62e398",
+    "semantic_hash": ""
+  },
+  "tests/Feature/SubdirectoryRoutingTest.php": {
+    "mtime": 1796802748.8934288,
+    "seen": 1796803204.3086894,
+    "ast_hash": "1980f168084712b2b2c6aa68a8d111c9",
     "semantic_hash": ""
   },
   "package-lock.json": {
