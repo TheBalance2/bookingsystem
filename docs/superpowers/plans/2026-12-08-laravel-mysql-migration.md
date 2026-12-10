@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Migrate the San Isidro College Digital Reservation System from Firebase Auth/Firestore to a normalized PHP Laravel 11 + MySQL application running natively on XAMPP and Hostinger with zero Firebase dependencies and 100% UI/UX parity.
+**Goal:** Migrate the San Isidro College Digital Reservation System from Firebase Auth/Firestore to a normalized PHP Laravel 11 + MySQL application with **authenticated Requester Accounts**, running natively on XAMPP and Hostinger / SIC's Laravel school domain with zero Firebase dependencies and 100% UI/UX parity.
 
-**Architecture:** Restructure the workspace into a Laravel 11 application serving the 4 existing pages as Blade templates (`home`, `booking`, `admin`, `dashboard`) backed by 13 normalized MySQL `InnoDB` tables with foreign keys, Laravel Session Auth + CSRF, RBAC middleware (`admin` vs `facility_incharge`), private disk storage for LOI PDFs and payment receipts, symlink-free facility media streaming, and Laravel `RateLimiter` + `Mail`. On the frontend, replace `firebase-config.js` with `api-client.js` and rewrite the 11 `resources/js/models/*.js` modules to use `fetch()` + HTTP polling (including a `{ docs, docChanges }` diff adapter for `BookingNotifier`).
+**Architecture:** Restructure the workspace into a Laravel 11 application serving the 4 existing pages as Blade templates (`home`, `booking`, `admin`, `dashboard`) backed by **14 normalized MySQL `InnoDB` tables** with foreign keys (including `requester_profiles` and `bookings.requester_user_id`), Laravel Dual-Guard Session Auth (`web` for Staff, `requester` for Requesters) + CSRF, three-role RBAC middleware (`admin`, `facility_incharge`, `requester`), private disk storage for LOI PDFs and payment receipts, symlink-free facility media streaming, and Laravel `RateLimiter` + `Mail`. On the frontend, replace `firebase-config.js` with `api-client.js`, add `requester-auth-model.js` + Requester Sign-In/Register & `"My Bookings"` UI on `booking.blade.php` + Admin Requester Accounts oversight on `dashboard.blade.php`, and rewrite the 11 `resources/js/models/*.js` modules to use `fetch()` + HTTP polling (including a `{ docs, docChanges }` diff adapter for `BookingNotifier`).
 
 **Tech Stack:** PHP 8.2 (`C:\xampp\php\php.exe`), Laravel 11, MySQL 8 / MariaDB (XAMPP + Hostinger), PHPUnit, Vanilla JS (MVC) + Vue.js 3.5.13, FullCalendar 6, jsPDF 2.5, SheetJS 0.20.3, Node.js (`terser`, `javascript-obfuscator`, `clean-css`).
 
@@ -15,7 +15,8 @@
 - Runtime: PHP 8.2+ (`C:\xampp\php\php.exe` locally) and MySQL/MariaDB (`InnoDB`, `utf8mb4_unicode_ci`), `APP_TIMEZONE=Asia/Manila`.
 - Complete Firebase Removal: zero `firebase-config.js`, `firestore.rules`, `firebase.json`, `gstatic.com/firebasejs/*` scripts, `firebaseio.com`/`firebaseapp.com` CSP entries, or UI text mentioning `"Firebase"` / `"Firestore"` / `"firestore.rules"`.
 - Preserve pre-migration snapshot on git branch `backup/firebase-pre-laravel` before restructuring root files.
-- Relational 3NF MySQL schema: 13 domain tables with explicit foreign keys (`facility_images`, `booking_vehicles`, `booking_equipments`, `bookings`, `activity_logs`, `users`, `settings`) — never store bookings or files as NoSQL JSON/Base64 blobs in MySQL.
+- Relational 3NF MySQL schema: **14 domain tables** with explicit foreign keys (`users`, `requester_profiles`, `facilities`, `facility_images`, `classrooms`, `vehicles`, `drivers`, `departments`, `equipments`, `bookings` with `requester_user_id`, `booking_vehicles`, `booking_equipments`, `activity_logs`, `settings`) — never store bookings or files as NoSQL JSON/Base64 blobs in MySQL.
+- Authenticated Requester Accounts: Landing page and `GET /api/public/schedule` remain public (zero PII), while `POST /api/public/bookings`, `lookup-receipt`, `{booking}/receipt`, and `GET /api/requester/bookings` enforce `requester.active` (`requester` guard) and bind bookings strictly to `requester_user_id`. Staff endpoints (`staff.active`, `staff.admin`) use `web` guard and strictly reject `role === 'requester'`.
 - Filesystem storage: confidential LOI PDFs (up to `5 MB`, `%PDF-` magic-byte verified) and receipts (up to `5 MB`) in `storage/app/private/`; public facility photos in `storage/app/public/facilities/` streamed via `GET /media/facilities/{filename}` (no `public/storage` symlink dependency).
 - XAMPP & Hostinger URL portability: root `.htaccess` + Blade `<meta name="app-base-url">` and `<meta name="csrf-token">` so `http://localhost/bookingsystem/`, `http://127.0.0.1:8000/`, and `https://sicreservations.com/` all work without `/public/` in URLs.
 - Local `.env` defaults to `MAIL_MAILER=log`, `SESSION_DRIVER=database`, `CACHE_STORE=database`.
@@ -25,8 +26,9 @@
 1. **Mid-session staff deactivation (`status` flipped to `'Inactive'` while logged in):** Subsequent staff `/api/*` requests must immediately log out the session and return `403 { "code": "account-inactive" }`, and `GET /api/auth/me` must return `{ "user": null, "revoked": true }` so the browser redirects to `admin.html?reason=revoked`.
 2. **Back-to-back vs. overlapping bookings & venue aliases:** Half-open intervals `[start, end)` must allow `08:00–12:00` followed by `12:00–15:00` on the same resource, while blocking overlaps across `"Conference Room"` / `"SDMC Conference Room"` / `"SMDC Conference Room"`, case-insensitive `classroom` names when facility is `"Classroom"`, shared vehicles, and assigned drivers.
 3. **Spoofed non-PDF Letter of Intent or `> 5 MB` upload:** External bookings whose `letterOfIntentData.dataUrl` lacks `%PDF-` magic bytes (`0x25 0x50 0x44 0x46 0x2D`) or exceeds `5,242,880` bytes must fail with `422` without creating a `bookings` row, saving a disk file, or incrementing `settings.bookingId.nextSequence`.
-4. **Unauthorized External receipt upload against mismatched email or non-payable booking:** `POST /api/public/bookings/{booking}/receipt` must reject requests where `UPPER(referenceId)` + `LOWER(email)` do not match the booking or `status !== 'Pending Payment'` (`403`/`422`), preventing ID-guessing attacks from overwriting existing receipts or reopening `Payment Under Review`/`Approved`/`Rejected` bookings.
+4. **Unauthorized External receipt upload against mismatched requester/email or non-payable booking:** `POST /api/public/bookings/{booking}/receipt` must require `requester.active` and reject requests where `$booking->requester_user_id !== $requester->id`, `UPPER(referenceId)` + `LOWER(email)` do not match the booking, or `status !== 'Pending Payment'` (`401`/`403`/`422`), preventing cross-account tampering or reopening `Payment Under Review`/`Approved`/`Rejected` bookings.
 5. **Firebase JSON backup restore with Firestore `{ seconds, nanoseconds }` timestamps, duplicates, and extra fields:** `POST /api/bookings/restore-backup` must parse Firestore timestamp objects and ISO strings, rebuild `booking_vehicles` and `booking_equipments` pivot rows, strip fields outside `ALLOWED_RESTORE_FIELDS`, skip existing `legacy_doc_id` or `reference_id`, and leave `settings.bookingId.nextSequence` unchanged.
+6. **Requester authentication, role isolation & dual-guard session independence:** Unauthenticated guests must receive `401` on `POST /api/public/bookings`; a logged-in Requester must NEVER pass `staff.active` or `staff.admin` (and must receive `403 staff-role-required` if attempting `POST /api/auth/login`); a logged-in Requester must only see their own rows from `GET /api/requester/bookings`; mid-session Admin deactivation of a Requester must immediately revoke the `requester` guard (`403 account-inactive`) without terminating an active Staff `web` session in another tab.
 
 ---
 
@@ -246,7 +248,74 @@ git commit -m "feat: add catalog CRUD, symlink-free facility media, settings, an
 
 ---
 
-### Task 4: Conflict Detection Service, Public & Staff Booking Lifecycle, Private Uploads & PDF Payload API
+### Task 4: Requester Accounts Schema (`requester_profiles` & `bookings.requester_user_id`), Dual-Guard Session Auth, Registration/Login API & Staff Guard Hardening
+
+**Files:**
+- Modify: `database/migrations/0001_01_01_000000_create_users_table.php` (extend `users.role` enum to `['admin', 'facility_incharge', 'requester']` so both MySQL and SQLite enforce native constraints cleanly)
+- Create: `database/migrations/2026_12_10_000001_add_requester_profiles_and_booking_owner.php` (`requester_profiles` table + `bookings.requester_user_id` FK → `users.id` `ON DELETE SET NULL`, indexed)
+- Create: `app/Models/RequesterProfile.php`, `app/Http/Resources/RequesterResource.php`, `app/Http/Middleware/EnsureActiveRequester.php`, `app/Http/Controllers/RequesterAuthController.php`
+- Modify: `config/auth.php` (register `'requester'` session guard backed by `'users'` provider)
+- Modify: `bootstrap/app.php` (register middleware alias `'requester.active' => EnsureActiveRequester::class`)
+- Modify: `app/Models/User.php` (`requesterProfile(): HasOne`, `submittedBookings(): HasMany` via `requester_user_id`, `isStaff(): bool`, `isRequester(): bool`), `app/Models/Booking.php` (`requester_user_id` fillable + `requester(): BelongsTo`)
+- Modify: `app/Http/Middleware/EnsureActiveStaff.php` (reject non-staff roles with `403 { code: 'staff-role-required' }`, guard-scoped logout that preserves an active `requester` guard if signed in simultaneously)
+- Modify: `app/Http/Controllers/AuthController.php` (reject `role === 'requester'` on `POST /api/auth/login` with `403 { code: 'staff-role-required' }`; guard-scoped `logout` and `me` using `Auth::guard('web')`)
+- Modify: `app/Http/Controllers/UserController.php` (`GET /api/users?role=staff|requester|all` defaulting to staff; allow True Admin to deactivate/reactivate/reset-password/delete requester accounts safely without unintended role escalation)
+- Modify: `app/Http/Resources/UserResource.php` (include optional `requesterProfile` summary when loaded / requester role)
+- Modify: `database/seeders/SicDefaultDataSeeder.php` (idempotently seed `requester.internal@sic.edu.ph` / `Requester@1234` and `requester.external@example.com` / `Requester@1234` with `RequesterProfile`)
+- Modify: `routes/web.php`, `tests/Feature/SchemaAndSeederTest.php`
+- Test: `tests/Feature/RequesterAuthTest.php`
+
+**Interfaces:**
+- Consumes: `User`, `Department`, `Setting`, `ActivityLog`, `staff.active`, `staff.admin`
+- Produces:
+  - `App\Models\RequesterProfile` (`user(): BelongsTo`, `departmentRel(): BelongsTo`, `address_details => 'array'`)
+  - `Auth::guard('requester')` isolated session guard & middleware alias `requester.active` (`EnsureActiveRequester`)
+  - `RequesterResource::toArray($request): array` returning `{ uid: string, email, lastName, firstName, middleInitial, fullName, contactNumber, position, role: 'requester', status, requesterType: 'Internal'|'External', departmentId: string|null, department, parentDepartment, collegeSchool, officeHead, employeeId, agencyType, agencyName, officeName, organization, address, shortAddress, addressDetails, createdAt, updatedAt, lastLoginAt }`
+  - Routes:
+    - `POST /api/requester/register` (`throttle:10,1`) -> `201 { user: RequesterResource }` (validates unique email, password `min:8` letter+digit+`passwordConfirmation`, PH mobile `^09\d{9}$`, `requesterType` `Internal|External`; enforces `@sic.edu.ph`/`@gmail.com` for `Internal` when `settings/system.testingMode === false`; creates `users` + `requester_profiles` in `DB::transaction()`; logs `REQUESTER_REGISTERED` to `activity_logs`; logs into `requester` guard)
+    - `POST /api/requester/login` -> `{ user: RequesterResource }` (`5` attempts/min per email+IP -> `429 auth/too-many-requests`; `401 auth/invalid-credential`; `403 requester-role-required` for staff; `403 account-inactive` if deactivated)
+    - `POST /api/requester/logout` -> `{ ok: true }` (logs out only `requester` guard; invalidates session only if `web` guard is not logged in)
+    - `GET /api/requester/me` -> `{ user: RequesterResource|null, revoked?: true }` (forces `requester` logout if deactivated or deleted)
+    - `PATCH /api/requester/profile` (`requester.active`) -> `{ user: RequesterResource }` (updates profile fields and optional password requiring `currentPassword`)
+    - Extended `GET /api/users?role=staff|requester|all` (`staff.admin`) -> `{ users: UserResource[] }` (default `staff` preserves existing Staff table behavior; `requester` lists registered requesters with their `requesterProfile`)
+
+- [ ] **Step 1: Write failing test `tests/Feature/RequesterAuthTest.php` and update `tests/Feature/SchemaAndSeederTest.php`**
+
+Cover:
+1. Self-registration creates `users` (`role = 'requester'`, Bcrypt hashed password) + 1:1 `requester_profiles`, writes `REQUESTER_REGISTERED` to `activity_logs`, enforces Internal `@sic.edu.ph`/`@gmail.com` domain when `settings/system.testingMode === false`, and signs in the `requester` guard (`GET /api/requester/me` returns profile).
+2. **Review Focus #6 (`test_requester_cannot_access_staff_portal_or_apis_and_dual_guards_stay_isolated`):**
+   - Requester attempting `POST /api/auth/login` receives `403 { code: 'staff-role-required' }`.
+   - Logged-in Requester (`requester` guard) calling `GET /api/users`, `GET /api/drivers`, or `POST /api/activity-logs` receives `401` (not authenticated on `web` guard).
+   - Even if a requester model were forced onto `web` guard, `EnsureActiveStaff` rejects it with `403 { code: 'staff-role-required' }`.
+   - Staff (`admin@sic.edu.ph`) on `web` guard and Requester on `requester` guard can stay logged in simultaneously in the same session; calling `POST /api/requester/logout` leaves `GET /api/auth/me` authenticated as Admin, and vice versa.
+3. Mid-session deactivation by Admin (`PATCH /api/users/{requester}` with `status: 'Inactive'`) causes the Requester's next `PATCH /api/requester/profile` call to return `403 { code: 'account-inactive' }` and `GET /api/requester/me` to return `{ user: null, revoked: true }`.
+4. `GET /api/users` defaults to staff (`admin` + `facility_incharge`), while `GET /api/users?role=requester` returns registered requesters with their `requesterType` and Admin can reset a requester's password via `POST /api/users/{requester}/reset-password`.
+5. Update `SchemaAndSeederTest` to verify 4 seeded accounts (2 staff + 2 demo requesters) and `requester_profiles` cascade delete + `bookings.requester_user_id` `nullOnDelete`.
+
+- [ ] **Step 2: Run tests to verify they fail**
+
+Run: `C:\xampp\php\php.exe artisan test --filter=RequesterAuthTest`
+Expected: FAIL.
+
+- [ ] **Step 3: Implement schema migration, models, `requester` guard, middleware, controllers & seeder**
+
+Wire `requester` guard in `config/auth.php`, `requester.active` in `bootstrap/app.php`, harden `EnsureActiveStaff` & `AuthController`, implement `RequesterProfile`, `RequesterResource`, `EnsureActiveRequester`, `RequesterAuthController`, extend `UserController` + `SicDefaultDataSeeder`, and add routes in `routes/web.php`.
+
+- [ ] **Step 4: Run full test suite to verify Task 1–4 tests all pass**
+
+Run: `C:\xampp\php\php.exe artisan test`
+Expected: PASS (zero regressions in `SchemaAndSeederTest`, `StaffAuthAndUserManagementTest`, `CatalogSettingsAndAuditLogTest`, `SubdirectoryRoutingTest`, plus all `RequesterAuthTest` cases green).
+
+- [ ] **Step 5: Commit**
+
+```powershell
+git add -A
+git commit -m "feat: add requester accounts, requester_profiles schema, dual-guard auth, and staff RBAC hardening"
+```
+
+---
+
+### Task 5: Conflict Detection Service, Authenticated Requester & Staff Booking Lifecycle, Private Uploads & PDF Payload API
 
 **Files:**
 - Create: `app/Services/ConflictDetectionService.php`
@@ -257,17 +326,18 @@ git commit -m "feat: add catalog CRUD, symlink-free facility media, settings, an
 - Test: `tests/Feature/BookingLifecycleTest.php`
 
 **Interfaces:**
-- Consumes: `Booking`, `BookingVehicle`, `BookingEquipment`, `Facility`, `Classroom`, `Vehicle`, `Driver`, `Department`, `Setting`, `staff.active`
+- Consumes: `Booking`, `BookingVehicle`, `BookingEquipment`, `Facility`, `Classroom`, `Vehicle`, `Driver`, `Department`, `Setting`, `User`, `RequesterProfile`, `requester.active`, `staff.active`
 - Produces:
   - `ConflictDetectionService`:
     - `normalizeFacility(?string $name): string` (`"conference room" | "smdc conference room" | "sdmc conference room"` -> `"sdmc conference room"`; `/^class\s*rooms?$/i` -> `"classroom"`)
     - `findConflicts(array $target, ?int $excludeBookingId = null, array $statuses = ['Approved']): array` returning matching `Booking` records with `reasons: string[]` using strict half-open interval `(newStart < existingEnd && newEnd > existingStart)` across facility, exact classroom, shared vehicles, and assigned driver (`assigned_driver_id` or case-insensitive `assigned_driver_name`).
-  - `BookingResource::toArray($request): array` returning exact frontend camelCase shape: `id` (string), `referenceId`, `userType`, `firstName`, `lastName`, `middleInitial`, `name`, `contactPerson`, `department`, `parentDepartment`, `collegeSchool`, `officeHead`, `position`, `employeeId`, `agencyType`, `agencyName`, `officeName`, `organization`, `agency` (alias of `agency_name`), `contactNumber`, `email`, `address`, `shortAddress`, `addressDetails`, `facility` (`facility_name`), `classroom` (`classroom_name`), `vehicle` (`string[]` from `vehicles` pivot), `destination`, `assignedDriverId` (string), `assignedDriverName`, `assignedDriverPhone`, `date` (`start_date`), `startDate`, `endDate`, `startTime`, `endTime`, `numPersons` (string), `purpose`, `equipment` (`[{ item, qty }]` from `equipments` pivot), `otherEquipment`, `considerations`, `dateSubmitted`, `status`, `denialReason`, `deniedAt` (ISO8601|null), `archived`, `archivedAt`, `archivedBy`, `archiveYear`, `hasLetterOfIntent`, `letterOfIntentFileName`, `hasReceipt`, `receiptUploadedAt` (ISO8601|null), `isSpecialBooking`, `createdByAdmin`, `createdAt` (ISO8601), `updatedAt` (ISO8601).
+  - `BookingResource::toArray($request): array` returning exact frontend camelCase shape: `id` (string), `referenceId`, `requesterUserId` (string|null), `userType`, `firstName`, `lastName`, `middleInitial`, `name`, `contactPerson`, `department`, `parentDepartment`, `collegeSchool`, `officeHead`, `position`, `employeeId`, `agencyType`, `agencyName`, `officeName`, `organization`, `agency` (alias of `agency_name`), `contactNumber`, `email`, `address`, `shortAddress`, `addressDetails`, `facility` (`facility_name`), `classroom` (`classroom_name`), `vehicle` (`string[]` from `vehicles` pivot), `destination`, `assignedDriverId` (string), `assignedDriverName`, `assignedDriverPhone`, `date` (`start_date`), `startDate`, `endDate`, `startTime`, `endTime`, `numPersons` (string), `purpose`, `equipment` (`[{ item, qty }]` from `equipments` pivot), `otherEquipment`, `considerations`, `dateSubmitted`, `status`, `denialReason`, `deniedAt` (ISO8601|null), `archived`, `archivedAt`, `archivedBy`, `archiveYear`, `hasLetterOfIntent`, `letterOfIntentFileName`, `hasReceipt`, `receiptUploadedAt` (ISO8601|null), `isSpecialBooking`, `createdByAdmin`, `createdAt` (ISO8601), `updatedAt` (ISO8601).
   - Routes:
-    - `GET /api/public/schedule` -> `{ bookings: [{ id, facility, classroom, vehicle: string[], userType, status, date, startDate, endDate, startTime, endTime }] }` (excludes `archived = true` and `status = 'Rejected'`, contains zero PII)
-    - `POST /api/public/bookings` -> `{ referenceId: string, id: string }` (`409` if overlapping `Approved` booking exists; `422` validation failure)
-    - `POST /api/public/bookings/lookup-receipt` (`throttle:15,1`) -> `{ booking: { id, referenceId, status } | null }`
-    - `POST /api/public/bookings/{booking}/receipt` (`throttle:10,1`) -> `{ ok: true, status: 'Payment Under Review' }` (requires matching `referenceId` + `email` in payload and `status === 'Pending Payment'`)
+    - `GET /api/public/schedule` (public — no login required) -> `{ bookings: [{ id, facility, classroom, vehicle: string[], userType, status, date, startDate, endDate, startTime, endTime }] }` (excludes `archived = true` and `status = 'Rejected'`, contains zero PII)
+    - `POST /api/public/bookings` & `POST /api/requester/bookings` (`requester.active`) -> `{ referenceId: string, id: string }` (stamps `requester_user_id = $requester->id` and binds `email` to `$requester->email`; `401` if guest; `409` if overlapping `Approved` booking exists; `422` validation failure)
+    - `GET /api/requester/bookings` (`requester.active`) -> `{ bookings: BookingResource[] }` (strictly filtered to `requester_user_id = $requester->id` and `archived = false`, newest first)
+    - `POST /api/public/bookings/lookup-receipt` (`requester.active`, `throttle:15,1`) -> `{ booking: { id, referenceId, status } | null }` (scoped to `requester_user_id = $requester->id` + `UPPER(reference_id)` + `LOWER(email)`)
+    - `POST /api/public/bookings/{booking}/receipt` (`requester.active`, `throttle:10,1`) -> `{ ok: true, status: 'Payment Under Review' }` (requires `$booking->requester_user_id === $requester->id`, matching `referenceId` + `email`, and `status === 'Pending Payment'`)
     - `GET /api/public/bookings/{booking}/approved-pdf` -> `{ booking: BookingResource }` (`404` unless `status === 'Approved'` and `!archived`)
     - `GET /api/bookings` (`staff.active`) -> `{ bookings: BookingResource[] }`
     - `POST /api/bookings/special` (`staff.active`) -> `{ booking: BookingResource, referenceId: string }` (`409` on Approved conflict)
@@ -278,11 +348,12 @@ git commit -m "feat: add catalog CRUD, symlink-free facility media, settings, an
 - [ ] **Step 1: Write failing test `tests/Feature/BookingLifecycleTest.php`**
 
 Cover:
-1. Public Internal booking allocates `SIC-2026-001`, resolves `facility_id` + `booking_vehicles` + `booking_equipments`, and `GET /api/public/schedule` omits email/phone/name PII.
-2. **Review Focus #2 (`test_conflict_detection_allows_back_to_back_and_catches_facility_classroom_and_driver_overlaps`):** Approve `08:00–12:00` on `"Conference Room"`; verify `12:00–15:00` on `"SDMC Conference Room"` succeeds (back-to-back allowed), `10:00–13:00` on `"SDMC Conference Room"` is blocked (`409`), `"Classroom"` `Room 101` allows concurrent `Room 102` but blocks `room 101`, and approving two vehicle bookings with the same `assignedDriverId` on overlapping times fails (`409`).
-3. **Review Focus #3 (`test_external_booking_rejects_non_pdf_magic_bytes_without_advancing_sequence`):** Submit External booking with `data:application/pdf;base64,` wrapping `"HELLO NOT A PDF"`; assert `422`, `bookings` count unchanged, `Storage::disk('local')` empty, and `bookingId.nextSequence` unchanged. Valid `%PDF-1.4...` payload creates private file in `letters_of_intent/` readable only by `staff.active`.
-4. **Review Focus #4 (`test_receipt_upload_requires_matching_reference_and_email_and_payable_status`):** External booking in `Pending Payment` rejects receipt upload with wrong email (`403`) or after booking becomes `Payment Under Review`/`Approved`/`Rejected` (`422`), and accepts valid JPEG data URL with matching `referenceId` + `email`, transitioning status to `Payment Under Review`.
-5. When `settings/system.testingMode === false`, `POST /api/public/bookings` rejects past dates, `< 3` days advance notice, outside `08:00–17:00` (`Carbon::setTestNow`), and non-`@sic.edu.ph`/`@gmail.com` Internal emails.
+1. Unauthenticated guest calling `POST /api/public/bookings`, `GET /api/requester/bookings`, or `POST /api/public/bookings/{booking}/receipt` receives `401` and creates zero database rows; `GET /api/public/schedule` remains `200` for guests with zero PII.
+2. Authenticated Internal requester booking allocates `SIC-2026-001`, stamps `requester_user_id` and enforces authenticated account `email` (ignoring any spoofed `email` in request body), resolves `facility_id` + `booking_vehicles` + `booking_equipments`, and appears only in that requester's `GET /api/requester/bookings` (never in another requester's list).
+3. **Review Focus #2 (`test_conflict_detection_allows_back_to_back_and_catches_facility_classroom_and_driver_overlaps`):** Approve `08:00–12:00` on `"Conference Room"`; verify `12:00–15:00` on `"SDMC Conference Room"` succeeds (back-to-back allowed), `10:00–13:00` on `"SDMC Conference Room"` is blocked (`409`), `"Classroom"` `Room 101` allows concurrent `Room 102` but blocks `room 101`, and approving two vehicle bookings with the same `assignedDriverId` on overlapping times fails (`409`).
+4. **Review Focus #3 (`test_external_booking_rejects_non_pdf_magic_bytes_without_advancing_sequence`):** Submit External booking (as authenticated External requester) with `data:application/pdf;base64,` wrapping `"HELLO NOT A PDF"`; assert `422`, `bookings` count unchanged, `Storage::disk('local')` empty, and `bookingId.nextSequence` unchanged. Valid `%PDF-1.4...` payload creates private file in `letters_of_intent/` readable only by `staff.active`.
+5. **Review Focus #4 (`test_receipt_upload_requires_owning_requester_matching_reference_and_payable_status`):** External booking in `Pending Payment` rejects receipt upload from a different signed-in requester (`403`), wrong email/ref (`403`), or after booking becomes `Payment Under Review`/`Approved`/`Rejected` (`422`), and accepts valid JPEG data URL from the owning requester with matching `referenceId` + `email`, transitioning status to `Payment Under Review`.
+6. When `settings/system.testingMode === false`, `POST /api/public/bookings` rejects past dates, `< 3` days advance notice, outside `08:00–17:00` (`Carbon::setTestNow`), and non-`@sic.edu.ph`/`@gmail.com` Internal emails.
 
 - [ ] **Step 2: Run test to verify it fails**
 
@@ -302,12 +373,12 @@ Expected: PASS.
 
 ```powershell
 git add app/Services/ConflictDetectionService.php app/Http/Resources/BookingResource.php app/Http/Requests app/Http/Controllers/PublicBookingController.php app/Http/Controllers/BookingController.php routes/web.php tests/Feature/BookingLifecycleTest.php
-git commit -m "feat: implement booking lifecycle, conflict engine, and private LOI/receipt storage"
+git commit -m "feat: implement authenticated booking lifecycle, conflict engine, and private LOI/receipt storage"
 ```
 
 ---
 
-### Task 5: Admin Booking Data Management, Rate Limiter & Laravel Mail API
+### Task 6: Admin Booking Data Management, Rate Limiter & Laravel Mail API
 
 **Files:**
 - Modify: `app/Http/Controllers/BookingController.php`, `routes/web.php`
@@ -328,7 +399,7 @@ git commit -m "feat: implement booking lifecycle, conflict engine, and private L
     - `POST /api/bookings/restore-backup` (`staff.admin`) -> `{ restoredCount: int, skippedCount: int }` (accepts `items: array`, whitelists `ALLOWED_RESTORE_FIELDS`, parses Firestore `{ seconds, nanoseconds }` & ISO timestamps, populates `booking_vehicles` & `booking_equipments`, skips duplicates by `legacy_doc_id` or `reference_id`, preserves `bookingId.nextSequence`)
   - Rate-limit & Mail routes:
     - `POST /api/rate-limit` and `POST /api/rate-limit.php` -> `{ ok: true, emailToken: string }` or `429 { ok: false, blocked: true, reason: 'email'|'ip', retryAfterSeconds: int, message: string }` (max `3` per `5 min` per email, max `5` per `5 min` per IP; stores single-use `emailToken` in `Cache` for 10 minutes bound to normalized email)
-    - `POST /api/send-email` and `POST /api/send-email.php` -> `{ ok: true, provider: 'laravel-mail' }` (accepts existing `EmailService` payload keys `to_email`, `to_name`, `facility`, `vehicle`, `destination`, `driver_name`, `driver_phone`, `date`, `start_time`, `end_time`, `purpose`, `status`, `reference_id`, `email_token`, `message`, `denial_reason`, `contact_email`, `pdf_download_url`, `pdf_base64`, `pdf_filename`; requires active staff session OR valid single-use `email_token` matching `to_email`; attaches decoded `%PDF-` `pdf_base64` when provided; suppresses identical replay within 60s)
+    - `POST /api/send-email` and `POST /api/send-email.php` -> `{ ok: true, provider: 'laravel-mail' }` (accepts existing `EmailService` payload keys `to_email`, `to_name`, `facility`, `vehicle`, `destination`, `driver_name`, `driver_phone`, `date`, `start_time`, `end_time`, `purpose`, `status`, `reference_id`, `email_token`, `message`, `denial_reason`, `contact_email`, `pdf_download_url`, `pdf_base64`, `pdf_filename`; requires active staff session on `web` guard — never `requester` guard alone — OR valid single-use `email_token` matching `to_email`; attaches decoded `%PDF-` `pdf_base64` when provided; suppresses identical replay within 60s)
 
 - [ ] **Step 1: Write failing test `tests/Feature/BookingAdminAndMailTest.php`**
 
@@ -361,12 +432,12 @@ git commit -m "feat: add booking archive/purge/restore endpoints, Laravel rate l
 
 ---
 
-### Task 6: Blade Views, Page Routes, Frontend `ApiClient` + 11 `fetch()`/Polling JS Models & Production Bundle Build
+### Task 7: Blade Views (with Requester Auth & My Bookings), Page Routes, Frontend `ApiClient` + 12 `fetch()`/Polling JS Models & Production Bundle Build
 
 **Files:**
 - Create: `app/Http/Controllers/PageController.php`
 - Create: `resources/views/home.blade.php`, `resources/views/booking.blade.php`, `resources/views/admin.blade.php`, `resources/views/dashboard.blade.php`
-- Create: `resources/js/core/api-client.js`
+- Create: `resources/js/core/api-client.js`, `resources/js/models/requester-auth-model.js`
 - Modify: `resources/js/models/auth-model.js`, `resources/js/models/user-model.js`, `resources/js/models/settings-model.js`, `resources/js/models/facility-model.js`, `resources/js/models/classroom-model.js`, `resources/js/models/vehicle-model.js`, `resources/js/models/driver-model.js`, `resources/js/models/department-model.js`, `resources/js/models/equipment-model.js`, `resources/js/models/activity-log-model.js`, `resources/js/models/booking-model.js`
 - Modify: `resources/js/controllers/account-controller.js`, `resources/js/controllers/booking-controller.js`, `resources/js/controllers/dashboard-controller.js`, `resources/js/controllers/data-management-controller.js`, `resources/js/services/email-service.js`, `resources/js/services/rate-limit-service.js`, `resources/js/vue-apps/login-app.js`
 - Modify: `scripts/build-prod.js`, `package.json`, `routes/web.php`
@@ -374,24 +445,26 @@ git commit -m "feat: add booking archive/purge/restore endpoints, Laravel rate l
 - Test: `tests/Feature/BladePagesAndZeroFirebaseTest.php`
 
 **Interfaces:**
-- Consumes: All `/api/*` endpoints from Tasks 2–5
+- Consumes: All `/api/*` endpoints from Tasks 2–6
 - Produces:
   - Web routes in `routes/web.php`: `GET /` & `GET /index.html` (`home`), `GET /booking` & `GET /booking.html` (`booking`), `GET /admin` & `GET /admin.html` (`admin`), `GET /dashboard` & `GET /dashboard.html` (`dashboard`).
   - `window.ApiClient` (`resources/js/core/api-client.js`):
     - Sets `window.APP_PUBLIC_BASE_URL` from `<meta name="app-base-url">` (with trailing `/`) and initializes `window.SIC_TESTING_MODE = true`.
-    - `request(method, path, body)`: prefixes relative `/api/...` paths with base URL, attaches `X-CSRF-TOKEN` + `Accept: application/json` + `credentials: 'same-origin'`, throws structured `{ status, code, message }` on non-2xx, and redirects to `admin.html?reason=revoked` on `403` `code === 'account-inactive'`.
+    - `request(method, path, body)`: prefixes relative `/api/...` paths with base URL, attaches `X-CSRF-TOKEN` + `Accept: application/json` + `credentials: 'same-origin'`, throws structured `{ status, code, message }` on non-2xx, and redirects staff pages to `admin.html?reason=revoked` (or signs out requester UI cleanly on `booking.html`) on `403` `code === 'account-inactive'`.
     - `get(path)`, `post(path, body)`, `put(path, body)`, `patch(path, body)`, `del(path, body)`
     - `poll(channel, fetcher, onUpdate, onError, intervalMs)`: runs immediately, polls on `intervalMs` without overlapping in-flight fetches, registers listener on `channel`, returns `unsubscribe()`.
     - `invalidate(channel)`: triggers immediate out-of-band refresh on all active pollers for `channel`.
+  - `window.RequesterAuthModel` (`resources/js/models/requester-auth-model.js`): `me()`, `register(payload)`, `login(email, password)`, `logout()`, `updateProfile(payload)`, `getMyBookings()`, `listenSession(onChange)`.
   - Preserved global JS Model interfaces (`window.AuthModel`, `window.UserModel`, `window.SettingsModel`, `window.FacilityModel`, `window.ClassroomModel`, `window.VehicleModel`, `window.DriverModel`, `window.DepartmentModel`, `window.EquipmentModel`, `window.ActivityLogModel`, `window.BookingModel`):
     - Keep every method name and return shape identical to what existing controllers/views call, backed by `ApiClient` (`5000 ms` poll for `BookingModel.listenAll` with `{ docs, docChanges: () => diffs }` adapter for `BookingNotifier.processSnapshot`; `15000 ms` for `BookingModel.listenApprovedAndPending`, `AuthModel.onChange`, and `UserModel.listenProfile`; `30000 ms` for catalogs/settings/`UserModel.listenAll`).
+    - Extend `UserModel` with `listenRequesters(cb)` / `getRequesters()` backed by `GET /api/users?role=requester`.
     - Pure synchronous helpers on `BookingModel` (`PUBLIC_FIELDS`, `toPublicSchedule`, `normalizeFacilityForConflict`, `findApprovedConflicts`, `buildConflictIndex`) remain untouched so Conflict tabs and client-side conflict previews behave identically.
 
 - [ ] **Step 1: Write failing test `tests/Feature/BladePagesAndZeroFirebaseTest.php`**
 
 Test:
 1. `GET /`, `/index.html`, `/booking`, `/booking.html`, `/admin`, `/admin.html`, `/dashboard`, `/dashboard.html` all return `200`, include `<meta name="csrf-token"` and `<meta name="app-base-url"`, and load their respective `dist/{home,booking,admin,dashboard}.min.js` and `.min.css` bundles.
-2. `dashboard` HTML does NOT contain `registerExistingLoginBtn`, `registerExistingModal`, `syncPublicScheduleBtn`, `Firebase Console`, or `firestore.rules`.
+2. `home` HTML does NOT contain `no account required`; `booking` HTML contains the Requester Auth gate (`#requesterAuthGate`), Requester Account Bar (`#requesterAccountBar`), and `"My Bookings"` tab (`#toggleMyBookings`); `dashboard` HTML contains the Requester Accounts sub-tab and does NOT contain `registerExistingLoginBtn`, `registerExistingModal`, `syncPublicScheduleBtn`, `Firebase Console`, or `firestore.rules`.
 3. Recursive scan across `app/`, `resources/`, `routes/`, `config/`, and `public/dist/` asserts **zero** matches for `firebaseapp.com`, `firebaseio.com`, `gstatic.com/firebasejs`, `firebase.initializeApp`, `firebase.firestore`, or `firestore.rules`.
 
 - [ ] **Step 2: Run test to verify it fails**
@@ -399,20 +472,24 @@ Test:
 Run: `C:\xampp\php\php.exe artisan test --filter=BladePagesAndZeroFirebaseTest`
 Expected: FAIL.
 
-- [ ] **Step 3: Convert HTML pages to Blade views and wire `PageController`**
+- [ ] **Step 3: Convert HTML pages to Blade views (with Requester Auth & My Bookings) and wire `PageController`**
 
-Create `PageController` and the 4 Blade files in `resources/views/` from `resources/legacy-html/*.html`. Remove all Firebase `<script>` tags, remove `emailjs` CDN tag if unused or keep CSP clean without `firebaseio.com`/`firebaseapp.com`/`gstatic.com`, inject `<meta name="csrf-token" content="{{ csrf_token() }}">` and `<meta name="app-base-url" content="{{ rtrim(url('/'), '/') }}">`, delete `#registerExistingLoginBtn`, `#registerExistingModal`, and the `#syncPublicScheduleBtn` card from `dashboard.blade.php`, update copy mentioning `"Firestore"` / `"firestore.rules"` to `"MySQL"` / `"Laravel backend"`, and delete `resources/legacy-html/`.
+Create `PageController` and the 4 Blade files in `resources/views/` from `resources/legacy-html/*.html`. Remove all Firebase `<script>` tags, keep CSP clean without `firebaseio.com`/`firebaseapp.com`/`gstatic.com`, inject `<meta name="csrf-token" content="{{ csrf_token() }}">` and `<meta name="app-base-url" content="{{ rtrim(url('/'), '/') }}">`:
+- **`home.blade.php`:** Replace *"— no account required"* with accurate copy explaining visitors check live schedules publicly and sign in / register a requester account to submit requests.
+- **`booking.blade.php`:** Add `#requesterAuthGate` (Sign In & Register tabs supporting Internal/External registration with password policy hints), `#requesterAccountBar` (displaying signed-in requester's name, email, type badge, and Sign Out button), and `#toggleMyBookings` / `#myBookingsSection` tab listing the signed-in requester's own bookings with status badges, receipt upload shortcuts for `Pending Payment`, and PDF download buttons for `Approved`. Keep `?form=...` / `?pdf=...` approved PDF card accessible directly.
+- **`dashboard.blade.php`:** Delete `#registerExistingLoginBtn`, `#registerExistingModal`, and `#syncPublicScheduleBtn`; add a `"Requester Accounts"` view/tab inside Manage Accounts so True Admin can inspect registered requesters, deactivate/reactivate accounts, or reset passwords; update copy mentioning `"Firestore"` / `"firestore.rules"` to `"MySQL"` / `"Laravel backend"`.
+Delete `resources/legacy-html/`.
 
-- [ ] **Step 4: Implement `api-client.js`, rewrite the 11 `resources/js/models/*.js` modules, and clean up controllers**
+- [ ] **Step 4: Implement `api-client.js`, `requester-auth-model.js`, rewrite the 11 `resources/js/models/*.js` modules, and update controllers**
 
-Implement `resources/js/core/api-client.js` and rewrite the 11 model files to call the Tasks 2–5 endpoints and call `ApiClient.invalidate(...)` on every mutation. Update:
-- `account-controller.js`: create staff accounts in one call (`UserModel.create({ email, password: pwd, lastName, firstName, middleInitial, fullName, contactNumber, position, role, status })`), remove `#registerExistingForm` logic, and update `window.sendAccountPasswordReset(uid)` to prompt for the new password (validated `>= 8` chars with letter + digit) + Admin password confirmation (`UiView.confirmPassword` / `AuthModel.reauthenticate`) and call `UserModel.resetPassword(uid, adminPassword, newPassword)`.
-- `booking-controller.js` & `booking-model.js`: raise `MAX_LOI_PDF_BYTES` to `5 * 1024 * 1024` (`5 MB`), update error copy from `"700 KB"` / `"Firestore permissions"` / `"Firebase"` to `"5 MB"` / server error messages, and have `BookingModel.findForReceipt(refId, email)` cache `{ referenceId: refId, email }` by `booking.id` (plus accept optional `{ referenceId, email }` in `BookingModel.saveReceipt`) so `POST /api/public/bookings/{booking}/receipt` always receives verified ownership credentials.
+Implement `resources/js/core/api-client.js` and `resources/js/models/requester-auth-model.js`, and rewrite the 11 model files to call Tasks 2–6 endpoints with `ApiClient.invalidate(...)` on every mutation. Update:
+- `account-controller.js`: create staff accounts in one call (`UserModel.create(...)`), add `"Requester Accounts"` tab rendering (`GET /api/users?role=requester`) with Active/Inactive toggle & Reset Password action, remove `#registerExistingForm` logic, and update `window.sendAccountPasswordReset(uid)` to prompt for new password (`>= 8` chars with letter + digit) + Admin password confirmation and call `UserModel.resetPassword(uid, adminPassword, newPassword)`.
+- `booking-controller.js` & `booking-model.js`: initialize `RequesterAuthModel.me()` on page load; gate booking forms & receipt tab behind `#requesterAuthGate` until signed in; auto-fill & lock email (`readonly`) plus prefill name/contact/department/agency from `requester.requesterType`; wire `"My Bookings"` tab (`RequesterAuthModel.getMyBookings()`); raise `MAX_LOI_PDF_BYTES` to `5 * 1024 * 1024` (`5 MB`); update error copy from `"700 KB"` / `"Firestore permissions"` / `"Firebase"` to `"5 MB"` / server error messages; have `BookingModel.findForReceipt(refId, email)` cache `{ referenceId: refId, email }` by `booking.id` for `POST /api/public/bookings/{booking}/receipt`.
 - `data-management-controller.js`, `dashboard-controller.js`, `login-app.js`, `email-service.js`, `rate-limit-service.js`: remove `syncPublicScheduleBtn` handler, replace any `"firestore.rules"` alert strings, and include CSRF headers via `ApiClient` on `/api/rate-limit` and `/api/send-email`.
 
 - [ ] **Step 5: Update `scripts/build-prod.js` & `package.json`, and build `public/dist/` bundles**
 
-Update `scripts/build-prod.js` so `JS_BUNDLES` reads from `resources/js/...` (replacing `'js/core/firebase-config.js'` with `'resources/js/core/api-client.js'`), `CSS_BUNDLES` reads from `resources/css/...`, and output writes to `public/dist/`. Add `--dev` flag support (`"build:dev": "node scripts/build-prod.js --dev"` skipping hex obfuscation while `"build": "node scripts/build-prod.js"` runs full Terser + obfuscation). Run `npm run build` and verify `public/dist/{home,booking,admin,dashboard}.min.{js,css}` are generated.
+Update `scripts/build-prod.js` so `JS_BUNDLES` reads from `resources/js/...` (replacing `'js/core/firebase-config.js'` with `'resources/js/core/api-client.js'`, and adding `'resources/js/models/requester-auth-model.js'` into the `booking` bundle), `CSS_BUNDLES` reads from `resources/css/...`, and output writes to `public/dist/`. Add `--dev` flag support (`"build:dev": "node scripts/build-prod.js --dev"` skipping hex obfuscation while `"build": "node scripts/build-prod.js"` runs full Terser + obfuscation). Run `npm run build` and verify `public/dist/{home,booking,admin,dashboard}.min.{js,css}` are generated.
 
 - [ ] **Step 6: Run full test suite to verify everything passes**
 
@@ -423,39 +500,41 @@ Expected: PASS (all feature tests green, zero Firebase occurrences across source
 
 ```powershell
 git add -A
-git commit -m "feat: migrate Blade views and frontend JS models from Firebase to Laravel API"
+git commit -m "feat: migrate Blade views, requester auth UI, and frontend JS models from Firebase to Laravel API"
 ```
 
 ---
 
-### Task 7: Live XAMPP MySQL Provisioning, Hostinger SQL Export, End-to-End Smoke Verification & Defense Docs
+### Task 8: Live XAMPP MySQL Provisioning, Hostinger/SIC Laravel SQL Export, End-to-End Smoke Verification & Defense Docs
 
 **Files:**
 - Create: `.env.production.example`, `database/sic_bookingsystem_hostinger.sql`
 - Modify: `README.md`, `SYSTEM_TECHNICAL_GUIDE.md`, `DEFENSE_STUDY_GUIDE.md`
 
 **Interfaces:**
-- Consumes: Complete Laravel 11 + MySQL application and compiled `public/dist/` bundles from Tasks 1–6
+- Consumes: Complete Laravel 11 + MySQL application (with Requester Accounts) and compiled `public/dist/` bundles from Tasks 1–7
 - Produces:
-  - Migrated & seeded local XAMPP MySQL database `sic_bookingsystem`
-  - Ready-to-import Hostinger SQL dump `database/sic_bookingsystem_hostinger.sql` and `.env.production.example`
+  - Migrated & seeded local XAMPP MySQL database `sic_bookingsystem` (14 domain tables + Laravel infrastructure tables)
+  - Ready-to-import Hostinger / SIC Laravel domain SQL dump `database/sic_bookingsystem_hostinger.sql` and `.env.production.example`
   - Updated technical & capstone defense manuals + refreshed `graphify-out/` knowledge graph
 
 - [ ] **Step 1: Provision XAMPP MySQL `sic_bookingsystem`, run `migrate:fresh --seed`, and export Hostinger SQL dump**
 
-Ensure XAMPP MySQL (`C:\xampp\mysql\bin\mysqld.exe`) is running, create database `sic_bookingsystem` (`utf8mb4_unicode_ci`), configure local `.env` (`DB_CONNECTION=mysql`, `DB_HOST=127.0.0.1`, `DB_PORT=3306`, `DB_DATABASE=sic_bookingsystem`, `DB_USERNAME=root`, `DB_PASSWORD=`), run `C:\xampp\php\php.exe artisan migrate:fresh --seed`, and export `database/sic_bookingsystem_hostinger.sql` via `C:\xampp\mysql\bin\mysqldump.exe` (or PDO schema+data exporter) alongside `.env.production.example` for `sicreservations.com`.
+Ensure XAMPP MySQL (`C:\xampp\mysql\bin\mysqld.exe`) is running, create database `sic_bookingsystem` (`utf8mb4_unicode_ci`), configure local `.env` (`DB_CONNECTION=mysql`, `DB_HOST=127.0.0.1`, `DB_PORT=3306`, `DB_DATABASE=sic_bookingsystem`, `DB_USERNAME=root`, `DB_PASSWORD=`), run `C:\xampp\php\php.exe artisan migrate:fresh --seed`, and export `database/sic_bookingsystem_hostinger.sql` via `C:\xampp\mysql\bin\mysqldump.exe` (or PDO schema+data exporter) alongside `.env.production.example` for `sicreservations.com` / SIC's Laravel domain.
 
 - [ ] **Step 2: Run live HTTP end-to-end smoke check against MySQL**
 
 Start `C:\xampp\php\php.exe artisan serve --port=8099` and probe in the same session:
 1. `GET http://127.0.0.1:8099/` and `GET http://127.0.0.1:8099/booking.html` -> `200`
-2. `GET http://127.0.0.1:8099/api/facilities` & `GET http://127.0.0.1:8099/api/public/schedule` -> `200` with 6 seeded SIC facilities
-3. Session-authenticated `POST /api/auth/login` (`admin@sic.edu.ph` / `Admin@1234`) + `GET /api/bookings` -> `200`
+2. `GET http://127.0.0.1:8099/api/facilities` & `GET http://127.0.0.1:8099/api/public/schedule` -> `200` with 6 seeded SIC facilities and zero PII
+3. Unauthenticated `POST /api/public/bookings` -> `401`
+4. Requester login (`requester.internal@sic.edu.ph` / `Requester@1234`) + `POST /api/public/bookings` + `GET /api/requester/bookings` -> `201`/`200`
+5. Session-authenticated Staff `POST /api/auth/login` (`admin@sic.edu.ph` / `Admin@1234`) + `GET /api/bookings` + `GET /api/users?role=requester` -> `200`
 Then stop the temporary server and re-run `C:\xampp\php\php.exe artisan test` to confirm all automated tests pass.
 
 - [ ] **Step 3: Update `README.md`, `SYSTEM_TECHNICAL_GUIDE.md`, and `DEFENSE_STUDY_GUIDE.md` + refresh `graphify`**
 
-Update all three markdown documents so the tech stack, 13-table MySQL ERD/schema dictionary, Laravel MVC file dictionary, XAMPP & Hostinger deployment guides, and Top 15 Panelist Q&A flashcards accurately describe the **PHP Laravel 11 + MySQL** architecture with zero outdated claims that the project uses Firebase. Run `graphify update .` per workspace rules.
+Update all three markdown documents so the tech stack, 14-table MySQL ERD/schema dictionary (including `requester_profiles` & `bookings.requester_user_id`), dual-guard Laravel MVC file dictionary, XAMPP & Hostinger/SIC Laravel deployment guides, and Top 15 Panelist Q&A flashcards accurately describe the **PHP Laravel 11 + MySQL + Requester Accounts** architecture with zero outdated claims that the project uses Firebase or no-account booking. Run `graphify update .` per workspace rules.
 
 - [ ] **Step 4: Commit**
 

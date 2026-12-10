@@ -1,8 +1,8 @@
 # SIC Digital Reservation System — PHP Laravel & MySQL Migration Design
 
-**Date:** 2026-12-08  
+**Date:** 2026-12-08 (Revised 2026-12-10: Added Panelist Requester Accounts Requirement)  
 **Project:** San Isidro College (SIC) Digital Reservation System  
-**Status:** Ready for User Approval (Builder-Reviewed)
+**Status:** Approved — Revised Post-Defense Scope (Tasks 1–3 Complete; Tasks 4–8 Include Requester Accounts)
 
 ---
 
@@ -10,9 +10,10 @@
 
 Following the capstone defense of the **San Isidro College Digital Reservation System**, the defense panelists instructed that the project must:
 
-1. Be built on the **PHP Laravel framework** (true server-side MVC).
+1. Be built on the **PHP Laravel framework** (true server-side MVC) to match San Isidro College's official Laravel school domain.
 2. Use a relational **MySQL** database instead of Cloud Firestore.
 3. **Completely remove Firebase** (Firebase Authentication, Cloud Firestore, `firestore.rules`, Firebase SDK scripts, and any Firebase-specific UI or configuration).
+4. **Require Authenticated Requester Accounts for Booking Security:** Instead of allowing anonymous/email-only submissions, Internal and External requesters must register and sign in to an authenticated Requester account before submitting a booking, uploading External payment receipts, or viewing their booking history ("My Bookings"), while keeping the Landing Page, Facilities Showcase, and Live Availability Calendar publicly browsable.
 
 The migrated system will run and be presented **natively on XAMPP locally** (`C:\xampp\php\php.exe` PHP 8.2.12 + XAMPP MySQL + XAMPP phpMyAdmin at `http://localhost/phpmyadmin` for live table & Designer ERD inspection — **no Docker or WSL required**) and **live on Hostinger shared web hosting (`sicreservations.com`)**.
 
@@ -24,9 +25,10 @@ Because the existing frontend strictly isolates all database and authentication 
 
 ### Goals
 - **Complete Firebase Removal:** Delete `js/core/firebase-config.js`, `firestore.rules`, `firebase.json`, all `gstatic.com/firebasejs/*` `<script>` tags, all Firebase domains in Content-Security-Policy headers, and all Firebase-specific UI elements/copy (such as the *"Register Existing Firebase Login"* modal/button, the *"Sync Public Schedule"* Firestore mirror tool, and error alerts mentioning `firestore.rules` or Firebase Console).
-- **Idiomatic Laravel 11 MVC Backend:** Implement Laravel Migrations, Seeders, Eloquent Models with relationships, Controllers, FormRequest validation, Middleware RBAC (`admin` vs `facility_incharge`), Session Authentication + CSRF protection, Laravel `RateLimiter`, Laravel `Storage`, and Laravel `Mail`.
-- **3NF Relational MySQL Schema (ERD-Ready):** Model data across normalized relational tables with explicit foreign keys and pivot tables (`facility_images`, `booking_vehicles`, `booking_equipments`, plus foreign keys on `bookings` and `activity_logs`) so panelists inspecting XAMPP's phpMyAdmin Designer see a clean, defensible relational ERD.
-- **100% Functional & Visual Parity:** Preserve all 4 user-facing pages (Landing/Calendar, Public Internal/External Booking + Receipt Upload, Staff Login, Dual-Role Admin/FIC Dashboard), Vue 3 components, FullCalendar 6, cascading Philippine PSGC addresses, official `jsPDF` forms & Integrity PDF reports, 30-minute idle auto-logout, JSON/Excel backups, JSON backup restore, yearly archiving, 30-day denied auto-purge, and topbar live notification bell/chime/desktop alerts.
+- **Idiomatic Laravel 11 MVC Backend:** Implement Laravel Migrations, Seeders, Eloquent Models with relationships, Controllers, FormRequest validation, three-role Middleware RBAC (`admin`, `facility_incharge`, and `requester`) using dual isolated session guards (`web` for Staff, `requester` for Requesters), Session Authentication + CSRF protection, Laravel `RateLimiter`, Laravel `Storage`, and Laravel `Mail`.
+- **3NF Relational MySQL Schema (ERD-Ready):** Model data across **14 normalized relational tables** with explicit foreign keys and pivot tables (`requester_profiles`, `facility_images`, `booking_vehicles`, `booking_equipments`, plus foreign keys on `bookings` including `requester_user_id` and `activity_logs`) so panelists inspecting XAMPP's phpMyAdmin Designer see a clean, defensible relational ERD.
+- **Authenticated Requester Portal & Account Oversight:** Keep the Landing Page and Live Availability Calendar publicly viewable without login, while gating Internal/External reservation submission and External receipt uploads behind an authenticated active Requester account (`booking.blade.php` includes Sign-In / Registration, profile auto-fill, and a `"My Bookings"` live status tracker). Allow True Administrators to view, deactivate/reactivate, or reset passwords for Requester accounts in Dashboard Manage Accounts.
+- **100% Functional & Visual Parity:** Preserve all 4 user-facing pages (Landing/Calendar, Authenticated Internal/External Booking + My Bookings + Receipt Upload, Staff Login, Dual-Role Admin/FIC Dashboard), Vue 3 components, FullCalendar 6, cascading Philippine PSGC addresses, official `jsPDF` forms & Integrity PDF reports, 30-minute idle auto-logout, JSON/Excel backups, JSON backup restore, yearly archiving, 30-day denied auto-purge, and topbar live notification bell/chime/desktop alerts.
 - **Native XAMPP + Hostinger Shared-Hosting Compatibility:** Run directly on local XAMPP (`http://localhost/bookingsystem/` via Apache or `http://127.0.0.1:8000` via `php artisan serve`) and deploy 1:1 to Hostinger shared hosting (`sicreservations.com`) with zero Docker/WSL overhead.
 - **Updated Capstone Defense Documentation:** Update `README.md`, `SYSTEM_TECHNICAL_GUIDE.md`, and `DEFENSE_STUDY_GUIDE.md` so architecture diagrams, file dictionaries, and panelist Q&A reflect Laravel + MySQL on XAMPP & Hostinger instead of Firebase.
 
@@ -39,6 +41,7 @@ Because the existing frontend strictly isolates all database and authentication 
 - Storing entire booking records, vehicle arrays, or equipment lists as a single unstructured NoSQL-style JSON blob table in MySQL without relational foreign keys and pivot tables.
 - Storing multi-megabyte Base64 PDFs or receipt images inside MySQL `LONGTEXT` columns instead of filesystem storage (`storage/app/...`).
 - Breaking existing frontend data shapes (`referenceId`, `uid`, `vehicle` string arrays, `equipment` `[{ item, qty }]` arrays, ISO-8601 timestamps, or `BookingNotifier.processSnapshot` diff events).
+- Allowing unauthenticated guests to submit bookings (`POST /api/public/bookings`), allowing a logged-in Requester to access any Staff `/api/bookings` or Admin endpoint, or allowing one Requester to read bookings or upload receipts belonging to a different Requester account.
 
 ---
 
@@ -85,6 +88,7 @@ bookingsystem/
 │   │   ├── Controllers/
 │   │   │   ├── PageController.php
 │   │   │   ├── AuthController.php
+│   │   │   ├── RequesterAuthController.php
 │   │   │   ├── UserController.php
 │   │   │   ├── BookingController.php
 │   │   │   ├── PublicBookingController.php
@@ -101,17 +105,20 @@ bookingsystem/
 │   │   │   └── MediaController.php
 │   │   ├── Middleware/
 │   │   │   ├── EnsureActiveStaff.php
-│   │   │   └── EnsureTrueAdmin.php
+│   │   │   ├── EnsureTrueAdmin.php
+│   │   │   └── EnsureActiveRequester.php
 │   │   ├── Requests/
 │   │   │   ├── StoreBookingRequest.php
 │   │   │   └── UpdateBookingStatusRequest.php
 │   │   └── Resources/
 │   │       ├── BookingResource.php
+│   │       ├── RequesterResource.php
 │   │       └── UserResource.php
 │   ├── Mail/
 │   │   └── ReservationNotificationMail.php
 │   ├── Models/
 │   │   ├── User.php
+│   │   ├── RequesterProfile.php
 │   │   ├── Facility.php
 │   │   ├── FacilityImage.php
 │   │   ├── Classroom.php
@@ -166,14 +173,14 @@ bookingsystem/
 
 ---
 
-### 5.2 Relational MySQL Database Schema (13 Domain Tables + Laravel Infrastructure Tables)
+### 5.2 Relational MySQL Database Schema (14 Domain Tables + Laravel Infrastructure Tables)
 
 All tables use `InnoDB` and `utf8mb4_unicode_ci` with explicit foreign key constraints so XAMPP's **phpMyAdmin → Designer** displays a complete, normalized relational ERD.
 
-#### 1. `users` (Staff Accounts: True Admin & Facility-In-Charge)
+#### 1. `users` (Unified Accounts: True Admin, Facility-In-Charge & Registered Requesters)
 | Column | Type | Notes |
 | :--- | :--- | :--- |
-| `id` | `BIGINT UNSIGNED PK AI` | Serialized as string `uid` in `UserResource` for frontend compatibility |
+| `id` | `BIGINT UNSIGNED PK AI` | Serialized as string `uid` in `UserResource` / `RequesterResource` |
 | `email` | `VARCHAR(191) UNIQUE` | Lowercase trimmed |
 | `password` | `VARCHAR(255)` | Bcrypt hashed via Laravel `Hash::make` |
 | `last_name` | `VARCHAR(100)` | |
@@ -181,15 +188,36 @@ All tables use `InnoDB` and `utf8mb4_unicode_ci` with explicit foreign key const
 | `middle_initial` | `VARCHAR(20)` | Default `'N/A'` |
 | `full_name` | `VARCHAR(255)` | Formatted `"LastName, FirstName M.I."` |
 | `contact_number` | `VARCHAR(30)` | 11-digit PH mobile (`09\d{9}`) |
-| `position` | `VARCHAR(150)` | Staff title/position |
-| `role` | `ENUM('admin','facility_incharge')` | Default `'facility_incharge'` |
+| `position` | `VARCHAR(150)` | Staff title/position (or `'Internal Requester'` / `'External Requester'` / requester position) |
+| `role` | `ENUM('admin','facility_incharge','requester')` | Default `'facility_incharge'` (`'requester'` on self-registration) |
 | `status` | `ENUM('Active','Inactive')` | Default `'Active'` |
-| `created_by_user_id` | `BIGINT UNSIGNED NULL` | FK → `users.id` `ON DELETE SET NULL` |
+| `created_by_user_id` | `BIGINT UNSIGNED NULL` | FK → `users.id` `ON DELETE SET NULL` (`NULL` for self-registered requesters) |
 | `last_login_at` | `TIMESTAMP NULL` | |
 | `remember_token` | `VARCHAR(100) NULL` | |
 | `created_at`, `updated_at` | `TIMESTAMP NULL` | |
 
-#### 2. `facilities`
+#### 2. `requester_profiles` (1:1 Normalized Profile for Internal & External Requesters)
+| Column | Type | Notes |
+| :--- | :--- | :--- |
+| `id` | `BIGINT UNSIGNED PK AI` | |
+| `user_id` | `BIGINT UNSIGNED UNIQUE` | FK → `users.id` `ON DELETE CASCADE` |
+| `requester_type` | `ENUM('Internal','External')` | Default `'Internal'` |
+| `department_id` | `BIGINT UNSIGNED NULL` | FK → `departments.id` `ON DELETE SET NULL` |
+| `department` | `VARCHAR(200) NULL` | Internal department/category |
+| `parent_department` | `VARCHAR(150) NULL` | Internal parent category (`College`, `IBED`, etc.) |
+| `college_school` | `VARCHAR(200) NULL` | Specific College school name |
+| `office_head` | `VARCHAR(200) NULL` | Department/Office head name |
+| `employee_id` | `VARCHAR(100) NULL` | Optional SIC employee/ID number |
+| `agency_type` | `VARCHAR(150) NULL` | External agency classification |
+| `agency_name` | `VARCHAR(200) NULL` | External agency/institution name |
+| `office_name` | `VARCHAR(200) NULL` | External office/unit name |
+| `organization` | `VARCHAR(255) NULL` | External organization label |
+| `address` | `TEXT NULL` | Saved formatted PSGC address |
+| `short_address` | `VARCHAR(500) NULL` | Compact address for PDF auto-fill |
+| `address_details` | `JSON NULL` | Structured PSGC codes/names |
+| `created_at`, `updated_at` | `TIMESTAMP NULL` | |
+
+#### 3. `facilities`
 | Column | Type | Notes |
 | :--- | :--- | :--- |
 | `id` | `BIGINT UNSIGNED PK AI` | |
@@ -203,7 +231,7 @@ All tables use `InnoDB` and `utf8mb4_unicode_ci` with explicit foreign key const
 | `sort_order` | `INT DEFAULT 0` | Maps to frontend `order` |
 | `created_at`, `updated_at` | `TIMESTAMP NULL` | |
 
-#### 3. `facility_images`
+#### 4. `facility_images`
 | Column | Type | Notes |
 | :--- | :--- | :--- |
 | `id` | `BIGINT UNSIGNED PK AI` | |
@@ -212,22 +240,22 @@ All tables use `InnoDB` and `utf8mb4_unicode_ci` with explicit foreign key const
 | `sort_order` | `INT DEFAULT 0` | |
 | `created_at`, `updated_at` | `TIMESTAMP NULL` | |
 
-#### 4. `classrooms`
+#### 5. `classrooms`
 - `id` (PK), `name` (`VARCHAR(150)`), `capacity` (`VARCHAR(100) NULL`), `status` (`ENUM('Active','Inactive')`), `sort_order` (`INT DEFAULT 0`), `timestamps`.
 
-#### 5. `vehicles`
+#### 6. `vehicles`
 - `id` (PK), `name` (`VARCHAR(150)`), `description` (`TEXT NULL`), `capacity` (`VARCHAR(100) NULL`), `status` (`ENUM('Active','Inactive')`), `sort_order` (`INT DEFAULT 0`), `timestamps`.
 
-#### 6. `drivers`
+#### 7. `drivers`
 - `id` (PK), `name` (`VARCHAR(150)`), `phone` (`VARCHAR(30)`), `status` (`ENUM('Active','Inactive')`), `sort_order` (`INT DEFAULT 0`), `timestamps`.
 
-#### 7. `departments`
+#### 8. `departments`
 - `id` (PK), `category` (`VARCHAR(100)` — `'College'`, `'IBED'`, `'Non-teaching Personnel'`, `'Administration'`), `name` (`VARCHAR(200)`), `head_name` (`VARCHAR(200) NULL`, stored uppercase), `status` (`ENUM('Active','Inactive')`), `sort_order` (`INT DEFAULT 0`), `timestamps`.
 
-#### 8. `equipments`
+#### 9. `equipments`
 - `id` (PK), `name` (`VARCHAR(150)`), `visibility` (`ENUM('both','internal','external')`), `max_qty` (`INT UNSIGNED NULL`), `status` (`ENUM('Active','Inactive')`), `sort_order` (`INT DEFAULT 0`), `timestamps`.
 
-#### 9. `bookings`
+#### 10. `bookings`
 | Column | Type | Notes |
 | :--- | :--- | :--- |
 | `id` | `BIGINT UNSIGNED PK AI` | Serialized as string `id` in `BookingResource` |
@@ -238,7 +266,8 @@ All tables use `InnoDB` and `utf8mb4_unicode_ci` with explicit foreign key const
 | `classroom_id` | `BIGINT UNSIGNED NULL` | FK → `classrooms.id` `ON DELETE SET NULL` |
 | `department_id` | `BIGINT UNSIGNED NULL` | FK → `departments.id` `ON DELETE SET NULL` |
 | `assigned_driver_id` | `BIGINT UNSIGNED NULL` | FK → `drivers.id` `ON DELETE SET NULL` |
-| `created_by_user_id` | `BIGINT UNSIGNED NULL` | FK → `users.id` `ON DELETE SET NULL` (for Special Bookings) |
+| `requester_user_id` | `BIGINT UNSIGNED NULL` | FK → `users.id` `ON DELETE SET NULL` (authenticated requester who submitted the booking; indexed) |
+| `created_by_user_id` | `BIGINT UNSIGNED NULL` | FK → `users.id` `ON DELETE SET NULL` (for Staff Special Bookings) |
 | `first_name`, `last_name`, `middle_initial` | `VARCHAR(100)` / `VARCHAR(20)` | |
 | `name`, `contact_person` | `VARCHAR(255) NULL` | Combined display name |
 | `department`, `parent_department`, `college_school`, `office_head`, `position`, `employee_id` | `VARCHAR NULL` | Internal requester metadata |
@@ -276,26 +305,26 @@ All tables use `InnoDB` and `utf8mb4_unicode_ci` with explicit foreign key const
 | `pdf_form_token` | `LONGTEXT NULL` | Signed/encoded approved PDF payload token |
 | `created_at`, `updated_at` | `TIMESTAMP NULL` | |
 
-#### 10. `booking_vehicles` (Pivot Table)
+#### 11. `booking_vehicles` (Pivot Table)
 - `id` (PK), `booking_id` (FK → `bookings.id` `ON DELETE CASCADE`), `vehicle_id` (nullable FK → `vehicles.id` `ON DELETE SET NULL`), `vehicle_name` (`VARCHAR(150)`).
 - Serialized by `BookingResource` back into `vehicle: ["Toyota Grandia Van", ...]` so all existing views, conflict engines, and `jsPDF` generators work unchanged.
 
-#### 11. `booking_equipments` (Pivot Table)
+#### 12. `booking_equipments` (Pivot Table)
 - `id` (PK), `booking_id` (FK → `bookings.id` `ON DELETE CASCADE`), `equipment_id` (nullable FK → `equipments.id` `ON DELETE SET NULL`), `item_name` (`VARCHAR(150)`), `quantity` (`INT UNSIGNED DEFAULT 1`).
 - Serialized by `BookingResource` back into `equipment: [{ item: "Tables", qty: 10 }, ...]`.
 
-#### 12. `activity_logs` (Immutable Audit Trail)
+#### 13. `activity_logs` (Immutable Audit Trail)
 - `id` (PK), `actor_user_id` (nullable FK → `users.id` `ON DELETE SET NULL`), `actor_uid` (`VARCHAR(64)`), `actor_email` (`VARCHAR(191)`), `actor_name` (`VARCHAR(191)`), `actor_role` (`VARCHAR(50)`), `action` (`VARCHAR(100)`), `category` (`VARCHAR(100)`), `target_id` (`VARCHAR(100) NULL`), `target_label` (`VARCHAR(255) NULL`), `details` (`JSON NULL`), `month_key` (`CHAR(7)`, indexed), `created_at` (`TIMESTAMP`, indexed).
 - No update endpoint exists (append-only, plus True Admin monthly purge `DELETE /api/activity-logs/{monthKey}`).
 
-#### 13. `settings`
+#### 14. `settings`
 - `key` (`VARCHAR(64) PK` — `'bookingId'`, `'signatories'`, `'system'`), `value` (`JSON`), `updated_by_user_id` (nullable FK → `users.id` `ON DELETE SET NULL`), `updated_at` (`TIMESTAMP NULL`).
 
-*(Standard Laravel `sessions` and `cache` migrations are also included so database-backed sessions and rate limiting require zero Redis/Memcached setup.)*
+*(Standard Laravel `sessions`, `cache`, `cache_locks`, and `password_reset_tokens` migrations are also included so database-backed sessions and rate limiting require zero Redis/Memcached setup.)*
 
 #### Firestore Workaround Collections Retired Cleanly
 - **`public_schedule` retired:** Replaced by `GET /api/public/schedule`, which queries active non-archived rows from `bookings` (with `booking_vehicles`) and projects **only** the 10 sanitized `PUBLIC_FIELDS`. PII never leaves PHP.
-- **`booking_lookup` retired:** Replaced by `POST /api/public/bookings/lookup-receipt` (rate-limited), matching `UPPER(reference_id)` + `LOWER(email)` server-side in MySQL and returning only `{ id, referenceId, status }`.
+- **`booking_lookup` retired:** Replaced by authenticated requester ownership (`GET /api/requester/bookings` and `requester.active`-protected `POST /api/public/bookings/lookup-receipt`), matching `requester_user_id`, `UPPER(reference_id)`, and `LOWER(email)` server-side in MySQL.
 - **`letters_of_intent` & `receipts` retired:** Replaced by private disk files under `storage/app/private/` linked on `bookings` and accessible only through `EnsureActiveStaff`-protected endpoints (which delete the files from disk automatically when a Denied booking is permanently deleted or 30-day auto-purged).
 
 ---
@@ -304,23 +333,38 @@ All tables use `InnoDB` and `utf8mb4_unicode_ci` with explicit foreign key const
 
 All JSON endpoints live under `/api/...` inside `routes/web.php` (sharing Laravel's encrypted `web` session cookie and `VerifyCsrfToken` protection automatically on same-origin `fetch()` calls).
 
-#### Authentication & Staff Account Lifecycle
-- `POST /api/auth/login` — Throttled (`5` attempts / minute per email+IP). Verifies credentials and checks `status === 'Active'`; regenerates session; updates `last_login_at`; returns `UserResource`.
-- `POST /api/auth/logout` — Logs out `web` guard, invalidates session, regenerates CSRF token.
-- `GET /api/auth/me` — Returns current authenticated `UserResource` (or `{ user: null }` when signed out; forces logout if account became `Inactive`).
-- `POST /api/auth/reauthenticate` — (`EnsureActiveStaff`) Confirms current user's password via `Hash::check` before destructive actions.
-- `GET /api/users`, `POST /api/users`, `PATCH /api/users/{user}`, `DELETE /api/users/{user}` — (`EnsureTrueAdmin`) Full single-step staff creation (hashes password directly in MySQL; eliminates the old secondary-Firebase-app workaround and the *"Register Existing Firebase Login"* modal). Server-side guards block self-deactivation, self-deletion, and deactivating/deleting the last active Administrator.
-- **Direct Admin Staff Password Reset (Architect Call):**
-  - `POST /api/users/{user}/reset-password` (`EnsureTrueAdmin`, requires Admin password re-authentication + new password meeting the 8-char letter+digit policy; hashes & updates `users.password` in MySQL and logs `ACCOUNT_PASSWORD_RESET` in `activity_logs`, plus allows optional password update inside the Edit Account modal).
-  - Replaces the old Firebase-only *"Send Password Reset Email"* button (there is no public "Forgot Password" page on `admin.html`). Works 100% offline during local XAMPP defense without needing a 5th `/reset-password` page.
+#### Dual Isolated Laravel Session Guards (`web` vs `requester`)
+Configure a dedicated `requester` session guard alongside `web` in `config/auth.php`, both backed by the same `users` provider. Because Laravel keys each guard's session independently (`login_web_*` vs `login_requester_*`), an Administrator or panelist can stay signed in to `dashboard.html` in Tab 1 while simultaneously testing a Requester account on `booking.html` in Tab 2 without cross-clobbering sessions. Guard logouts only invalidate the whole HTTP session when no other guard remains authenticated (otherwise they log out only the active guard and regenerate the session ID/CSRF token).
 
-#### Public & Staff Booking Endpoints
-- `GET /api/public/schedule` — Public sanitized calendar & conflict-check feed (`Approved`, `Pending`, `Pending Payment`, `Payment Under Review` non-archived bookings, stripped to `PUBLIC_FIELDS`).
-- `POST /api/public/bookings` — Public Internal & External reservation submission:
+#### Authentication & Staff Account Lifecycle (`web` guard)
+- `POST /api/auth/login` — Throttled (`5` attempts / minute per email+IP). Verifies credentials, rejects non-staff roles (`role === 'requester'` → `403 { code: 'staff-role-required' }`), checks `status === 'Active'`, logs into `web` guard, updates `last_login_at`, and returns `UserResource`.
+- `POST /api/auth/logout` — Logs out `web` guard safely (preserving any active `requester` guard in another tab).
+- `GET /api/auth/me` — Returns current authenticated active Staff `UserResource` (or `{ user: null }` when signed out; forces `web` guard logout with `{ user: null, revoked: true }` if account became `Inactive` or was deleted).
+- `POST /api/auth/reauthenticate` — (`EnsureActiveStaff`) Confirms current staff user's password via `Hash::check` before destructive actions.
+- `EnsureActiveStaff` (`staff.active`) — Enforces `Auth::guard('web')` authentication, `in_array($user->role, ['admin', 'facility_incharge'], true)` (`403 { code: 'staff-role-required' }` otherwise), and `status === 'Active'` (`403 { code: 'account-inactive' }` with immediate revocation).
+- `GET /api/users` (`staff.admin`) — Supports optional `?role=staff|requester|all` (defaults to `staff`, i.e., `admin` and `facility_incharge`, keeping the Staff Accounts table unchanged while powering a dedicated `"Requester Accounts"` tab in Manage Accounts).
+- `POST /api/users`, `PATCH /api/users/{user}`, `DELETE /api/users/{user}` — (`EnsureTrueAdmin`) Full single-step staff creation (hashes password directly in MySQL; eliminates the old secondary-Firebase-app workaround and the *"Register Existing Firebase Login"* modal). Server-side guards block self-deactivation, self-deletion, and deactivating/deleting the last active Administrator. For `role === 'requester'` records, True Admin may toggle `status` (`Active`/`Inactive`), update profile details, reset password, or delete the account (without promoting a requester via an accidental role change).
+- **Direct Admin Password Reset (Architect Call):**
+  - `POST /api/users/{user}/reset-password` (`EnsureTrueAdmin`, requires Admin password re-authentication + new password meeting the 8-char letter+digit policy; hashes & updates `users.password` in MySQL and logs `ACCOUNT_PASSWORD_RESET` in `activity_logs`, working for both Staff and Requester accounts).
+  - Replaces the old Firebase-only *"Send Password Reset Email"* button. Works 100% offline during local XAMPP defense without needing a 5th `/reset-password` page.
+
+#### Requester Account Lifecycle (`requester` guard)
+- `EnsureActiveRequester` (`requester.active`) — Enforces `Auth::guard('requester')` authentication (`401` if unauthenticated), `$user->role === 'requester'` (`403 { code: 'requester-role-required' }`), and `$user->status === 'Active'` (`403 { code: 'account-inactive' }` with immediate `requester` guard logout).
+- `POST /api/requester/register` (`throttle:10,1`) — Self-registration for Internal (`@sic.edu.ph`/`@gmail.com` enforced when `settings/system.testingMode === false`) and External requesters. Validates unique email, password policy (`min:8`, letter + digit, confirmation), PH mobile (`^09\d{9}$`), `requesterType` (`'Internal'|'External'`), name fields, and optional department/agency/address profile defaults. Creates `users` (`role = 'requester'`, `status = 'Active'`) + `requester_profiles` atomically inside `DB::transaction()`, logs into `requester` guard, writes `REQUESTER_REGISTERED` to `activity_logs`, and returns `201 { user: RequesterResource }`.
+- `POST /api/requester/login` — Throttled (`5` attempts / minute per email+IP, `429 auth/too-many-requests`). Verifies credentials, rejects non-requester roles (`403 { code: 'requester-role-required' }`), checks `status === 'Active'` (`403 { code: 'account-inactive' }`), logs into `requester` guard, updates `last_login_at`, and returns `{ user: RequesterResource }`.
+- `POST /api/requester/logout` — Logs out `requester` guard safely (preserving any active `web` staff guard in another tab).
+- `GET /api/requester/me` — Returns current active Requester `RequesterResource` (or `{ user: null }` / `{ user: null, revoked: true }` if deactivated mid-session).
+- `PATCH /api/requester/profile` (`requester.active`) — Updates requester's contact number, department/agency/address profile defaults, or password (requiring `currentPassword` when changing password).
+- `GET /api/requester/bookings` (`requester.active`) — Returns `{ bookings: BookingResource[] }` strictly scoped to `requester_user_id === $requester->id` and `archived === false`, newest first, powering the `"My Bookings"` tab on `booking.blade.php`.
+
+#### Public, Authenticated Requester & Staff Booking Endpoints
+- `GET /api/public/schedule` — Public sanitized calendar & conflict-check feed (`Approved`, `Pending`, `Pending Payment`, `Payment Under Review` non-archived bookings, stripped to `PUBLIC_FIELDS`, zero PII). Remains accessible without signing in.
+- `POST /api/public/bookings` (also aliased at `POST /api/requester/bookings`) — **`requester.active` required (`401` if unauthenticated, `403` if deactivated):**
+  - Stamps `requester_user_id = $requester->id` and binds `email` to `$requester->email` server-side so requesters cannot impersonate another email address.
   - Enforces server-side `StoreBookingRequest` rules (including `testingMode === false` guards in `Asia/Manila` timezone: `08:00–17:00` working hours, 3-day advance notice, no past dates, Internal `@sic.edu.ph`/`@gmail.com` domain check, PH mobile regex, valid `%PDF-` magic bytes on External Letter of Intent up to **5 MB** — **Architect Call:** raised from Firestore's old 700 KB Base64 limit now that files live on disk).
   - Runs inside `DB::transaction()`: locks `settings` (`key = 'bookingId'`) with `lockForUpdate()`, checks `ConflictDetectionService` to block overlapping `Approved` bookings on the same facility/classroom/vehicle, allocates `SIC-YYYY-NNN`, increments `nextSequence`, resolves foreign keys (`facility_id`, `classroom_id`, `department_id`), writes `bookings` + `booking_vehicles` + `booking_equipments`, and saves any Letter of Intent PDF to `storage/app/private/letters_of_intent/`.
-- `POST /api/public/bookings/lookup-receipt` — Rate-limited lookup by `referenceId` + `email` for External receipt upload.
-- `POST /api/public/bookings/{booking}/receipt` — Validates `referenceId` + `email` ownership and `status IN ('Pending Payment', 'Payment Under Review')`, validates image data/file (`jpeg`/`png`/`webp`, max 5 MB), writes to `storage/app/private/receipts/`, and transitions status to `Payment Under Review`.
+- `POST /api/public/bookings/lookup-receipt` (`requester.active`, `throttle:15,1`) — Matches `UPPER(reference_id)` + `LOWER(email)` AND enforces `requester_user_id === $requester->id` server-side in MySQL, returning `{ booking: { id, referenceId, status } | null }`.
+- `POST /api/public/bookings/{booking}/receipt` (`requester.active`, `throttle:10,1`) — Enforces `$booking->requester_user_id === $requester->id`, matching `referenceId` + `email`, and `status === 'Pending Payment'`, validates image data/file (`jpeg`/`png`/`webp`, max 5 MB), writes to `storage/app/private/receipts/`, and transitions status to `Payment Under Review`.
 - `GET /api/public/bookings/{booking}/approved-pdf` — Returns approved booking PDF payload only when `status === 'Approved'`, supporting email PDF download links (`booking.html?form=...` and `booking.html?pdf=...`).
 - `GET /api/bookings` — (`EnsureActiveStaff`) Lists all bookings ordered by `created_at DESC` via `BookingResource` (eager-loading `vehicles` and `equipments` pivots).
 - `POST /api/bookings/special` — (`EnsureActiveStaff`) Creates auto-approved Special Booking inside `DB::transaction()` after live `ConflictDetectionService` check.
@@ -357,7 +401,11 @@ All JSON endpoints live under `/api/...` inside `routes/web.php` (sharing Larave
    - Catalogs & settings (`facilities`, `classrooms`, `vehicles`, `drivers`, `departments`, `equipments`, `settings`, `users` list): `30000 ms` (30s) + instant invalidation on local save/delete.
 3. **Page Routes & Legacy `.html` Compatibility:**
    - Register both clean routes (`/`, `/booking`, `/admin`, `/dashboard`) and `.html` aliases (`/index.html`, `/booking.html`, `/admin.html`, `/dashboard.html`) in `routes/web.php` so existing navigation links, controller redirects, and emailed PDF links (`booking.html?form=...`) never 404.
-4. **UI Cleanup of Firebase References:**
+4. **Requester Portal & UI Cleanup of Firebase References:**
+   - Add `resources/js/models/requester-auth-model.js` (`window.RequesterAuthModel`) managing requester registration, sign-in, sign-out, session polling (`GET /api/requester/me`), profile updates, and `getMyBookings()` (`GET /api/requester/bookings`).
+   - On `home.blade.php`: remove *"— no account required"* from the hero copy and clarify that visitors can check real-time schedules publicly and sign in / register a requester account to submit requests.
+   - On `booking.blade.php`: display a clean **Requester Sign-In / Register gate** when signed out (while keeping emailed `?form=...` / `?pdf=...` approved PDF downloads working directly). Once signed in, show a requester account bar (name, email, type badge, Sign Out), auto-fill & lock the requester's account email + prefill name/contact/department/agency fields, and add a **"My Bookings"** tab listing all of their reservations with live statuses, direct receipt upload links for `Pending Payment` items, and PDF download buttons for `Approved` items.
+   - On `dashboard.blade.php` & `account-controller.js`: add a **"Requester Accounts"** sub-tab inside Manage Accounts (`GET /api/users?role=requester`) so True Administrators can inspect registered requesters, deactivate/reactivate accounts, or reset requester passwords.
    - Remove the `#registerExistingLoginBtn` button and `#registerExistingModal` from `dashboard.blade.php` and `account-controller.js` (`UserController@store` creates the user login and profile together in one MySQL transaction).
    - Replace the key-icon Firebase reset-email action in `account-controller.js` with the direct Admin *"Reset Password"* modal/action backed by `POST /api/users/{user}/reset-password`.
    - Remove the `#syncPublicScheduleBtn` card from `dashboard.blade.php` and `data-management-controller.js` (`public_schedule` no longer exists).
@@ -375,9 +423,11 @@ All JSON endpoints live under `/api/...` inside `routes/web.php` (sharing Larave
 
 #### Database Seeding (`SicDefaultDataSeeder`)
 Idempotently seeds (using `firstOrCreate` / non-destructive checks):
-- **Default Staff Accounts (Architect Call):**
+- **Default Staff & Demo Requester Accounts (Architect Call):**
   - True Admin: `admin@sic.edu.ph` / `Admin@1234` (configurable via `.env`)
   - Facility-In-Charge: `fic@sic.edu.ph` / `Fic@1234` (configurable via `.env`)
+  - Demo Internal Requester: `requester.internal@sic.edu.ph` / `Requester@1234` (`role = 'requester'`, `requester_type = 'Internal'`)
+  - Demo External Requester: `requester.external@example.com` / `Requester@1234` (`role = 'requester'`, `requester_type = 'External'`)
 - **Default SIC Catalogs:** The 6 campus facilities (`Gymnasium`, `Chapel`, `Guest House/College H.E`, `Field/Oval`, `Conference Room`, `Classroom`), 3 classrooms (`Room 101`, `Room 102`, `Room 201`), 2 vehicles (`Toyota Grandia Van`, `KIA Utility Van`), 2 sample drivers, 9 College schools/departments, 8 equipments (`Tables`, `Chairs`, `Tools`, `Computer/Laptop`, `Projector`, `Sound System`, `Microphone`, `Whiteboard`), and the 3 `settings` keys (`bookingId`, `signatories`, `system`).
 
 #### Hostinger Shared Hosting (`sicreservations.com`)
