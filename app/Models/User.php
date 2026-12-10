@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -61,9 +62,19 @@ class User extends Authenticatable
         return $this->belongsTo(self::class, 'created_by_user_id');
     }
 
+    public function requesterProfile(): HasOne
+    {
+        return $this->hasOne(RequesterProfile::class);
+    }
+
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class, 'created_by_user_id');
+    }
+
+    public function submittedBookings(): HasMany
+    {
+        return $this->hasMany(Booking::class, 'requester_user_id');
     }
 
     public function activityLogs(): HasMany
@@ -74,6 +85,16 @@ class User extends Authenticatable
     public function isAdmin(): bool
     {
         return $this->role === 'admin';
+    }
+
+    public function isStaff(): bool
+    {
+        return in_array($this->role, ['admin', 'facility_incharge'], true);
+    }
+
+    public function isRequester(): bool
+    {
+        return $this->role === 'requester';
     }
 
     public function isActive(): bool

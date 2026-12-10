@@ -8,6 +8,7 @@ use App\Http\Controllers\DriverController;
 use App\Http\Controllers\EquipmentController;
 use App\Http\Controllers\FacilityController;
 use App\Http\Controllers\MediaController;
+use App\Http\Controllers\RequesterAuthController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\VehicleController;
@@ -20,6 +21,15 @@ Route::get('/', function () {
 Route::post('/api/auth/login', [AuthController::class, 'login']);
 Route::post('/api/auth/logout', [AuthController::class, 'logout']);
 Route::get('/api/auth/me', [AuthController::class, 'me']);
+
+Route::post('/api/requester/register', [RequesterAuthController::class, 'register'])->middleware('throttle:10,1');
+Route::post('/api/requester/login', [RequesterAuthController::class, 'login']);
+Route::post('/api/requester/logout', [RequesterAuthController::class, 'logout']);
+Route::get('/api/requester/me', [RequesterAuthController::class, 'me']);
+
+Route::middleware('requester.active')->group(function () {
+    Route::match(['put', 'patch'], '/api/requester/profile', [RequesterAuthController::class, 'updateProfile']);
+});
 
 // Public catalog, symlink-free facility media, and settings read routes
 Route::get('/api/facilities', [FacilityController::class, 'index']);

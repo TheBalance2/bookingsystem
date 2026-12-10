@@ -7,6 +7,7 @@ use App\Models\Department;
 use App\Models\Driver;
 use App\Models\Equipment;
 use App\Models\Facility;
+use App\Models\RequesterProfile;
 use App\Models\Setting;
 use App\Models\User;
 use App\Models\Vehicle;
@@ -229,5 +230,76 @@ class SicDefaultDataSeeder extends Seeder
                 Setting::putValue($key, $value, $admin->id);
             }
         }
+
+        $itDepartment = Department::where('name', 'School of Information Technology')->first();
+
+        $internalEmail = strtolower(trim((string) env('SIC_DEFAULT_INTERNAL_REQUESTER_EMAIL', 'requester.internal@sic.edu.ph')));
+        $internalPassword = (string) env('SIC_DEFAULT_INTERNAL_REQUESTER_PASSWORD', 'Requester@1234');
+        $internalRequester = User::firstOrCreate(
+            ['email' => $internalEmail],
+            [
+                'password' => Hash::make($internalPassword),
+                'last_name' => 'DELA CRUZ',
+                'first_name' => 'JUAN',
+                'middle_initial' => 'N/A',
+                'full_name' => 'DELA CRUZ, JUAN',
+                'contact_number' => '09170000003',
+                'position' => 'Faculty',
+                'role' => 'requester',
+                'status' => 'Active',
+            ]
+        );
+
+        RequesterProfile::firstOrCreate(
+            ['user_id' => $internalRequester->id],
+            [
+                'requester_type' => 'Internal',
+                'department_id' => $itDepartment?->id,
+                'department' => $itDepartment?->name ?? 'School of Information Technology',
+                'parent_department' => $itDepartment?->category ?? 'College',
+                'college_school' => $itDepartment?->name ?? 'School of Information Technology',
+                'office_head' => $itDepartment?->head_name ?? '',
+                'employee_id' => 'SIC-EMP-001',
+                'address' => 'San Isidro College Impalambong Malaybalay City Bukidnon',
+                'short_address' => 'San Isidro College, Malaybalay City',
+            ]
+        );
+
+        $externalEmail = strtolower(trim((string) env('SIC_DEFAULT_EXTERNAL_REQUESTER_EMAIL', 'requester.external@example.com')));
+        $externalPassword = (string) env('SIC_DEFAULT_EXTERNAL_REQUESTER_PASSWORD', 'Requester@1234');
+        $externalRequester = User::firstOrCreate(
+            ['email' => $externalEmail],
+            [
+                'password' => Hash::make($externalPassword),
+                'last_name' => 'SANTOS',
+                'first_name' => 'MARIA',
+                'middle_initial' => 'N/A',
+                'full_name' => 'SANTOS, MARIA',
+                'contact_number' => '09170000004',
+                'position' => 'Coordinator',
+                'role' => 'requester',
+                'status' => 'Active',
+            ]
+        );
+
+        RequesterProfile::firstOrCreate(
+            ['user_id' => $externalRequester->id],
+            [
+                'requester_type' => 'External',
+                'agency_type' => 'Local Government Unit (LGU)',
+                'agency_name' => 'CITY GOVERNMENT OF MALAYBALAY',
+                'office_name' => 'CITY YOUTH OFFICE',
+                'organization' => 'CITY GOVERNMENT OF MALAYBALAY - CITY YOUTH OFFICE',
+                'address' => 'Brgy. Sumpong, Malaybalay City, Bukidnon, Region X (Northern Mindanao)',
+                'short_address' => 'Brgy. Sumpong, Malaybalay City',
+                'address_details' => [
+                    'region' => 'Region X (Northern Mindanao)',
+                    'province' => 'Bukidnon',
+                    'city' => 'Malaybalay City',
+                    'barangay' => 'Sumpong',
+                    'street' => 'Poblacion',
+                ],
+            ]
+        );
     }
 }

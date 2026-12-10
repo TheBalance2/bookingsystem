@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureActiveRequester;
 use App\Http\Middleware\EnsureActiveStaff;
 use App\Http\Middleware\EnsureTrueAdmin;
 use Illuminate\Foundation\Application;
@@ -16,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'staff.active' => EnsureActiveStaff::class,
             'staff.admin' => EnsureTrueAdmin::class,
+            'requester.active' => EnsureActiveRequester::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

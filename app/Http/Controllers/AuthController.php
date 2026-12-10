@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Middleware\EnsureActiveStaff;
 use App\Http\Resources\UserResource;
 use App\Models\User;
+use App\Support\GuardSessionAuthorizer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -19,7 +20,7 @@ class AuthController extends Controller
     private const DECAY_SECONDS = 60;
 
     /**
-     * Authenticate a staff account via Laravel's session guard with per-email+IP throttling.
+     * Authenticate a staff account via Laravel's web session guard with per-email+IP throttling.
      */
     public function login(Request $request): JsonResponse
     {
@@ -33,7 +34,7 @@ class AuthController extends Controller
             ],
             [
                 'email' => ['required', 'string', 'email'],
-                'password' => ['required', 'string'],
+                'password' => ['required', 'string', 'max:255'],
             ]
         )->validate();
 
@@ -56,6 +57,13 @@ class AuthController extends Controller
                 'code' => 'auth/invalid-credential',
                 'message' => 'Invalid email or password. Please try again.',
             ], 401);
+        }
+
+        if (! $user->isStaff()) {
+            return response()->json([
+                'code' => 'staff-role-required',
+                'message' => 'Requester accounts must sign in through the Requester Portal.',
+            ], 403);
         }
 
         if (! $user->isActive()) {
@@ -84,7 +92,7 @@ class AuthController extends Controller
     }
 
     /**
-     * End the active staff session and regenerate the CSRF token.
+     * End the active staff session cleanly without invalidating an active requester session.
      */
     public function logout(Request $request): JsonResponse
     {
@@ -94,30 +102,18 @@ class AuthController extends Controller
     }
 
     /**
-     * Return the currently authenticated active staff profile, revoking inactive sessions.
+     * Return the currently authenticated active staff profile, revoking inactive/non-staff sessions.
      */
     public function me(Request $request): JsonResponse
     {
-        $user = $request->user();
+        $resolved = GuardSessionAuthorizer::resolveMeUser(
+            $request,
+            guardName: 'web',
+            otherGuardName: 'requester',
+            roleCheck: fn (User $user): bool => $user->isStaff()
+        );
 
-        if (! $user) {
-            if (EnsureActiveStaff::hasSessionUserMarker($request)) {
-                EnsureActiveStaff::revokeSession($request, false);
-
-                return response()->json([
-                    'user' => null,
-                    'revoked' => true,
-                ]);
-            }
-
-            return response()->json(['user' => null]);
-        }
-
-        $freshUser = $user->exists ? $user->fresh() : $user;
-
-        if (! $freshUser || ! $freshUser->isActive()) {
-            EnsureActiveStaff::revokeSession($request, $freshUser !== null);
-
+        if ($resolved['revoked']) {
             return response()->json([
                 'user' => null,
                 'revoked' => true,
@@ -125,7 +121,7 @@ class AuthController extends Controller
         }
 
         return response()->json([
-            'user' => new UserResource($freshUser),
+            'user' => $resolved['user'] ? new UserResource($resolved['user']) : null,
         ]);
     }
 
@@ -135,13 +131,13 @@ class AuthController extends Controller
     public function reauthenticate(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'password' => ['required', 'string'],
+            'password' => ['required', 'string', 'max:255'],
         ]);
 
-        $user = $request->user();
-        $freshUser = $user->exists ? ($user->fresh() ?? $user) : $user;
+        $user = Auth::guard('web')->user();
+        $freshUser = $user && $user->exists ? ($user->fresh() ?? $user) : $user;
 
-        if (! Hash::check($validated['password'], $freshUser->password)) {
+        if (! $freshUser || ! Hash::check($validated['password'], $freshUser->password)) {
             return response()->json([
                 'message' => 'Incorrect password. Please try again.',
                 'errors' => [

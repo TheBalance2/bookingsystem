@@ -26,4 +26,9 @@ class Department extends Model
     {
         return $this->hasMany(Booking::class);
     }
+
+    public function requesterProfiles(): HasMany
+    {
+        return $this->hasMany(RequesterProfile::class, 'department_id');
+    }
 }

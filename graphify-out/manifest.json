@@ -1788,9 +1788,9 @@
     "semantic_hash": ""
   },
   "app/Models/Booking.php": {
-    "mtime": 1796801997.6112297,
-    "seen": 1796802235.2457452,
-    "ast_hash": "29ec9af4a7007e90c0a37145648d8835",
+    "mtime": 1796902023.5654056,
+    "seen": 1796902245.173568,
+    "ast_hash": "9cc6ba20325fcbac9cc9d212120d93ee",
     "semantic_hash": ""
   },
   "app/Models/BookingEquipment.php": {
@@ -1812,9 +1812,9 @@
     "semantic_hash": ""
   },
   "app/Models/Department.php": {
-    "mtime": 1796801976.6594305,
-    "seen": 1796802235.2457504,
-    "ast_hash": "6e257b5f5c9f8a68c278acbb8bbfdcb2",
+    "mtime": 1796902023.6110842,
+    "seen": 1796902245.1736133,
+    "ast_hash": "3eae368348621407b8cc5adf4a68005e",
     "semantic_hash": ""
   },
   "app/Models/Driver.php": {
@@ -1848,9 +1848,9 @@
     "semantic_hash": ""
   },
   "app/Models/User.php": {
-    "mtime": 1796801975.8947797,
-    "seen": 1796802235.245764,
-    "ast_hash": "8c87b48199decc17217d1072a8885ef7",
+    "mtime": 1796902023.5131996,
+    "seen": 1796902245.1736374,
+    "ast_hash": "a2d2e91cc3a46b32f4d85cb0635361e5",
     "semantic_hash": ""
   },
   "app/Models/Vehicle.php": {
@@ -1872,9 +1872,9 @@
     "semantic_hash": ""
   },
   "bootstrap/app.php": {
-    "mtime": 1796803633.0398002,
-    "seen": 1796803738.235006,
-    "ast_hash": "ba6d9b1cc9f7f36eb1e976c494163473",
+    "mtime": 1796902040.6961756,
+    "seen": 1796902245.173657,
+    "ast_hash": "2a1c8231c5a5d238fd7ee662ce5be977",
     "semantic_hash": ""
   },
   "bootstrap/providers.php": {
@@ -1896,9 +1896,9 @@
     "semantic_hash": ""
   },
   "config/auth.php": {
-    "mtime": 1737752106.0,
-    "seen": 1796802235.2457755,
-    "ast_hash": "b65c6daa01e89ecd22338a88fbae40ce",
+    "mtime": 1796902040.5542548,
+    "seen": 1796902245.1736686,
+    "ast_hash": "fd9309397e5c36df97fdbb9b597658f0",
     "semantic_hash": ""
   },
   "config/cache.php": {
@@ -1956,9 +1956,9 @@
     "semantic_hash": ""
   },
   "database/migrations/0001_01_01_000000_create_users_table.php": {
-    "mtime": 1796805057.04097,
-    "seen": 1796805367.406198,
-    "ast_hash": "f52e51f3310719b8d89584472360ec04",
+    "mtime": 1796902023.2827017,
+    "seen": 1796902245.1736999,
+    "ast_hash": "8e04007beb5e5627f4bd23b6bb603fa1",
     "semantic_hash": ""
   },
   "database/migrations/0001_01_01_000001_create_cache_table.php": {
@@ -1992,9 +1992,9 @@
     "semantic_hash": ""
   },
   "database/seeders/SicDefaultDataSeeder.php": {
-    "mtime": 1796801998.2561896,
-    "seen": 1796802235.2457972,
-    "ast_hash": "b68fce29027dd9c4f0b08b92aa40ded3",
+    "mtime": 1796902109.254583,
+    "seen": 1796902245.1737204,
+    "ast_hash": "186b2acbc4645d7815de7b037213aac6",
     "semantic_hash": ""
   },
   "public/index.php": {
@@ -2268,9 +2268,9 @@
     "semantic_hash": ""
   },
   "routes/web.php": {
-    "mtime": 1796804751.289613,
-    "seen": 1796804857.6828406,
-    "ast_hash": "6eed1865568baec24502f7d1e54634fd",
+    "mtime": 1796902109.4014661,
+    "seen": 1796902245.17388,
+    "ast_hash": "bb25b49d6cb86e27124ba0d130ad97d8",
     "semantic_hash": ""
   },
   "tests/Feature/ExampleTest.php": {
@@ -2280,9 +2280,9 @@
     "semantic_hash": ""
   },
   "tests/Feature/SchemaAndSeederTest.php": {
-    "mtime": 1796801562.8571546,
-    "seen": 1796802235.245898,
-    "ast_hash": "c82e4860e5e2741e52a0cc8288e53c92",
+    "mtime": 1796901966.123301,
+    "seen": 1796902245.1739194,
+    "ast_hash": "6ade4582df64eb0a40b5a2dfb148c2e3",
     "semantic_hash": ""
   },
   "tests/TestCase.php": {
@@ -3228,15 +3228,15 @@
     "semantic_hash": ""
   },
   "docs/superpowers/plans/2026-12-08-laravel-mysql-migration.md": {
-    "mtime": 1796708396.492021,
-    "seen": 1796802235.246125,
-    "ast_hash": "851c2f074ad93bc2afb9b34121b46f6c",
+    "mtime": 1796897783.8854258,
+    "seen": 1796902245.1744351,
+    "ast_hash": "f89ee4b1a5dd42615f696afe0a50d0e6",
     "semantic_hash": ""
   },
   "docs/superpowers/specs/2026-12-08-laravel-mysql-migration-design.md": {
-    "mtime": 1796708159.8676105,
-    "seen": 1796802235.2461267,
-    "ast_hash": "abfb36ac3177581e640c338418453dfc",
+    "mtime": 1796897947.6643155,
+    "seen": 1796902245.174439,
+    "ast_hash": "55a0ce4f615f59b871b2c7d90ba7f1b7",
     "semantic_hash": ""
   },
   "public/robots.txt": {
@@ -9954,21 +9954,21 @@
     "semantic_hash": ""
   },
   "app/Http/Controllers/AuthController.php": {
-    "mtime": 1796804171.2209256,
-    "seen": 1796804229.1457934,
-    "ast_hash": "35534c8f5891d924340801b8f860c3f0",
+    "mtime": 1796902109.212325,
+    "seen": 1796902245.173502,
+    "ast_hash": "2d9495f05fbeced3de77fd1fd0f729ad",
     "semantic_hash": ""
   },
   "app/Http/Controllers/UserController.php": {
-    "mtime": 1796804171.3086078,
-    "seen": 1796804229.1457982,
-    "ast_hash": "45ddc75b1c2949a02d6d7a92376bc51e",
+    "mtime": 1796902109.2402618,
+    "seen": 1796902245.173543,
+    "ast_hash": "f0c4939f4025d1c1d2b904fab9824c87",
     "semantic_hash": ""
   },
   "app/Http/Middleware/EnsureActiveStaff.php": {
-    "mtime": 1796804170.6286037,
-    "seen": 1796804229.1457999,
-    "ast_hash": "6caf33b82ac4c50bad541ced6b9c4894",
+    "mtime": 1796902041.1630828,
+    "seen": 1796902245.173551,
+    "ast_hash": "59c5f5b1c42b170588042dc62855d6c9",
     "semantic_hash": ""
   },
   "app/Http/Middleware/EnsureTrueAdmin.php": {
@@ -9978,9 +9978,9 @@
     "semantic_hash": ""
   },
   "app/Http/Resources/UserResource.php": {
-    "mtime": 1796803632.1445377,
-    "seen": 1796803738.2349775,
-    "ast_hash": "24b350211a8efcf4a66f6063183f1b73",
+    "mtime": 1796902066.162409,
+    "seen": 1796902245.1735613,
+    "ast_hash": "a973750e89d6a8e1ebe40915671407fc",
     "semantic_hash": ""
   },
   "tests/Feature/StaffAuthAndUserManagementTest.php": {
@@ -10047,6 +10047,60 @@
     "mtime": 1796805261.8144202,
     "seen": 1796805367.4062917,
     "ast_hash": "8c8f59da050dde1d4a7301df301586ed",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/Concerns/HandlesAccountInputs.php": {
+    "mtime": 1796902066.3277075,
+    "seen": 1796902245.1735122,
+    "ast_hash": "ab82d8f0143ec40082fc8da5d5d9eea4",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/RequesterAuthController.php": {
+    "mtime": 1796902109.2249832,
+    "seen": 1796902245.1735375,
+    "ast_hash": "9b8876843d85f79deae9968d16668692",
+    "semantic_hash": ""
+  },
+  "app/Http/Middleware/EnsureActiveRequester.php": {
+    "mtime": 1796902041.298939,
+    "seen": 1796902245.1735487,
+    "ast_hash": "83870e46ac5a96f2c979b0d65d4230be",
+    "semantic_hash": ""
+  },
+  "app/Http/Resources/RequesterResource.php": {
+    "mtime": 1796902066.0206609,
+    "seen": 1796902245.1735575,
+    "ast_hash": "0c7a8e68879c45c4838e84c342865368",
+    "semantic_hash": ""
+  },
+  "app/Models/RequesterProfile.php": {
+    "mtime": 1796902023.4650135,
+    "seen": 1796902245.1736307,
+    "ast_hash": "02a335dc1fdfd14d8cae25e286071bf4",
+    "semantic_hash": ""
+  },
+  "app/Support/GuardSessionAuthorizer.php": {
+    "mtime": 1796902041.034726,
+    "seen": 1796902245.1736467,
+    "ast_hash": "f10d3655add46480f90a1170ffbaf4b1",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_12_10_000001_add_requester_profiles_and_booking_owner.php": {
+    "mtime": 1796902023.4159973,
+    "seen": 1796902245.1737146,
+    "ast_hash": "742da3cd2b67fad1fed2c4adca9a3f00",
+    "semantic_hash": ""
+  },
+  "tests/Feature/RequesterAuthTest.php": {
+    "mtime": 1796902153.2600436,
+    "seen": 1796902245.1739147,
+    "ast_hash": "4445a90657f2abd9d0e32f5068e35480",
+    "semantic_hash": ""
+  },
+  "CAPSTONE_PAPER_REVISION_GUIDE.md": {
+    "mtime": 1796897846.515012,
+    "seen": 1796902245.1744118,
+    "ast_hash": "f49407240b0173ff061359972591640d",
     "semantic_hash": ""
   },
   "package-lock.json": {

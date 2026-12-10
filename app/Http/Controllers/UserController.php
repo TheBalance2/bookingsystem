@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\HandlesAccountInputs;
 use App\Http\Resources\UserResource;
 use App\Models\ActivityLog;
 use App\Models\User;
@@ -15,19 +16,38 @@ use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
+    use HandlesAccountInputs;
+
     /**
-     * List all staff accounts sorted with True Administrators first, then by full name.
+     * List accounts filtered by ?role=staff|requester|all (defaults to staff).
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $users = User::query()
-            ->orderByRaw("CASE WHEN role = 'admin' THEN 0 ELSE 1 END ASC")
+        $rawRole = $request->query('role');
+        $roleFilter = ($rawRole === null || $rawRole === '')
+            ? 'staff'
+            : (is_string($rawRole) ? strtolower(trim($rawRole)) : $rawRole);
+
+        $validated = Validator::make(
+            ['role' => $roleFilter],
+            ['role' => ['required', 'string', Rule::in(['staff', 'requester', 'all'])]]
+        )->validate();
+
+        $query = User::query()
+            ->orderByRaw("CASE WHEN role = 'admin' THEN 0 WHEN role = 'facility_incharge' THEN 1 ELSE 2 END ASC")
             ->orderByRaw("LOWER(COALESCE(NULLIF(full_name, ''), email)) ASC")
-            ->orderBy('id')
-            ->get();
+            ->orderBy('id');
+
+        if ($validated['role'] === 'staff') {
+            $query->whereIn('role', ['admin', 'facility_incharge']);
+        } elseif ($validated['role'] === 'requester') {
+            $query->where('role', 'requester')->with('requesterProfile');
+        } else {
+            $query->with('requesterProfile');
+        }
 
         return response()->json([
-            'users' => UserResource::collection($users),
+            'users' => UserResource::collection($query->get()),
         ]);
     }
 
@@ -75,13 +95,15 @@ class UserController extends Controller
     }
 
     /**
-     * Update a staff account's profile, status, role, or optional password with last-admin guards.
+     * Update a staff or requester account's profile, status, or optional password with RBAC/last-admin guards.
      */
     public function update(Request $request, User $user): JsonResponse
     {
-        $input = $this->extractNormalizedInput($request, forUpdate: true);
+        $userInput = $this->extractNormalizedInput($request, forUpdate: true);
+        $profileInput = $this->extractRequesterProfileInputs($request, includeType: true);
+        $input = array_merge($userInput, $profileInput);
 
-        $validated = Validator::make($input, [
+        $rules = array_merge([
             'email' => ['sometimes', 'required', 'string', 'email', 'max:191', Rule::unique('users', 'email')->ignore($user->id)],
             'password' => array_merge(['sometimes'], $this->passwordRules(required: false)),
             'lastName' => ['sometimes', 'required', 'string', 'max:100'],
@@ -90,9 +112,11 @@ class UserController extends Controller
             'fullName' => ['sometimes', 'nullable', 'string', 'max:255'],
             'contactNumber' => ['sometimes', 'required', 'string', 'regex:/^09\d{9}$/'],
             'position' => ['sometimes', 'required', 'string', 'max:150'],
-            'role' => ['sometimes', 'required', Rule::in(['admin', 'facility_incharge'])],
+            'role' => ['sometimes', 'required', Rule::in(['admin', 'facility_incharge', 'requester'])],
             'status' => ['sometimes', 'required', Rule::in(['Active', 'Inactive'])],
-        ])->validate();
+        ], $this->requesterProfileRules(includeType: true, typeRequired: false));
+
+        $validated = Validator::make($input, $rules)->validate();
 
         $actorId = (int) $request->user()->id;
 
@@ -101,6 +125,24 @@ class UserController extends Controller
 
             $nextRole = $validated['role'] ?? $lockedUser->role;
             $nextStatus = $validated['status'] ?? $lockedUser->status;
+
+            if ($lockedUser->isRequester() && $nextRole !== 'requester') {
+                return response()->json([
+                    'message' => 'Requester accounts cannot be promoted to staff roles.',
+                    'errors' => [
+                        'role' => ['Requester accounts cannot be promoted to staff roles.'],
+                    ],
+                ], 422);
+            }
+
+            if ($lockedUser->isStaff() && $nextRole === 'requester') {
+                return response()->json([
+                    'message' => 'Staff accounts cannot be converted to requester accounts.',
+                    'errors' => [
+                        'role' => ['Staff accounts cannot be converted to requester accounts.'],
+                    ],
+                ], 422);
+            }
 
             if ((int) $lockedUser->id === $actorId && $nextStatus === 'Inactive') {
                 return response()->json([
@@ -126,16 +168,35 @@ class UserController extends Controller
             }
 
             $attributes = $this->buildUpdateAttributes($lockedUser, $validated);
-            $lockedUser->forceFill($attributes)->save();
+            if ($attributes !== []) {
+                $lockedUser->forceFill($attributes)->save();
+            }
+
+            if ($lockedUser->isRequester()) {
+                $existingProfile = $lockedUser->requesterProfile()->lockForUpdate()->first();
+                $profileAttributes = $this->buildRequesterProfileAttributes($validated, $existingProfile);
+
+                if ($profileAttributes !== []) {
+                    if ($existingProfile) {
+                        $existingProfile->forceFill($profileAttributes)->save();
+                    } else {
+                        $lockedUser->requesterProfile()->create(array_merge([
+                            'requester_type' => $profileAttributes['requester_type'] ?? 'Internal',
+                        ], $profileAttributes));
+                    }
+                }
+            }
+
+            $fresh = $lockedUser->fresh($lockedUser->isRequester() ? ['requesterProfile'] : []);
 
             return response()->json([
-                'user' => new UserResource($lockedUser->fresh()),
+                'user' => new UserResource($fresh),
             ]);
         });
     }
 
     /**
-     * Directly reset a staff user's password after re-authenticating the acting Administrator.
+     * Directly reset a staff or requester user's password after re-authenticating the acting Administrator.
      */
     public function resetPassword(Request $request, User $user): JsonResponse
     {
@@ -148,7 +209,7 @@ class UserController extends Controller
                 'newPassword' => $rawNewPassword,
             ],
             [
-                'adminPassword' => ['required', 'string'],
+                'adminPassword' => ['required', 'string', 'max:255'],
                 'newPassword' => $this->passwordRules(required: true),
             ]
         )->validate();
@@ -170,15 +231,16 @@ class UserController extends Controller
                 'password' => Hash::make($validated['newPassword']),
             ])->save();
 
+            $now = now('Asia/Manila');
             $actorName = Str::substr($freshActor->full_name ?: $freshActor->email, 0, 191);
             $rawTargetLabel = $user->full_name ? "{$user->full_name} ({$user->email})" : $user->email;
 
             ActivityLog::create([
                 'actor_user_id' => $freshActor->id,
                 'actor_uid' => (string) $freshActor->id,
-                'actor_email' => $freshActor->email,
+                'actor_email' => Str::substr($freshActor->email, 0, 191),
                 'actor_name' => $actorName,
-                'actor_role' => $freshActor->role,
+                'actor_role' => Str::substr($freshActor->role, 0, 50),
                 'action' => 'ACCOUNT_PASSWORD_RESET',
                 'category' => 'Account',
                 'target_id' => (string) $user->id,
@@ -187,8 +249,8 @@ class UserController extends Controller
                     'email' => $user->email,
                     'resetBy' => $freshActor->email,
                 ],
-                'month_key' => now()->format('Y-m'),
-                'created_at' => now(),
+                'month_key' => $now->format('Y-m'),
+                'created_at' => $now,
             ]);
         });
 
@@ -196,7 +258,7 @@ class UserController extends Controller
     }
 
     /**
-     * Permanently remove a staff account unless it is the current user or the last active Admin.
+     * Permanently remove a staff or requester account unless it is the current user or the last active Admin.
      */
     public function destroy(Request $request, User $user): JsonResponse
     {
@@ -225,20 +287,6 @@ class UserController extends Controller
 
             return response()->json(['ok' => true]);
         });
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function passwordRules(bool $required): array
-    {
-        $rules = ['string', 'min:8', 'regex:/[A-Za-z]/', 'regex:/\d/'];
-
-        if ($required) {
-            array_unshift($rules, 'required');
-        }
-
-        return $rules;
     }
 
     /**
@@ -302,15 +350,13 @@ class UserController extends Controller
                 continue;
             }
 
-            if ($canonical === 'status' && ($rawValue === null || $rawValue === '')) {
-                if (! $forUpdate) {
-                    $input['status'] = 'Active';
-                }
+            if ($canonical === 'status' && ! $forUpdate && ($rawValue === null || $rawValue === '')) {
+                $input['status'] = 'Active';
 
                 continue;
             }
 
-            $input[$canonical] = $rawValue;
+            $input[$canonical] = is_string($rawValue) ? trim($rawValue) : $rawValue;
         }
 
         return $input;
@@ -345,20 +391,9 @@ class UserController extends Controller
             $attributes['middle_initial'] = $this->normalizeMiddleInitial($validated['middleInitial'] ?? '');
         }
 
-        $hasNamePartChange = array_key_exists('lastName', $validated)
-            || array_key_exists('firstName', $validated)
-            || array_key_exists('middleInitial', $validated);
-
-        if ($hasNamePartChange) {
-            $lastName = $attributes['last_name'] ?? $user->last_name;
-            $firstName = $attributes['first_name'] ?? $user->first_name;
-            $middleInitial = $attributes['middle_initial'] ?? $user->middle_initial;
-            $explicitFullName = trim((string) ($validated['fullName'] ?? ''));
-            $attributes['full_name'] = $explicitFullName !== ''
-                ? $explicitFullName
-                : $this->formatCombinedName($lastName, $firstName, $middleInitial);
-        } elseif (! empty($validated['fullName'])) {
-            $attributes['full_name'] = $validated['fullName'];
+        $resolvedFullName = $this->resolveUpdatedFullName($user, $validated, $attributes);
+        if ($resolvedFullName !== null) {
+            $attributes['full_name'] = $resolvedFullName;
         }
 
         if (! empty($validated['password'])) {
@@ -375,32 +410,5 @@ class UserController extends Controller
             ->where('id', '!=', $excludedUserId)
             ->lockForUpdate()
             ->count();
-    }
-
-    private function normalizeMiddleInitial(?string $value): string
-    {
-        $cleaned = strtoupper(rtrim(trim((string) $value), '.'));
-
-        if ($cleaned === '' || preg_match('/^(N\/?A|N\.A\.?|NONE|-|\.)$/i', $cleaned) === 1) {
-            return 'N/A';
-        }
-
-        return $cleaned;
-    }
-
-    private function formatCombinedName(string $lastName, string $firstName, string $middleInitial): string
-    {
-        $last = trim($lastName);
-        $first = trim($firstName);
-        $mi = $this->normalizeMiddleInitial($middleInitial);
-
-        $miDisplay = $mi === 'N/A' ? '' : ($mi.'.');
-        $firstAndMi = trim(implode(' ', array_filter([$first, $miDisplay], fn (string $part) => $part !== '')));
-
-        if ($last !== '' && $firstAndMi !== '') {
-            return "{$last}, {$firstAndMi}";
-        }
-
-        return $last !== '' ? $last : $firstAndMi;
     }
 }

@@ -12,6 +12,7 @@ use App\Models\Driver;
 use App\Models\Equipment;
 use App\Models\Facility;
 use App\Models\FacilityImage;
+use App\Models\RequesterProfile;
 use App\Models\Setting;
 use App\Models\User;
 use App\Models\Vehicle;
@@ -25,10 +26,11 @@ class SchemaAndSeederTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_migrations_create_all_13_domain_tables_and_infrastructure_tables(): void
+    public function test_migrations_create_all_14_domain_tables_and_infrastructure_tables(): void
     {
         foreach ([
             'users',
+            'requester_profiles',
             'password_reset_tokens',
             'sessions',
             'cache',
@@ -48,6 +50,11 @@ class SchemaAndSeederTest extends TestCase
         ] as $table) {
             $this->assertTrue(Schema::hasTable($table), "Expected table [{$table}] to exist.");
         }
+
+        $this->assertTrue(
+            Schema::hasColumn('bookings', 'requester_user_id'),
+            'Expected column [bookings.requester_user_id] to exist.'
+        );
     }
 
     public function test_migrations_and_seeder_populate_normalized_sic_schema(): void
@@ -55,7 +62,8 @@ class SchemaAndSeederTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         $this->seed(DatabaseSeeder::class); // idempotent second run
 
-        $this->assertDatabaseCount('users', 2);
+        $this->assertDatabaseCount('users', 4);
+        $this->assertDatabaseCount('requester_profiles', 2);
         $this->assertDatabaseHas('users', [
             'email' => 'admin@sic.edu.ph',
             'role' => 'admin',
@@ -66,15 +74,36 @@ class SchemaAndSeederTest extends TestCase
             'role' => 'facility_incharge',
             'status' => 'Active',
         ]);
+        $this->assertDatabaseHas('users', [
+            'email' => 'requester.internal@sic.edu.ph',
+            'role' => 'requester',
+            'status' => 'Active',
+        ]);
+        $this->assertDatabaseHas('users', [
+            'email' => 'requester.external@example.com',
+            'role' => 'requester',
+            'status' => 'Active',
+        ]);
 
         $admin = User::where('email', 'admin@sic.edu.ph')->firstOrFail();
         $fic = User::where('email', 'fic@sic.edu.ph')->firstOrFail();
+        $internalReq = User::where('email', 'requester.internal@sic.edu.ph')->firstOrFail();
+        $externalReq = User::where('email', 'requester.external@example.com')->firstOrFail();
         $this->assertTrue($admin->isAdmin());
+        $this->assertTrue($admin->isStaff());
         $this->assertTrue($admin->isActive());
         $this->assertTrue(Hash::check('Admin@1234', $admin->password));
         $this->assertFalse($fic->isAdmin());
+        $this->assertTrue($fic->isStaff());
         $this->assertTrue($fic->isActive());
         $this->assertTrue(Hash::check('Fic@1234', $fic->password));
+        $this->assertTrue($internalReq->isRequester());
+        $this->assertFalse($internalReq->isStaff());
+        $this->assertTrue(Hash::check('Requester@1234', $internalReq->password));
+        $this->assertSame('Internal', $internalReq->requesterProfile?->requester_type);
+        $this->assertTrue($externalReq->isRequester());
+        $this->assertTrue(Hash::check('Requester@1234', $externalReq->password));
+        $this->assertSame('External', $externalReq->requesterProfile?->requester_type);
 
         $this->assertDatabaseCount('facilities', 6);
         $this->assertDatabaseCount('classrooms', 3);
@@ -216,6 +245,38 @@ class SchemaAndSeederTest extends TestCase
         $department = Department::firstOrFail();
         $driver = Driver::firstOrFail();
 
+        $tempRequester = User::create([
+            'email' => 'tempreq@sic.edu.ph',
+            'password' => Hash::make('ReqPass1'),
+            'last_name' => 'REQ',
+            'first_name' => 'TEMP',
+            'middle_initial' => 'N/A',
+            'full_name' => 'REQ, TEMP',
+            'contact_number' => '09170000099',
+            'position' => 'Internal Requester',
+            'role' => 'requester',
+            'status' => 'Active',
+        ]);
+
+        $profileDepartment = Department::create([
+            'category' => 'IBED',
+            'name' => 'Temp IBED Unit',
+            'head_name' => 'HEAD',
+            'status' => 'Active',
+            'sort_order' => 99,
+        ]);
+
+        $requesterProfile = RequesterProfile::create([
+            'user_id' => $tempRequester->id,
+            'requester_type' => 'Internal',
+            'department_id' => $profileDepartment->id,
+            'department' => $profileDepartment->name,
+            'parent_department' => $profileDepartment->category,
+        ]);
+
+        $this->assertSame($tempRequester->id, $requesterProfile->user->id);
+        $this->assertSame($profileDepartment->id, $requesterProfile->departmentRel->id);
+
         $booking = Booking::create([
             'reference_id' => 'SIC-2026-002',
             'user_type' => 'Internal',
@@ -223,6 +284,7 @@ class SchemaAndSeederTest extends TestCase
             'classroom_id' => $classroom->id,
             'department_id' => $department->id,
             'assigned_driver_id' => $driver->id,
+            'requester_user_id' => $tempRequester->id,
             'created_by_user_id' => $creator->id,
             'facility_name' => $facility->name,
             'classroom_name' => $classroom->name,
@@ -240,6 +302,16 @@ class SchemaAndSeederTest extends TestCase
             'status' => 'Approved',
         ]);
 
+        $this->assertSame($tempRequester->id, $booking->requester->id);
+        $this->assertCount(1, $tempRequester->submittedBookings);
+
+        $profileDepartment->delete();
+        $requesterProfile->refresh();
+        $this->assertNull($requesterProfile->department_id);
+
+        $tempRequester->delete();
+        $this->assertDatabaseMissing('requester_profiles', ['id' => $requesterProfile->id]);
+
         $facility->delete();
         $this->assertDatabaseCount('facility_images', 0);
 
@@ -256,6 +328,7 @@ class SchemaAndSeederTest extends TestCase
         $this->assertNull($booking->classroom_id);
         $this->assertNull($booking->department_id);
         $this->assertNull($booking->assigned_driver_id);
+        $this->assertNull($booking->requester_user_id);
         $this->assertNull($booking->created_by_user_id);
         $this->assertNull($log->actor_user_id);
         $this->assertNull($savedSetting->updated_by_user_id);

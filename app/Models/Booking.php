@@ -16,6 +16,7 @@ class Booking extends Model
         'classroom_id',
         'department_id',
         'assigned_driver_id',
+        'requester_user_id',
         'created_by_user_id',
         'first_name',
         'last_name',
@@ -105,6 +106,11 @@ class Booking extends Model
     public function assignedDriver(): BelongsTo
     {
         return $this->belongsTo(Driver::class, 'assigned_driver_id');
+    }
+
+    public function requester(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'requester_user_id');
     }
 
     public function createdByUser(): BelongsTo

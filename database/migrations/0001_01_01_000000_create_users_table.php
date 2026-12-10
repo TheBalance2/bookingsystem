@@ -21,7 +21,7 @@ return new class extends Migration
             $table->string('full_name', 255);
             $table->string('contact_number', 30);
             $table->string('position', 150);
-            $table->enum('role', ['admin', 'facility_incharge'])->default('facility_incharge');
+            $table->enum('role', ['admin', 'facility_incharge', 'requester'])->default('facility_incharge');
             $table->enum('status', ['Active', 'Inactive'])->default('Active');
             $table->foreignId('created_by_user_id')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('last_login_at')->nullable();

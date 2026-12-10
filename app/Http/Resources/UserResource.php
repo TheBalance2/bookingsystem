@@ -15,7 +15,7 @@ class UserResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        return [
+        $payload = [
             'uid' => (string) $this->id,
             'email' => $this->email,
             'lastName' => $this->last_name,
@@ -31,5 +31,14 @@ class UserResource extends JsonResource
             'updatedAt' => $this->updated_at?->toIso8601String(),
             'lastLoginAt' => $this->last_login_at?->toIso8601String(),
         ];
+
+        if ($this->role === 'requester') {
+            $this->resource->loadMissing('requesterProfile');
+            $payload['requesterProfile'] = $this->requesterProfile
+                ? RequesterResource::profilePayload($this->requesterProfile)
+                : null;
+        }
+
+        return $payload;
     }
 }
