@@ -2,12 +2,14 @@
 
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BookingController;
 use App\Http\Controllers\ClassroomController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\DriverController;
 use App\Http\Controllers\EquipmentController;
 use App\Http\Controllers\FacilityController;
 use App\Http\Controllers\MediaController;
+use App\Http\Controllers\PublicBookingController;
 use App\Http\Controllers\RequesterAuthController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\UserController;
@@ -29,9 +31,20 @@ Route::get('/api/requester/me', [RequesterAuthController::class, 'me']);
 
 Route::middleware('requester.active')->group(function () {
     Route::match(['put', 'patch'], '/api/requester/profile', [RequesterAuthController::class, 'updateProfile']);
+    Route::get('/api/requester/bookings', [PublicBookingController::class, 'requesterBookings']);
+    Route::post('/api/requester/bookings', [PublicBookingController::class, 'store']);
+    Route::post('/api/public/bookings', [PublicBookingController::class, 'store']);
+    Route::post('/api/public/bookings/lookup-receipt', [PublicBookingController::class, 'lookupReceipt'])
+        ->middleware('throttle:15,1,lookup-receipt');
+    Route::post('/api/public/bookings/{booking}/receipt', [PublicBookingController::class, 'uploadReceipt'])
+        ->whereNumber('booking')
+        ->middleware('throttle:10,1,upload-receipt');
 });
 
-// Public catalog, symlink-free facility media, and settings read routes
+// Public catalog, schedule, approved PDF payload, symlink-free facility media, and settings read routes
+Route::get('/api/public/schedule', [PublicBookingController::class, 'schedule']);
+Route::get('/api/public/bookings/{booking}/approved-pdf', [PublicBookingController::class, 'approvedPdf'])
+    ->whereNumber('booking');
 Route::get('/api/facilities', [FacilityController::class, 'index']);
 Route::get('/api/facilities/{facility}/images', [FacilityController::class, 'images']);
 Route::get('/media/facilities/{filename}', [MediaController::class, 'show'])->where('filename', '.+');
@@ -44,6 +57,15 @@ Route::get('/api/settings/{key}', [SettingController::class, 'show'])
 
 Route::middleware('staff.active')->group(function () {
     Route::post('/api/auth/reauthenticate', [AuthController::class, 'reauthenticate']);
+
+    Route::get('/api/bookings', [BookingController::class, 'index']);
+    Route::post('/api/bookings/special', [BookingController::class, 'storeSpecial']);
+    Route::match(['put', 'patch'], '/api/bookings/{booking}/status', [BookingController::class, 'updateStatus'])
+        ->whereNumber('booking');
+    Route::get('/api/bookings/{booking}/receipt', [BookingController::class, 'receipt'])
+        ->whereNumber('booking');
+    Route::get('/api/bookings/{booking}/letter-of-intent', [BookingController::class, 'letterOfIntent'])
+        ->whereNumber('booking');
 
     Route::get('/api/drivers', [DriverController::class, 'index']);
     Route::match(['put', 'patch'], '/api/settings/signatories', [SettingController::class, 'updateSignatories']);

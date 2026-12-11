@@ -1956,8 +1956,8 @@
     "semantic_hash": ""
   },
   "database/migrations/0001_01_01_000000_create_users_table.php": {
-    "mtime": 1796902023.2827017,
-    "seen": 1796902245.1736999,
+    "mtime": 1796902620.625309,
+    "seen": 1796980394.4498882,
     "ast_hash": "8e04007beb5e5627f4bd23b6bb603fa1",
     "semantic_hash": ""
   },
@@ -2268,9 +2268,9 @@
     "semantic_hash": ""
   },
   "routes/web.php": {
-    "mtime": 1796902109.4014661,
-    "seen": 1796902245.17388,
-    "ast_hash": "bb25b49d6cb86e27124ba0d130ad97d8",
+    "mtime": 1796980313.2633944,
+    "seen": 1796980394.4500237,
+    "ast_hash": "513033ab2a4d50fa3025e360a617d400",
     "semantic_hash": ""
   },
   "tests/Feature/ExampleTest.php": {
@@ -10101,6 +10101,54 @@
     "mtime": 1796897846.515012,
     "seen": 1796902245.1744118,
     "ast_hash": "f49407240b0173ff061359972591640d",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/BookingController.php": {
+    "mtime": 1796980146.758268,
+    "seen": 1796980394.4497461,
+    "ast_hash": "c628af4bcf0ca4287e052396bda31902",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/Concerns/HandlesBookingPayloads.php": {
+    "mtime": 1796980117.588601,
+    "seen": 1796980394.4497557,
+    "ast_hash": "b74c39d47ba975d8fe46674db3435f74",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/PublicBookingController.php": {
+    "mtime": 1796980146.6003163,
+    "seen": 1796980394.4497743,
+    "ast_hash": "1483af438462ccc6d523c28e58150ced",
+    "semantic_hash": ""
+  },
+  "app/Http/Requests/StoreBookingRequest.php": {
+    "mtime": 1796980117.6061893,
+    "seen": 1796980394.4497952,
+    "ast_hash": "f6eb443627040d6c1454c41e9f22ad10",
+    "semantic_hash": ""
+  },
+  "app/Http/Requests/UpdateBookingStatusRequest.php": {
+    "mtime": 1796980117.6200018,
+    "seen": 1796980394.4497974,
+    "ast_hash": "16e98248148774701150626f24767c28",
+    "semantic_hash": ""
+  },
+  "app/Http/Resources/BookingResource.php": {
+    "mtime": 1796980048.3462174,
+    "seen": 1796980394.4497995,
+    "ast_hash": "88a2ceccfaf5c5d0482b64850ba16d38",
+    "semantic_hash": ""
+  },
+  "app/Services/ConflictDetectionService.php": {
+    "mtime": 1796980048.1979263,
+    "seen": 1796980394.449843,
+    "ast_hash": "79b7ca078b91253ef6afb75c8a65ad4d",
+    "semantic_hash": ""
+  },
+  "tests/Feature/BookingLifecycleTest.php": {
+    "mtime": 1796980254.2819028,
+    "seen": 1796980394.450043,
+    "ast_hash": "898e96786835cfae120ed37d071e70c6",
     "semantic_hash": ""
   },
   "package-lock.json": {
