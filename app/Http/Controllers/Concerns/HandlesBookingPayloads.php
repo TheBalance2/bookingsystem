@@ -13,6 +13,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Services\ConflictDetectionService;
+use Carbon\CarbonInterface;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -178,19 +179,17 @@ trait HandlesBookingPayloads
         $collegeSchool = trim((string) ($validated['collegeSchool'] ?? ''));
         $officeHead = trim((string) ($validated['officeHead'] ?? ''));
 
-        if ($userType === 'Internal' && $profile) {
-            if ($departmentId === null && $profile->department_id !== null) {
+        $hasExplicitDepartment = $departmentId !== null || $departmentName !== '' || $collegeSchool !== '';
+
+        if ($userType === 'Internal' && $profile && ! $hasExplicitDepartment) {
+            if ($profile->department_id !== null) {
                 $departmentId = (int) $profile->department_id;
             }
-            if ($departmentName === '') {
-                $departmentName = trim((string) ($profile->department ?? ''));
-            }
+            $departmentName = trim((string) ($profile->department ?? ''));
             if ($parentDepartment === '') {
                 $parentDepartment = trim((string) ($profile->parent_department ?? ''));
             }
-            if ($collegeSchool === '') {
-                $collegeSchool = trim((string) ($profile->college_school ?? ''));
-            }
+            $collegeSchool = trim((string) ($profile->college_school ?? ''));
             if ($officeHead === '') {
                 $officeHead = trim((string) ($profile->office_head ?? ''));
             }
@@ -340,19 +339,7 @@ trait HandlesBookingPayloads
                 $conflictTarget,
                 &$writtenLoiPath
             ): array {
-                $setting = Setting::where('key', 'bookingId')->lockForUpdate()->first();
-                if (! $setting) {
-                    $setting = Setting::create([
-                        'key' => 'bookingId',
-                        'value' => [
-                            'prefix' => 'SIC',
-                            'year' => $now->format('Y'),
-                            'nextSequence' => 1,
-                        ],
-                        'updated_at' => $now,
-                    ]);
-                    $setting = Setting::where('key', 'bookingId')->lockForUpdate()->firstOrFail();
-                }
+                $setting = $this->lockBookingIdSetting($now);
 
                 $conflicts = $conflictService->findConflicts($conflictTarget, null, ['Approved'], lockForUpdate: true);
                 if ($conflicts !== []) {
@@ -468,6 +455,28 @@ trait HandlesBookingPayloads
         }
 
         return $result;
+    }
+
+    /**
+     * Lock (and lazily initialize) the settings.bookingId row to serialize approval & creation checks.
+     */
+    protected function lockBookingIdSetting(CarbonInterface $now): Setting
+    {
+        $setting = Setting::where('key', 'bookingId')->lockForUpdate()->first();
+        if (! $setting) {
+            Setting::insertOrIgnore([
+                'key' => 'bookingId',
+                'value' => json_encode([
+                    'prefix' => 'SIC',
+                    'year' => $now->format('Y'),
+                    'nextSequence' => 1,
+                ], JSON_THROW_ON_ERROR),
+                'updated_at' => $now,
+            ]);
+            $setting = Setting::where('key', 'bookingId')->lockForUpdate()->firstOrFail();
+        }
+
+        return $setting;
     }
 
     /**

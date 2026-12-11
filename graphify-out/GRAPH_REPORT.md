@@ -1,17 +1,17 @@
 # Graph Report - bookingsystem  (2026-12-11)
 
 ## Corpus Check
-- 448 files · ~1,109,294 words
+- 448 files · ~1,109,674 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 111 file(s) not represented in the graph (top: .css 91, (none) 17, .example 1)
 
 ## Summary
-- 3925 nodes · 7991 edges · 224 communities (173 shown, 51 thin omitted)
-- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 644 edges (avg confidence: 0.88)
+- 3928 nodes · 8002 edges · 233 communities (176 shown, 57 thin omitted)
+- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 647 edges (avg confidence: 0.88)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `9560ba9d`
+- Built from commit: `ae1cd8f4`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -50,7 +50,7 @@
 - moments/lib.js
 - motion.js
 - pdf-service.js
-- Illuminate\Http\JsonResponse
+- Controller
 - shader
 - ref_node_fs
 - ui.js
@@ -78,7 +78,7 @@
 - test-special-booking-email.js
 - 5. IT Panelist / Technical Defense Q&A Cheat Sheet
 - HandlesBookingPayloads.php
-- User
+- App\Models\Classroom
 - runWidth
 - dashboard-controller.js
 - Block 4: "Show Me the Code" Pinpoint Map
@@ -106,7 +106,7 @@
 - line-engraving/effect.js
 - bakeDraw
 - s
-- cmdShoot
+- die
 - calendar-view.js
 - silk-folds/effect.js
 - contour-lines/effect.js
@@ -131,6 +131,7 @@
 - email-service.js
 - admin-crud-view.js
 - gradient-mesh/effect.js
+- user-model.js
 - init
 - Photographs
 - tasteskill 2.5
@@ -160,6 +161,7 @@
 - idle-timeout.js
 - rate-limit-service.js
 - pElbow
+- 4. Complete Security Architecture (Defense-in-Depth)
 - product-render/auto.js
 - definePrint
 - Copy tells
@@ -168,7 +170,9 @@
 - department-model.js
 - equipment-model.js
 - facility-model.js
+- StaffAuthAndUserManagementTest
 - pick.mjs
+- App\Models\Department
 - _print-core/auto.js
 - tpAdd
 - Scene objects (`assets/objects/<id>`, runtime in `_scenes`)
@@ -180,6 +184,7 @@
 - browserChecks
 - staticChecks
 - opt
+- App\Models\Driver
 - scripts
 - logger.js
 - activity-log-model.js
@@ -202,9 +207,13 @@
 - require
 - ExampleTest
 - photo-chapters/moment.js
+- App\Models\Equipment
 - autoload-dev
 - extra
+- App\Models\Vehicle
 - word-highlight/moment.js
+- getApprovedConflictsLive
+- RequesterAuthTest
 - { color, normalizePalette, readPalette, GLSL_LIB }
 
 ## God Nodes (most connected - your core abstractions)
@@ -220,8 +229,6 @@
 10. `mountGlobe()` - 38 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `1. System Architecture — Section 3.5.1, Figures 5 & 6 (`pp. 31–33`)` --references--> `MediaController`  [INFERRED]
-  CAPSTONE_PAPER_REVISION_GUIDE.md → app/Http/Controllers/MediaController.php
 - `3. `facilities`` --references--> `Classroom`  [INFERRED]
   docs/superpowers/specs/2026-12-08-laravel-mysql-migration-design.md → app/Models/Classroom.php
 - `Firestore Workaround Collections Retired Cleanly` --references--> `EnsureActiveStaff`  [INFERRED]
@@ -230,11 +237,13 @@
   CAPSTONE_PAPER_REVISION_GUIDE.md → app/Http/Controllers/RequesterAuthController.php
 - `Task 5: Conflict Detection Service, Authenticated Requester & Staff Booking Lifecycle, Private Uploads & PDF Payload API` --references--> `archiveYear()`  [INFERRED]
   docs/superpowers/plans/2026-12-08-laravel-mysql-migration.md → resources/js/models/booking-model.js
+- `Task 1: Git Backup, Laravel 11 Scaffold, 13-Table MySQL Schema, Eloquent Models & Seeder` --references--> `SicDefaultDataSeeder`  [INFERRED]
+  docs/superpowers/plans/2026-12-08-laravel-mysql-migration.md → database/seeders/SicDefaultDataSeeder.php
 
 ## Import Cycles
 - None detected.
 
-## Communities (224 total, 51 thin omitted)
+## Communities (233 total, 57 thin omitted)
 
 ### Community 0 - "lib"
 Cohesion: 0.06
@@ -309,8 +318,8 @@ Cohesion: 0.07
 Nodes (38): addRing(), area(), args, bb, BOX, chains(), clipLine(), clipRing() (+30 more)
 
 ### Community 19 - "effects.mjs"
-Cohesion: 0.09
-Nodes (35): args, buildIndex(), CDP, checkFilters(), commands, die(), ENUMS, findChrome() (+27 more)
+Cohesion: 0.10
+Nodes (26): args, buildIndex(), checkFilters(), commands, ENUMS, FX, gallery(), INDEX (+18 more)
 
 ### Community 20 - "test-admin-ux-improvements.js"
 Cohesion: 0.16
@@ -342,7 +351,7 @@ Nodes (6): assert, fs, path, set(), vm, wirePaginationButtons()
 
 ### Community 27 - "utils.js"
 Cohesion: 0.07
-Nodes (18): escapeHtml(), formatExternalOrganization(), formatFacilityVisibilityLabel(), formatFilingDate(), formatSubmittedDateTime(), formatTime12(), formatTimeRange12(), formatVehicleList() (+10 more)
+Nodes (16): formatExternalOrganization(), formatFacilityVisibilityLabel(), formatFilingDate(), formatSubmittedDateTime(), formatTime12(), formatTimeRange12(), formatVehicleList(), getBookingLocation() (+8 more)
 
 ### Community 28 - "diagram.js"
 Cohesion: 0.09
@@ -366,11 +375,11 @@ Nodes (29): boxOf(), counts(), enter(), enterSteps(), fontsIn(), hostOf(), init(
 
 ### Community 33 - "pdf-service.js"
 Cohesion: 0.12
-Nodes (30): Block 4: "Show Me the Code" Pinpoint Map, applySignatoriesData(), buildBookingPdfDoc(), buildBookingPdfDownloadUrl(), buildReportPdf(), buildStandardBookingPdf(), drawSection2Row(), computeReportVerificationCode() (+22 more)
+Nodes (29): applySignatoriesData(), buildBookingPdfDoc(), buildBookingPdfDownloadUrl(), buildReportPdf(), buildStandardBookingPdf(), drawSection2Row(), computeReportVerificationCode(), decodeBookingPdfLinkPayload() (+21 more)
 
-### Community 34 - "Illuminate\Http\JsonResponse"
-Cohesion: 0.06
-Nodes (14): ActivityLogController, ClassroomController, {closure#1}(), Controller, {closure#1}(), DepartmentController, {closure#1}(), DriverController (+6 more)
+### Community 34 - "Controller"
+Cohesion: 0.14
+Nodes (4): ActivityLogController, Controller, PublicBookingController, SettingController
 
 ### Community 35 - "shader"
 Cohesion: 0.11
@@ -405,8 +414,8 @@ Cohesion: 0.14
 Nodes (26): actionbar(), DAY_NAMES, DAYS, daySet(), faq(), forms(), glowOnHover(), GROUNDS (+18 more)
 
 ### Community 43 - "booking-controller.js"
-Cohesion: 0.09
-Nodes (18): Flow 2: Submitting a Booking + External Receipt Upload (`booking.html`), applyDateRangeMinConstraints(), applyPrefillFacilityIfNeeded(), checkConflictAndRender(), getCheckedEquipment(), handleExtLoiFileChange(), hasPdfMagicBytes(), isAllowedDate() (+10 more)
+Cohesion: 0.10
+Nodes (15): applyDateRangeMinConstraints(), applyPrefillFacilityIfNeeded(), checkConflictAndRender(), getCheckedEquipment(), handleExtLoiFileChange(), isAllowedDate(), isPdfFile(), linkDateRange() (+7 more)
 
 ### Community 44 - "kit.js"
 Cohesion: 0.10
@@ -445,12 +454,12 @@ Cohesion: 0.18
 Nodes (14): buildCssBundle(), buildJsBundle(), CleanCSS, CSS_BUNDLES, DIST_DIR, fs, JavaScriptObfuscator, JS_BUNDLES (+6 more)
 
 ### Community 54 - "booking-model.js"
-Cohesion: 0.10
-Nodes (24): Task 7: Blade Views (with Requester Auth & My Bookings), Page Routes, Frontend `ApiClient` + 12 `fetch()`/Polling JS Models & Production Bundle Build, 5.4 Frontend Bridge (`api-client.js`, Polling & Notification Diff Adapter), archiveYear(), buildConflictIndex(), bulkRemove(), computeLookupKey(), create(), fallbackSha256Hex() (+16 more)
+Cohesion: 0.13
+Nodes (15): 5.4 Frontend Bridge (`api-client.js`, Polling & Notification Diff Adapter), archiveYear(), bulkRemove(), computeLookupKey(), create(), fallbackSha256Hex(), findByReferenceAndEmail(), findForReceipt() (+7 more)
 
 ### Community 55 - "_demo/shoot.mjs"
-Cohesion: 0.13
-Nodes (19): argv, buildIndex(), COSTS, DIR, encodePNG(), FITS, fwd(), hasScenes() (+11 more)
+Cohesion: 0.12
+Nodes (31): argv, buildIndex(), chrome(), cmdMake(), cmdProbe(), cmdShoot(), COSTS, decodePNG() (+23 more)
 
 ### Community 56 - "test-archive-before-delete.js"
 Cohesion: 0.13
@@ -469,16 +478,16 @@ Cohesion: 0.12
 Nodes (6): assert, createElement(), fs, makeEl(), path, vm
 
 ### Community 60 - "5. IT Panelist / Technical Defense Q&A Cheat Sheet"
-Cohesion: 0.22
-Nodes (9): 5. IT Panelist / Technical Defense Q&A Cheat Sheet, Q10: *"What if someone tries to open `/js/core/firebase-config.js` or `/firestore.rules` directly in the browser?"*, Q11: *"Wait—what if an IT expert asks if you used AI tools while building this?"*, Q1: *"Why did you use Firebase Firestore instead of a traditional MySQL database?"*, Q2: *"Isn't your Firebase API key visible on the frontend? Is that a security vulnerability?"*, Q4: *"How do you protect users' personal information (Data Privacy Act compliance) if the calendar is public?"*, Q6: *"How do you prevent someone from spamming 50 fake booking requests in a minute?"*, Q8: *"How do you prevent XSS (Cross-Site Scripting) attacks when requesters type `<script>` tags in the Purpose or Name fields?"* (+1 more)
+Cohesion: 0.17
+Nodes (12): Flow 2: Submitting a Booking + External Receipt Upload (`booking.html`), hasPdfMagicBytes(), 5. IT Panelist / Technical Defense Q&A Cheat Sheet, Q10: *"What if someone tries to open `/js/core/firebase-config.js` or `/firestore.rules` directly in the browser?"*, Q11: *"Wait—what if an IT expert asks if you used AI tools while building this?"*, Q1: *"Why did you use Firebase Firestore instead of a traditional MySQL database?"*, Q2: *"Isn't your Firebase API key visible on the frontend? Is that a security vulnerability?"*, Q4: *"How do you protect users' personal information (Data Privacy Act compliance) if the calendar is public?"* (+4 more)
 
 ### Community 61 - "HandlesBookingPayloads.php"
-Cohesion: 0.05
-Nodes (15): BookingController, {closure#1}(), {closure#1}(), {closure#2}(), {closure#3}(), HandlesBookingPayloads, MediaController, {closure#1}() (+7 more)
+Cohesion: 0.04
+Nodes (14): BookingController, {closure#1}(), {closure#1}(), {closure#2}(), {closure#3}(), HandlesBookingPayloads, {closure#1}(), {closure#2}() (+6 more)
 
-### Community 62 - "User"
-Cohesion: 0.13
-Nodes (7): {closure#1}(), {closure#2}(), {closure#3}(), {closure#1}(), {closure#1}(), User, CatalogSettingsAndAuditLogTest
+### Community 62 - "App\Models\Classroom"
+Cohesion: 0.26
+Nodes (3): ClassroomController, {closure#1}(), Classroom
 
 ### Community 63 - "runWidth"
 Cohesion: 0.12
@@ -489,12 +498,12 @@ Cohesion: 0.15
 Nodes (13): dataUrlToPdfBlobUrl(), downloadLetterOfIntentPdf(), getBookingDateBounds(), getCreatedAtMs(), getFilteredBookings(), getStatusFilteredBookings(), hasActiveSearchOrFilter(), listenBookings() (+5 more)
 
 ### Community 65 - "Block 4: "Show Me the Code" Pinpoint Map"
-Cohesion: 0.14
-Nodes (16): Block 3: The 5 Core System Flows, Core Layer (`js/core/`), Extra 3: Admin vs Facility-In-Charge Permissions, Flow 1: Public Homepage & Calendar (`index.html`), Flow 3: Staff Login, Role Separation & Live Revocation (`admin.html` → `dashboard.html`), Flow 4: Approving & Denying Bookings (`dashboard.html`), Flow 5: The Security Wall (Server-Side Defense-in-Depth), isAdmin() (+8 more)
+Cohesion: 0.13
+Nodes (19): Block 3: The 5 Core System Flows, Block 4: "Show Me the Code" Pinpoint Map, Core Layer (`js/core/`), Extra 3: Admin vs Facility-In-Charge Permissions, Flow 1: Public Homepage & Calendar (`index.html`), Flow 3: Staff Login, Role Separation & Live Revocation (`admin.html` → `dashboard.html`), Flow 4: Approving & Denying Bookings (`dashboard.html`), Flow 5: The Security Wall (Server-Side Defense-in-Depth) (+11 more)
 
 ### Community 66 - "Extra 5: Complete File-by-File Dictionary (Every File in 1 Line)"
-Cohesion: 0.10
-Nodes (18): Build & Compiled Output (`scripts/`, `dist/`, `css/`), Controllers Layer (`js/controllers/`), Extra 5: Complete File-by-File Dictionary (Every File in 1 Line), Models Layer (`js/models/`) — *ONLY layer touching Firestore / Auth*, PHP Backend (`api/`), Root Files, Services Layer (`js/services/`), Views & Vue Apps (`js/views/`, `js/vue-apps/`) (+10 more)
+Cohesion: 0.13
+Nodes (11): Build & Compiled Output (`scripts/`, `dist/`, `css/`), Controllers Layer (`js/controllers/`), Extra 5: Complete File-by-File Dictionary (Every File in 1 Line), Models Layer (`js/models/`) — *ONLY layer touching Firestore / Auth*, PHP Backend (`api/`), Root Files, Services Layer (`js/services/`), Views & Vue Apps (`js/views/`, `js/vue-apps/`) (+3 more)
 
 ### Community 67 - "soft-light-bars/effect.js"
 Cohesion: 0.24
@@ -514,7 +523,7 @@ Nodes (15): Adding an effect, Commands, Effects, Mount, Random pick, The list, B
 
 ### Community 71 - "Illuminate\Database\Eloquent\Model"
 Cohesion: 0.06
-Nodes (23): now(), ActivityLog, Booking, BookingEquipment, BookingVehicle, Classroom, Department, Driver (+15 more)
+Nodes (22): now(), ActivityLog, Booking, BookingEquipment, BookingVehicle, Department, Driver, Equipment (+14 more)
 
 ### Community 72 - "booking-form-view.js"
 Cohesion: 0.14
@@ -534,7 +543,7 @@ Nodes (15): exportBookingsToExcel(), exportBookingsToJson(), formatEquipmentText
 
 ### Community 76 - "D. Chapter 3: Methodology (`pp. 25 – 56`)"
 Cohesion: 0.05
-Nodes (41): 10. Functional & Non-Functional Requirements — Sections 3.6.1 & 3.6.2, Tables 10 & 11 (`pp. 47–49`), 11. Functional Decomposition — Section 3.6.3 & Figure 21 (`pp. 49–50`), 12. Technologies & Hardware/Software — Section 3.6.4, Tables 12 & 13 (`pp. 50–51`), 13. Development, Testing & Deployment — Sections 3.7.1, 3.7.2 (`Table 14`), 3.7.5 (`pp. 51–54`), 14. Technical Feasibility & Risk Table — Section 3.8.1 & Table 17 (`pp. 55–56`), 1. Approval Sheet (`p. ii`), 1. Executive Summary of Panelist Revisions, 1. System Architecture — Section 3.5.1, Figures 5 & 6 (`pp. 31–33`) (+33 more)
+Nodes (41): 10. Functional & Non-Functional Requirements — Sections 3.6.1 & 3.6.2, Tables 10 & 11 (`pp. 47–49`), 11. Functional Decomposition — Section 3.6.3 & Figure 21 (`pp. 49–50`), 12. Technologies & Hardware/Software — Section 3.6.4, Tables 12 & 13 (`pp. 50–51`), 13. Development, Testing & Deployment — Sections 3.7.1, 3.7.2 (`Table 14`), 3.7.5 (`pp. 51–54`), 14. Technical Feasibility & Risk Table — Section 3.8.1 & Table 17 (`pp. 55–56`), 1. Appendix C — Functional Test Cases (`pp. 79 – 98`), 1. Approval Sheet (`p. ii`), 1. Executive Summary of Panelist Revisions (+33 more)
 
 ### Community 77 - "Copy registers"
 Cohesion: 0.12
@@ -580,9 +589,9 @@ Nodes (12): resolveParams(), clamp(), f1(), fallback(), holdStill(), inkOf(), la
 Cohesion: 0.18
 Nodes (16): bakeDpr(), bakeDraw(), bakeOne(), grounds(), groundSpec(), liveOn(), mountAt(), nextBake() (+8 more)
 
-### Community 90 - "cmdShoot"
-Cohesion: 0.29
-Nodes (12): chrome(), cmdMake(), cmdProbe(), cmdShoot(), decodePNG(), defaultProfile(), die(), findChrome() (+4 more)
+### Community 90 - "die"
+Cohesion: 0.27
+Nodes (9): CDP, die(), findChrome(), inProject(), launch(), perf(), serve(), shot() (+1 more)
 
 ### Community 91 - "calendar-view.js"
 Cohesion: 0.28
@@ -609,12 +618,12 @@ Cohesion: 0.17
 Nodes (11): GPU cost, Limits, Mount, Mount, Never, Objects and prints (`assets/objects`), Posters, Product renders (+3 more)
 
 ### Community 97 - "Illuminate\Http\Request"
-Cohesion: 0.08
-Nodes (19): AuthController, {closure#4}(), EnsureActiveRequester, EnsureActiveStaff, EnsureTrueAdmin, RequesterResource, UserResource, GuardSessionAuthorizer (+11 more)
+Cohesion: 0.09
+Nodes (20): AuthController, {closure#1}(), {closure#2}(), {closure#3}(), {closure#1}(), EnsureActiveRequester, {closure#1}(), EnsureActiveStaff (+12 more)
 
 ### Community 98 - "UserController"
-Cohesion: 0.18
-Nodes (5): HandlesAccountInputs, RequesterAuthController, {closure#1}(), {closure#3}(), UserController
+Cohesion: 0.11
+Nodes (9): HandlesAccountInputs, {closure#4}(), RequesterAuthController, {closure#1}(), {closure#3}(), UserController, RequesterResource, UserResource (+1 more)
 
 ### Community 99 - "config"
 Cohesion: 0.17
@@ -657,8 +666,8 @@ Cohesion: 0.24
 Nodes (10): CAM, cross(), dot(), fitCamera(), FORMS, LABELS, NAMES, norm() (+2 more)
 
 ### Community 109 - "CatalogSettingsAndAuditLogTest.php"
-Cohesion: 0.06
-Nodes (10): {closure#1}(), UserFactory, DatabaseSeeder, SicDefaultDataSeeder, Task 4: Requester Accounts Schema (`requester_profiles` & `bookings.requester_user_id`), Dual-Guard Session Auth, Registration/Login API & Staff Guard Hardening, ExampleTest, RequesterAuthTest, SchemaAndSeederTest (+2 more)
+Cohesion: 0.07
+Nodes (10): {closure#1}(), MediaController, 1. System Architecture — Section 3.5.1, Figures 5 & 6 (`pp. 31–33`), UserFactory, DatabaseSeeder, SicDefaultDataSeeder, Database Seeding (`SicDefaultDataSeeder`), ExampleTest (+2 more)
 
 ### Community 112 - "email-service.js"
 Cohesion: 0.40
@@ -671,6 +680,10 @@ Nodes (8): canEditCatalog(), renderClassroomsTable(), renderDepartmentsTable(), 
 ### Community 114 - "gradient-mesh/effect.js"
 Cohesion: 0.33
 Nodes (9): ADD, at(), DEAL, L(), mount(), params, sat(), tones() (+1 more)
+
+### Community 115 - "user-model.js"
+Cohesion: 0.31
+Nodes (7): createProfile(), getAll(), getProfile(), listenAll(), normalizeNameFields(), normalizeProfile(), update()
 
 ### Community 116 - "init"
 Cohesion: 0.20
@@ -721,7 +734,7 @@ Cohesion: 0.22
 Nodes (9): attrs(), cssRefs(), jsRefs(), kindOf(), local(), metas(), refsOf(), stripRef() (+1 more)
 
 ### Community 128 - "FacilityController.php"
-Cohesion: 0.18
+Cohesion: 0.19
 Nodes (6): {closure#1}(), {closure#2}(), {closure#3}(), {closure#4}(), {closure#5}(), FacilityController
 
 ### Community 129 - "composer.json"
@@ -729,8 +742,8 @@ Cohesion: 0.22
 Nodes (8): description, keywords, license, minimum-stability, name, prefer-stable, $schema, type
 
 ### Community 130 - "San Isidro College Digital Reservation System — Technical & Security Defense Guide"
-Cohesion: 0.09
-Nodes (22): 10. Source Code & Credential Protection, 1. 60-Second System Summary (How to Introduce It), 2.1 Technology Stack, 2.2 MVC Architectural Rules (Why the Code Is Structured This Way), 2.3 Cloud Firestore Data Architecture (14 Collections), 2. How the System Was Built (Architecture & Tech Stack), 2. Zero-PII Public Data Isolation & Cryptographic Receipt Lookup, 3.1 Public Landing Page & Synchronized Availability Calendar (`index.html`) (+14 more)
+Cohesion: 0.15
+Nodes (12): 1. 60-Second System Summary (How to Introduce It), 2.1 Technology Stack, 2.2 MVC Architectural Rules (Why the Code Is Structured This Way), 2.3 Cloud Firestore Data Architecture (14 Collections), 2. How the System Was Built (Architecture & Tech Stack), 3.1 Public Landing Page & Synchronized Availability Calendar (`index.html`), 3.2 Internal & External Reservation Forms (`booking.html`, `booking-controller.js`), 3.3 Official PDF Form Generator (`pdf-service.js`) (+4 more)
 
 ### Community 131 - "settings-controller.js"
 Cohesion: 0.39
@@ -787,6 +800,10 @@ Nodes (7): checkAndConsume(), evaluateLocalLimit(), formatWaitTime(), getServerE
 ### Community 144 - "pElbow"
 Cohesion: 0.62
 Nodes (7): joint(), outline(), P(), pCurve(), pElbow(), pLine(), r1()
+
+### Community 145 - "4. Complete Security Architecture (Defense-in-Depth)"
+Cohesion: 0.20
+Nodes (10): 10. Source Code & Credential Protection, 2. Zero-PII Public Data Isolation & Cryptographic Receipt Lookup, 3. Authentication & Session Hardening, 4. Anti-Spam Rate Limiting & Abuse Controls (NFR-02), 4. Complete Security Architecture (Defense-in-Depth), 5. Input Validation, XSS Prevention & Injection Protection, 6. File Upload Security (Magic-Byte Verification), 7. HTTP Security Headers & Content Security Policy (CSP) (+2 more)
 
 ### Community 146 - "product-render/auto.js"
 Cohesion: 0.21
@@ -928,16 +945,20 @@ Nodes (3): autoload-dev, psr-4, Tests\\
 Cohesion: 0.67
 Nodes (3): extra, laravel, dont-discover
 
+### Community 213 - "getApprovedConflictsLive"
+Cohesion: 0.31
+Nodes (9): Task 7: Blade Views (with Requester Auth & My Bookings), Page Routes, Frontend `ApiClient` + 12 `fetch()`/Polling JS Models & Production Bundle Build, buildConflictIndex(), findApprovedConflicts(), getApprovedConflictsLive(), getPublicScheduleConflicts(), hasScheduleConflict(), normalizeFacilityForConflict(), 3.5 Dual-Role Management Portal (`admin.html`, `dashboard.html`) (+1 more)
+
 ## Knowledge Gaps
 - **13 isolated node(s):** `{ color, normalizePalette, readPalette, GLSL_LIB }`, `External Reservation Review Workflow`, `Internal Reservation Review Workflow`, `Audit Reports & Excel Export`, `Campus Resource Management` (+8 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1435 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **51 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **57 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `init()` connect `init` to `loop`, `Illuminate\Database\Eloquent\Model`?**
-  _High betweenness centrality (0.252) - this node is a cross-community bridge._
+  _High betweenness centrality (0.247) - this node is a cross-community bridge._
 - **Are the 51 inferred relationships involving `lib()` (e.g. with `arrive()` and `audit()`) actually correct?**
   _`lib()` has 51 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `{ color, normalizePalette, readPalette, GLSL_LIB }`, `External Reservation Review Workflow`, `Internal Reservation Review Workflow` to the rest of the system?**
@@ -945,7 +966,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `lib` be split into smaller, more focused modules?**
   _Cohesion score 0.05791505791505792 - nodes in this community are weakly interconnected._
 - **Why does `now()` connect `Illuminate\Database\Eloquent\Model` to `Illuminate\Http\Request`, `init`?**
-  _High betweenness centrality (0.252) - this node is a cross-community bridge._
+  _High betweenness centrality (0.246) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `shader()` (e.g. with `fx.js` and `draw()`) actually correct?**
   _`shader()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **Should `reports-app.js` be split into smaller, more focused modules?**

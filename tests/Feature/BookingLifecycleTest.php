@@ -17,6 +17,7 @@ use Database\Seeders\SicDefaultDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -926,5 +927,111 @@ class BookingLifecycleTest extends TestCase
             'email' => $external->email,
             'dataUrl' => $this->createImageDataUrl('jpeg'),
         ])->assertStatus(429);
+    }
+
+    public function test_explicit_booking_department_overrides_requester_profile_and_approval_locks_settings_before_booking(): void
+    {
+        $itDept = Department::where('name', 'School of Information Technology')->firstOrFail();
+        $itDept->forceFill(['head_name' => 'DEAN IT'])->save();
+
+        $nursingDept = Department::where('name', 'School of Nursing')->firstOrFail();
+        $nursingDept->forceFill(['head_name' => 'DEAN NURSING'])->save();
+
+        $internal = $this->loginAsInternalRequester();
+        $internal->requesterProfile()->update([
+            'department_id' => $itDept->id,
+            'department' => $itDept->name,
+            'parent_department' => 'College',
+            'college_school' => $itDept->name,
+            'office_head' => 'DEAN IT',
+        ]);
+
+        // 1. Explicit different catalog department & collegeSchool (without departmentId or officeHead)
+        $res1 = $this->postJson('/api/public/bookings', $this->internalBookingPayload([
+            'department' => 'School of Nursing',
+            'parentDepartment' => 'College',
+            'collegeSchool' => 'School of Nursing',
+            'officeHead' => '',
+        ]))->assertStatus(201);
+
+        $booking1 = Booking::findOrFail($res1->json('id'));
+        $this->assertSame($nursingDept->id, $booking1->department_id);
+        $this->assertSame('School of Nursing', $booking1->department);
+        $this->assertSame('School of Nursing', $booking1->college_school);
+        $this->assertSame('DEAN NURSING', $booking1->office_head);
+
+        // 2. Explicit department string only (omitting collegeSchool, parentDepartment, officeHead)
+        $res2 = $this->postJson('/api/public/bookings', $this->internalBookingPayload([
+            'startDate' => '2026-12-24',
+            'endDate' => '2026-12-24',
+            'department' => 'School of Nursing',
+            'parentDepartment' => '',
+            'collegeSchool' => '',
+            'officeHead' => '',
+        ]))->assertStatus(201);
+
+        $booking2 = Booking::findOrFail($res2->json('id'));
+        $this->assertSame($nursingDept->id, $booking2->department_id);
+        $this->assertSame('School of Nursing', $booking2->college_school);
+        $this->assertSame('DEAN NURSING', $booking2->office_head);
+
+        // 3. Explicit non-catalog custom department does NOT leak profile's department_id or office_head
+        $res3 = $this->postJson('/api/public/bookings', $this->internalBookingPayload([
+            'startDate' => '2026-12-25',
+            'endDate' => '2026-12-25',
+            'department' => 'Campus Ministry',
+            'parentDepartment' => '',
+            'collegeSchool' => '',
+            'officeHead' => '',
+        ]))->assertStatus(201);
+
+        $booking3 = Booking::findOrFail($res3->json('id'));
+        $this->assertNull($booking3->department_id);
+        $this->assertSame('Campus Ministry', $booking3->department);
+        $this->assertNull($booking3->parent_department);
+        $this->assertNull($booking3->college_school);
+        $this->assertNull($booking3->office_head);
+
+        // 4. Omitting both department and collegeSchool falls back cleanly to profile defaults
+        $res4 = $this->postJson('/api/public/bookings', $this->internalBookingPayload([
+            'startDate' => '2026-12-26',
+            'endDate' => '2026-12-26',
+            'department' => '',
+            'parentDepartment' => '',
+            'collegeSchool' => '',
+            'officeHead' => '',
+        ]))->assertStatus(201);
+
+        $booking4 = Booking::findOrFail($res4->json('id'));
+        $this->assertSame($itDept->id, $booking4->department_id);
+        $this->assertSame($itDept->name, $booking4->department);
+        $this->assertSame('DEAN IT', $booking4->office_head);
+
+        // 5. Approval acquires bookingId settings lock before locking the target booking row
+        $this->loginAsFic();
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+
+        $this->patchJson("/api/bookings/{$booking1->id}/status", ['status' => 'Approved'])
+            ->assertOk()
+            ->assertJsonPath('booking.status', 'Approved');
+
+        $queries = array_map(fn (array $entry): string => strtolower($entry['query']), DB::getQueryLog());
+        DB::disableQueryLog();
+
+        $settingsLockIndex = null;
+        $bookingLockIndex = null;
+        foreach ($queries as $idx => $sql) {
+            if ($settingsLockIndex === null && str_contains($sql, 'from "settings"') && str_contains($sql, '"key" = ?')) {
+                $settingsLockIndex = $idx;
+            }
+            if ($settingsLockIndex !== null && $bookingLockIndex === null && str_contains($sql, 'from "bookings"') && str_contains($sql, '"id" = ?')) {
+                $bookingLockIndex = $idx;
+            }
+        }
+
+        $this->assertNotNull($settingsLockIndex, 'Expected settings(bookingId) lock query during approval.');
+        $this->assertNotNull($bookingLockIndex, 'Expected target booking lock query after settings lock.');
+        $this->assertLessThan($bookingLockIndex, $settingsLockIndex);
     }
 }

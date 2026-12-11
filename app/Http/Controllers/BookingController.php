@@ -74,6 +74,10 @@ class BookingController extends Controller
         $validated = $request->validated();
 
         $result = DB::transaction(function () use ($booking, $validated, $conflictService): array {
+            if ($validated['status'] === 'Approved') {
+                $this->lockBookingIdSetting(now('Asia/Manila'));
+            }
+
             $locked = Booking::with(['vehicles', 'equipments'])
                 ->whereKey($booking->id)
                 ->lockForUpdate()
