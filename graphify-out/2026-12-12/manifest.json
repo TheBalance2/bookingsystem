@@ -2268,9 +2268,9 @@
     "semantic_hash": ""
   },
   "routes/web.php": {
-    "mtime": 1796980313.2633944,
-    "seen": 1796980394.4500237,
-    "ast_hash": "513033ab2a4d50fa3025e360a617d400",
+    "mtime": 1797061895.2546177,
+    "seen": 1797062049.0264053,
+    "ast_hash": "dbadf391bd35e3180f07e5c2a5da3e82",
     "semantic_hash": ""
   },
   "tests/Feature/ExampleTest.php": {
@@ -10104,9 +10104,9 @@
     "semantic_hash": ""
   },
   "app/Http/Controllers/BookingController.php": {
-    "mtime": 1796980853.0724385,
-    "seen": 1796980914.6920738,
-    "ast_hash": "f58b32054cf4bca7937163526ccbf312",
+    "mtime": 1797061961.837182,
+    "seen": 1797062049.0261164,
+    "ast_hash": "ce00b6754d24257acb8cb58662027adc",
     "semantic_hash": ""
   },
   "app/Http/Controllers/Concerns/HandlesBookingPayloads.php": {
@@ -10149,6 +10149,36 @@
     "mtime": 1796980859.9038937,
     "seen": 1796980914.6922581,
     "ast_hash": "0bc8251fec64e07bd487a0140074d369",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/EmailController.php": {
+    "mtime": 1797061886.6593513,
+    "seen": 1797062049.026135,
+    "ast_hash": "b424453614bb5704309658bc2a9e3eb7",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/RateLimitController.php": {
+    "mtime": 1797061969.6355927,
+    "seen": 1797062049.026145,
+    "ast_hash": "0bf455318135600eff7f53e514935755",
+    "semantic_hash": ""
+  },
+  "app/Mail/ReservationNotificationMail.php": {
+    "mtime": 1797061861.1066945,
+    "seen": 1797062049.0261695,
+    "ast_hash": "fec99964a6df13e473d04b5c0be4a546",
+    "semantic_hash": ""
+  },
+  "resources/views/emails/reservation-notification.blade.php": {
+    "mtime": 1797061870.5096188,
+    "seen": 1797062049.0263941,
+    "ast_hash": "017120250a0519d3cfc6baf3b5fbbf84",
+    "semantic_hash": ""
+  },
+  "tests/Feature/BookingAdminAndMailTest.php": {
+    "mtime": 1797061978.5926375,
+    "seen": 1797062049.0264275,
+    "ast_hash": "6d5aad83e15bb5fe85e6c19b9bd67f75",
     "semantic_hash": ""
   },
   "package-lock.json": {

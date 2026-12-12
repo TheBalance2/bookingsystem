@@ -1,7 +1,7 @@
 # Graph Report - bookingsystem  (2026-12-12)
 
 ## Corpus Check
-- 453 files · ~1,116,753 words
+- 453 files · ~1,116,867 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 111 file(s) not represented in the graph (top: .css 91, (none) 17, .example 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `5a2d4913`
+- Built from commit: `6feb77df`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -963,7 +963,7 @@ Nodes (9): Task 7: Blade Views (with Requester Auth & My Bookings), Page Routes,
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `init()` connect `init` to `loop`?**
-  _High betweenness centrality (0.270) - this node is a cross-community bridge._
+  _High betweenness centrality (0.276) - this node is a cross-community bridge._
 - **Are the 51 inferred relationships involving `lib()` (e.g. with `arrive()` and `audit()`) actually correct?**
   _`lib()` has 51 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `{ color, normalizePalette, readPalette, GLSL_LIB }`, `External Reservation Review Workflow`, `Internal Reservation Review Workflow` to the rest of the system?**
@@ -971,7 +971,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `lib` be split into smaller, more focused modules?**
   _Cohesion score 0.05791505791505792 - nodes in this community are weakly interconnected._
 - **Why does `now()` connect `init` to `Illuminate\Http\Request`, `Illuminate\Database\Eloquent\Model`?**
-  _High betweenness centrality (0.270) - this node is a cross-community bridge._
+  _High betweenness centrality (0.275) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `shader()` (e.g. with `fx.js` and `draw()`) actually correct?**
   _`shader()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **Should `reports-app.js` be split into smaller, more focused modules?**

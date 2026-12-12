@@ -399,6 +399,7 @@ class BookingAdminAndMailTest extends TestCase
             ->firstOrFail();
 
         $this->assertSame('SIC-2025-111', $restored1->reference_id);
+        $this->assertSame('09171112233', $restored1->contact_number);
         $this->assertSame(1765000000, $restored1->created_at?->getTimestamp());
         $this->assertNull($restored1->requester_user_id);
         $this->assertNull($restored1->letter_of_intent_path);
@@ -416,6 +417,7 @@ class BookingAdminAndMailTest extends TestCase
         $restored2 = Booking::with('equipments')
             ->where('legacy_doc_id', 'fs_def456')
             ->firstOrFail();
+        $this->assertSame('09174445566', $restored2->contact_number);
         $this->assertNull($restored2->facility_id);
         $this->assertSame('Removed Legacy Hall', $restored2->facility_name);
         $this->assertSame(1760000000, $restored2->denied_at?->getTimestamp());
@@ -451,6 +453,36 @@ class BookingAdminAndMailTest extends TestCase
 
         // settings.bookingId.nextSequence must remain completely untouched
         $this->assertSame(42, Setting::getValue('bookingId')['nextSequence']);
+
+        // Impossible calendar dates safely fall back to valid dates instead of passing through raw
+        $this->postJson('/api/bookings/restore-backup', [
+            'items' => [
+                [
+                    '_docId' => 'fs_bad_date',
+                    'referenceId' => 'SIC-2025-113',
+                    'userType' => 'Internal',
+                    'firstName' => 'ANA',
+                    'lastName' => 'CRUZ',
+                    'contactNumber' => '09175556677',
+                    'email' => 'ana@sic.edu.ph',
+                    'startDate' => '2025-02-31',
+                    'endDate' => '2025-99-99',
+                    'startTime' => '09:00',
+                    'endTime' => '11:00',
+                    'purpose' => 'Invalid Calendar Date Fallback',
+                    '_createdAtIso' => '2025-02-15T10:00:00Z',
+                ],
+            ],
+        ])->assertOk()
+            ->assertExactJson([
+                'restoredCount' => 1,
+                'skippedCount' => 0,
+            ]);
+
+        $restoredBadDate = Booking::where('legacy_doc_id', 'fs_bad_date')->firstOrFail();
+        $this->assertSame('2025-02-15', $restoredBadDate->start_date?->format('Y-m-d'));
+        $this->assertSame('2025-02-15', $restoredBadDate->end_date?->format('Y-m-d'));
+        $this->assertSame('09175556677', $restoredBadDate->contact_number);
     }
 
     public function test_rate_limiter_enforces_email_and_ip_limits_across_aliases_and_mints_tokens(): void

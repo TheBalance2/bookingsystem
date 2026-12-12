@@ -41,6 +41,7 @@ class BookingController extends Controller
         'collegeSchool' => true,
         'officeHead' => true,
         'position' => true,
+        'contactNumber' => true,
         'employeeId' => true,
         'address' => true,
         'shortAddress' => true,
@@ -694,7 +695,8 @@ class BookingController extends Controller
         $driverPhone = $this->extractSafeString($clean['assignedDriverPhone'] ?? null, 30);
         $driverId = $this->resolveRestoreDriverId($clean['assignedDriverId'] ?? null, $driverName !== '' ? $driverName : null);
 
-        $startDate = $this->parseRestoreDate($clean['startDate'] ?? ($clean['date'] ?? null))
+        $startDate = $this->parseRestoreDate($clean['startDate'] ?? null)
+            ?? $this->parseRestoreDate($clean['date'] ?? null)
             ?? $createdAt->format('Y-m-d');
         $endDate = $this->parseRestoreDate($clean['endDate'] ?? null) ?? $startDate;
         if ($endDate < $startDate) {
@@ -916,8 +918,14 @@ class BookingController extends Controller
     {
         if (is_string($value)) {
             $trimmed = trim($value);
-            if (preg_match('/^(\d{4}-\d{2}-\d{2})/', $trimmed, $matches) === 1) {
-                return $matches[1];
+            if (preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $trimmed, $matches) === 1) {
+                $year = (int) $matches[1];
+                $month = (int) $matches[2];
+                $day = (int) $matches[3];
+
+                return checkdate($month, $day, $year)
+                    ? sprintf('%04d-%02d-%02d', $year, $month, $day)
+                    : null;
             }
         }
 
