@@ -6,10 +6,12 @@ use App\Http\Controllers\BookingController;
 use App\Http\Controllers\ClassroomController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\DriverController;
+use App\Http\Controllers\EmailController;
 use App\Http\Controllers\EquipmentController;
 use App\Http\Controllers\FacilityController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\PublicBookingController;
+use App\Http\Controllers\RateLimitController;
 use App\Http\Controllers\RequesterAuthController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\UserController;
@@ -55,11 +57,18 @@ Route::get('/api/equipments', [EquipmentController::class, 'index']);
 Route::get('/api/settings/{key}', [SettingController::class, 'show'])
     ->whereIn('key', ['bookingId', 'signatories', 'system']);
 
+// Public rate limiter & guarded notification email endpoints (including legacy .php aliases)
+Route::post('/api/rate-limit', [RateLimitController::class, 'check']);
+Route::post('/api/rate-limit.php', [RateLimitController::class, 'check']);
+Route::post('/api/send-email', [EmailController::class, 'send']);
+Route::post('/api/send-email.php', [EmailController::class, 'send']);
+
 Route::middleware('staff.active')->group(function () {
     Route::post('/api/auth/reauthenticate', [AuthController::class, 'reauthenticate']);
 
     Route::get('/api/bookings', [BookingController::class, 'index']);
     Route::post('/api/bookings/special', [BookingController::class, 'storeSpecial']);
+    Route::post('/api/bookings/purge-expired-denied', [BookingController::class, 'purgeExpiredDenied']);
     Route::match(['put', 'patch'], '/api/bookings/{booking}/status', [BookingController::class, 'updateStatus'])
         ->whereNumber('booking');
     Route::get('/api/bookings/{booking}/receipt', [BookingController::class, 'receipt'])
@@ -73,6 +82,15 @@ Route::middleware('staff.active')->group(function () {
 });
 
 Route::middleware(['staff.active', 'staff.admin'])->group(function () {
+    Route::post('/api/bookings/archive-year', [BookingController::class, 'archiveYear']);
+    Route::post('/api/bookings/restore-archived', [BookingController::class, 'restoreArchived']);
+    Route::post('/api/bookings/bulk-delete', [BookingController::class, 'bulkDelete']);
+    Route::post('/api/bookings/restore-backup', [BookingController::class, 'restoreBackup']);
+    Route::post('/api/bookings/{booking}/archive', [BookingController::class, 'archive'])
+        ->whereNumber('booking');
+    Route::delete('/api/bookings/{booking}', [BookingController::class, 'destroy'])
+        ->whereNumber('booking');
+
     Route::get('/api/users', [UserController::class, 'index']);
     Route::post('/api/users', [UserController::class, 'store']);
     Route::match(['put', 'patch'], '/api/users/{user}', [UserController::class, 'update']);
