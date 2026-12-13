@@ -30,6 +30,7 @@ class User extends Authenticatable
         'position',
         'role',
         'status',
+        'email_verified_at',
         'created_by_user_id',
         'last_login_at',
     ];
@@ -53,6 +54,7 @@ class User extends Authenticatable
     {
         return [
             'password' => 'hashed',
+            'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
         ];
     }
@@ -100,5 +102,10 @@ class User extends Authenticatable
     public function isActive(): bool
     {
         return $this->status === 'Active';
+    }
+
+    public function hasVerifiedEmail(): bool
+    {
+        return $this->email_verified_at !== null;
     }
 }

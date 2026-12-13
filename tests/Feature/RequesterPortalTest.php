@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 class RequesterPortalTest extends TestCase
@@ -60,6 +63,8 @@ class RequesterPortalTest extends TestCase
 
     public function test_requester_me_returns_flat_profile_fields_and_controllers_read_flat_payload(): void
     {
+        Mail::fake();
+
         $registerResponse = $this->postJson('/api/requester/register', [
             'requesterType' => 'External',
             'firstName' => 'Maria',
@@ -77,6 +82,19 @@ class RequesterPortalTest extends TestCase
         ]);
 
         $registerResponse->assertCreated();
+
+        $registered = User::where('email', 'maria.external@example.com')->firstOrFail();
+        $verifyUrl = URL::temporarySignedRoute(
+            'requester.verify-email',
+            now()->addMinutes(60),
+            ['id' => $registered->id, 'hash' => sha1($registered->email)]
+        );
+        $this->get($verifyUrl)->assertRedirect(url('/portal?verified=1'));
+
+        $this->postJson('/api/requester/login', [
+            'email' => 'maria.external@example.com',
+            'password' => 'SecurePass123',
+        ])->assertOk();
 
         $meResponse = $this->getJson('/api/requester/me');
         $meResponse->assertOk()

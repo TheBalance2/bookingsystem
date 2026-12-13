@@ -42,6 +42,12 @@ Route::post('/api/requester/register', [RequesterAuthController::class, 'registe
 Route::post('/api/requester/login', [RequesterAuthController::class, 'login']);
 Route::post('/api/requester/logout', [RequesterAuthController::class, 'logout']);
 Route::get('/api/requester/me', [RequesterAuthController::class, 'me']);
+Route::post('/api/requester/resend-verification', [RequesterAuthController::class, 'resendVerification'])
+    ->middleware('throttle:10,5');
+Route::get('/requester/verify-email/{id}/{hash}', [RequesterAuthController::class, 'verifyEmail'])
+    ->name('requester.verify-email')
+    ->whereNumber('id')
+    ->middleware('throttle:15,1');
 
 Route::middleware('requester.active')->group(function () {
     Route::match(['put', 'patch'], '/api/requester/profile', [RequesterAuthController::class, 'updateProfile']);

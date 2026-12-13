@@ -30,6 +30,8 @@ class RequesterResource extends JsonResource
                 'position' => $this->position ?? '',
                 'role' => $this->role,
                 'status' => $this->status,
+                'emailVerified' => $this->hasVerifiedEmail(),
+                'emailVerifiedAt' => $this->email_verified_at?->toIso8601String(),
             ],
             self::profilePayload($this->requesterProfile),
             [

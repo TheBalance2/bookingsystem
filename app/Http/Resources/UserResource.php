@@ -26,6 +26,8 @@ class UserResource extends JsonResource
             'position' => $this->position,
             'role' => $this->role,
             'status' => $this->status,
+            'emailVerified' => $this->hasVerifiedEmail(),
+            'emailVerifiedAt' => $this->email_verified_at?->toIso8601String(),
             'createdBy' => (string) ($this->created_by_user_id ?? ''),
             'createdAt' => $this->created_at?->toIso8601String(),
             'updatedAt' => $this->updated_at?->toIso8601String(),

@@ -86,6 +86,7 @@ class UserController extends Controller
             'position' => $validated['position'],
             'role' => $validated['role'],
             'status' => $validated['status'],
+            'email_verified_at' => now(),
             'created_by_user_id' => $request->user()->id,
         ]);
 

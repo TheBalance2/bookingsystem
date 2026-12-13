@@ -29,7 +29,7 @@ class EnsureActiveRequester
      */
     public static function authorizeActiveUser(Request $request): User|Response
     {
-        return GuardSessionAuthorizer::authorizeActiveUser(
+        $result = GuardSessionAuthorizer::authorizeActiveUser(
             $request,
             guardName: 'requester',
             otherGuardName: 'web',
@@ -38,6 +38,22 @@ class EnsureActiveRequester
             roleErrorMessage: 'Requester account access is required.',
             relations: ['requesterProfile']
         );
+
+        if ($result instanceof Response) {
+            return $result;
+        }
+
+        if (! $result->hasVerifiedEmail()) {
+            self::revokeSession($request, true);
+
+            return response()->json([
+                'code' => 'email-unverified',
+                'email' => $result->email,
+                'message' => 'Please verify your email address before using your requester account.',
+            ], 403);
+        }
+
+        return $result;
     }
 
     /**

@@ -12,7 +12,9 @@ use Database\Seeders\SicDefaultDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 class RequesterAuthTest extends TestCase
@@ -166,14 +168,31 @@ class RequesterAuthTest extends TestCase
         $this->assertTrue($log->created_at->equalTo($frozenNow));
         $this->assertSame('Internal', $log->details['requesterType'] ?? null);
 
-        // Signed in on requester guard immediately
-        $this->assertAuthenticatedAs($createdUser, 'requester');
+        // Unverified right after registration — must verify email before signing in
+        $this->assertGuest('requester');
+        $this->assertGuest('web');
+        $this->assertFalse($createdUser->hasVerifiedEmail());
+
+        $verifyUrl = URL::temporarySignedRoute(
+            'requester.verify-email',
+            now()->addMinutes(60),
+            ['id' => $createdUser->id, 'hash' => sha1($createdUser->email)]
+        );
+        $this->get($verifyUrl)->assertRedirect(url('/portal?verified=1'));
+
+        $this->postJson('/api/requester/login', [
+            'email' => $createdUser->email,
+            'password' => 'InternalPass1',
+        ])->assertOk();
+
+        $this->assertAuthenticatedAs($createdUser->fresh(), 'requester');
         $this->assertGuest('web');
 
         $this->getJson('/api/requester/me')
             ->assertOk()
             ->assertJsonPath('user.uid', (string) $createdUser->id)
-            ->assertJsonPath('user.requesterType', 'Internal');
+            ->assertJsonPath('user.requesterType', 'Internal')
+            ->assertJsonPath('user.emailVerified', true);
 
         // Duplicate email rejected
         $this->postJson('/api/requester/logout')->assertOk();

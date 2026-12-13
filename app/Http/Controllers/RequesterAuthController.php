@@ -5,16 +5,21 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Concerns\HandlesAccountInputs;
 use App\Http\Middleware\EnsureActiveRequester;
 use App\Http\Resources\RequesterResource;
+use App\Mail\RequesterVerificationMail;
 use App\Models\ActivityLog;
 use App\Models\Setting;
 use App\Models\User;
 use App\Support\GuardSessionAuthorizer;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Validator as ValidationValidator;
@@ -26,6 +31,10 @@ class RequesterAuthController extends Controller
     private const MAX_LOGIN_ATTEMPTS = 5;
 
     private const DECAY_SECONDS = 60;
+
+    private const VERIFICATION_LINK_TTL_MINUTES = 60;
+
+    private const RESEND_COOLDOWN_SECONDS = 60;
 
     /**
      * Self-register an Internal or External requester account with its 1:1 requester_profiles record.
@@ -113,7 +122,8 @@ class RequesterAuthController extends Controller
                 'position' => $position,
                 'role' => 'requester',
                 'status' => 'Active',
-                'last_login_at' => $now,
+                'email_verified_at' => null,
+                'last_login_at' => null,
             ]);
 
             $user->requesterProfile()->create(array_merge([
@@ -144,15 +154,15 @@ class RequesterAuthController extends Controller
             return $user;
         });
 
-        Auth::guard('requester')->login($user);
-
-        if ($request->hasSession()) {
-            $request->session()->regenerate();
-        }
-
+        $emailSent = $this->sendVerificationEmail($user);
         $user->load('requesterProfile');
 
         return response()->json([
+            'requiresVerification' => true,
+            'emailSent' => $emailSent,
+            'message' => $emailSent
+                ? 'Registration successful! Please check your email inbox (and spam folder) and click the verification link before signing in.'
+                : 'Registration successful! We could not send the verification email right now. Please click Resend Verification Email shortly.',
             'user' => new RequesterResource($user),
         ], 201);
     }
@@ -215,6 +225,18 @@ class RequesterAuthController extends Controller
             ], 403);
         }
 
+        if (! $user->hasVerifiedEmail()) {
+            if (Auth::guard('requester')->check()) {
+                EnsureActiveRequester::revokeSession($request, true);
+            }
+
+            return response()->json([
+                'code' => 'email-unverified',
+                'email' => $user->email,
+                'message' => 'Please verify your email address before signing in. Check your inbox (and spam folder) or click Resend Verification Email.',
+            ], 403);
+        }
+
         RateLimiter::clear($throttleKey);
         Auth::guard('requester')->login($user);
 
@@ -260,8 +282,113 @@ class RequesterAuthController extends Controller
             ]);
         }
 
+        if ($resolved['user'] && ! $resolved['user']->hasVerifiedEmail()) {
+            EnsureActiveRequester::revokeSession($request, true);
+
+            return response()->json([
+                'user' => null,
+            ]);
+        }
+
         return response()->json([
             'user' => $resolved['user'] ? new RequesterResource($resolved['user']) : null,
+        ]);
+    }
+
+    /**
+     * Verify a requester's email address using an HMAC-signed temporary URL.
+     * Never auto-logs in on GET so email link-preview scanners cannot open a session.
+     */
+    public function verifyEmail(Request $request, string $id, string $hash): RedirectResponse
+    {
+        if (! $request->hasValidSignature()) {
+            return redirect()->to(url('/portal?verified=expired'));
+        }
+
+        $user = User::find((int) $id);
+        if (! $user || ! $user->isRequester() || ! $user->isActive()) {
+            return redirect()->to(url('/portal?verified=expired'));
+        }
+
+        if (! hash_equals(sha1($user->email), (string) $hash)) {
+            return redirect()->to(url('/portal?verified=expired'));
+        }
+
+        if ($user->hasVerifiedEmail()) {
+            return redirect()->to(url('/portal?verified=already'));
+        }
+
+        DB::transaction(function () use ($user): void {
+            $locked = User::whereKey($user->id)->lockForUpdate()->first();
+            if (! $locked || $locked->hasVerifiedEmail()) {
+                return;
+            }
+
+            $now = now('Asia/Manila');
+            $locked->forceFill(['email_verified_at' => $now])->save();
+
+            $actorName = Str::substr($locked->full_name ?: $locked->email, 0, 191);
+            $rawTargetLabel = $locked->full_name ? "{$locked->full_name} ({$locked->email})" : $locked->email;
+
+            ActivityLog::create([
+                'actor_user_id' => $locked->id,
+                'actor_uid' => (string) $locked->id,
+                'actor_email' => Str::substr($locked->email, 0, 191),
+                'actor_name' => $actorName,
+                'actor_role' => 'requester',
+                'action' => 'REQUESTER_EMAIL_VERIFIED',
+                'category' => 'Account',
+                'target_id' => (string) $locked->id,
+                'target_label' => Str::substr($rawTargetLabel, 0, 255),
+                'details' => [
+                    'email' => $locked->email,
+                ],
+                'month_key' => $now->format('Y-m'),
+                'created_at' => $now,
+            ]);
+        });
+
+        return redirect()->to(url('/portal?verified=1'));
+    }
+
+    /**
+     * Re-send a fresh signed verification email for an unverified requester account (anti-enumeration safe).
+     */
+    public function resendVerification(Request $request): JsonResponse
+    {
+        $rawEmail = $request->input('email');
+        $normalizedEmail = is_string($rawEmail) ? strtolower(trim($rawEmail)) : $rawEmail;
+
+        $validated = Validator::make(
+            ['email' => $normalizedEmail],
+            ['email' => ['required', 'string', 'email', 'max:191']]
+        )->validate();
+
+        $resendKey = 'requester-verify-resend:'.sha1($validated['email']);
+        if (RateLimiter::tooManyAttempts($resendKey, 1)) {
+            return response()->json([
+                'code' => 'auth/too-many-requests',
+                'message' => 'Please wait a moment before requesting another verification email.',
+                'retryAfterSeconds' => max(1, RateLimiter::availableIn($resendKey)),
+            ], 429);
+        }
+
+        RateLimiter::hit($resendKey, self::RESEND_COOLDOWN_SECONDS);
+
+        $user = User::where('email', $validated['email'])->first();
+        if ($user && $user->isRequester() && $user->isActive() && ! $user->hasVerifiedEmail()) {
+            $sent = $this->sendVerificationEmail($user);
+            if (! $sent) {
+                return response()->json([
+                    'code' => 'mail-send-failed',
+                    'message' => 'Unable to send the verification email right now. Please try again in a minute or contact the Facility-In-Charge.',
+                ], 503);
+            }
+        }
+
+        return response()->json([
+            'ok' => true,
+            'message' => 'If an unverified account exists for that email address, a fresh verification link has been sent. Please check your inbox and spam folder.',
         ]);
     }
 
@@ -384,6 +511,43 @@ class RequesterAuthController extends Controller
                 'user' => new RequesterResource($lockedUser->fresh(['requesterProfile'])),
             ]);
         });
+    }
+
+    private function sendVerificationEmail(User $user): bool
+    {
+        try {
+            $verificationUrl = URL::temporarySignedRoute(
+                'requester.verify-email',
+                now()->addMinutes(self::VERIFICATION_LINK_TTL_MINUTES),
+                [
+                    'id' => $user->id,
+                    'hash' => sha1($user->email),
+                ]
+            );
+
+            $signatories = Setting::getValue('signatories', []);
+            $contactEmail = is_array($signatories) && ! empty($signatories['contactEmail'])
+                ? (string) $signatories['contactEmail']
+                : 'rgantalao@sic.edu.ph';
+
+            Mail::to($user->email)->send(new RequesterVerificationMail(
+                recipientName: $user->full_name ?: $user->first_name ?: 'Requester',
+                recipientEmail: $user->email,
+                verificationUrl: $verificationUrl,
+                expiresInMinutes: self::VERIFICATION_LINK_TTL_MINUTES,
+                contactEmail: $contactEmail,
+            ));
+
+            return true;
+        } catch (\Throwable $e) {
+            Log::warning('Failed to send requester verification email', [
+                'user_id' => $user->id,
+                'email' => $user->email,
+                'error' => $e->getMessage(),
+            ]);
+
+            return false;
+        }
     }
 
     private function throttleKey(string $email, string $ip): string

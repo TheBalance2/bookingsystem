@@ -38,10 +38,14 @@ class SicDefaultDataSeeder extends Seeder
                 'position' => 'System Administrator',
                 'role' => 'admin',
                 'status' => 'Active',
+                'email_verified_at' => now(),
             ]
         );
+        if (! $admin->hasVerifiedEmail()) {
+            $admin->forceFill(['email_verified_at' => now()])->save();
+        }
 
-        User::firstOrCreate(
+        $fic = User::firstOrCreate(
             ['email' => $ficEmail],
             [
                 'password' => Hash::make($ficPassword),
@@ -53,9 +57,13 @@ class SicDefaultDataSeeder extends Seeder
                 'position' => 'Facility-In-Charge',
                 'role' => 'facility_incharge',
                 'status' => 'Active',
+                'email_verified_at' => now(),
                 'created_by_user_id' => $admin->id,
             ]
         );
+        if (! $fic->hasVerifiedEmail()) {
+            $fic->forceFill(['email_verified_at' => now()])->save();
+        }
 
         $facilities = [
             [
@@ -250,8 +258,12 @@ class SicDefaultDataSeeder extends Seeder
                 'position' => 'Faculty',
                 'role' => 'requester',
                 'status' => 'Active',
+                'email_verified_at' => now(),
             ]
         );
+        if (! $internalRequester->hasVerifiedEmail()) {
+            $internalRequester->forceFill(['email_verified_at' => now()])->save();
+        }
 
         RequesterProfile::firstOrCreate(
             ['user_id' => $internalRequester->id],
@@ -285,8 +297,12 @@ class SicDefaultDataSeeder extends Seeder
                 'position' => 'Coordinator',
                 'role' => 'requester',
                 'status' => 'Active',
+                'email_verified_at' => now(),
             ]
         );
+        if (! $externalRequester->hasVerifiedEmail()) {
+            $externalRequester->forceFill(['email_verified_at' => now()])->save();
+        }
 
         RequesterProfile::firstOrCreate(
             ['user_id' => $externalRequester->id],
