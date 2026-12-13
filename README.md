@@ -13,7 +13,7 @@ A full-stack **PHP Laravel 11 + MySQL** web reservation system for booking campu
 | **Authentication & RBAC** | **Dual-Guard Session Auth** (`web` + `requester`) | Isolated database-backed sessions (`EnsureActiveStaff`, `EnsureTrueAdmin`, `EnsureActiveRequester`, `GuardSessionAuthorizer`) separating Administrator, Facility-In-Charge, and Requester roles |
 | **Frontend Architecture** | **Modular MVC JS + Vue.js 3** (`3.5.13` CDN build) | Clean separation of `ApiClient`/Polling **Models**, DOM **Views**, business **Services**, **Controllers**, and reactive **Vue 3 Apps** (`login-app.js`, `facilities-app.js`, `reports-app.js`) |
 | **CSS Layout Framework** | **Bootstrap 5** (`5.3.3` Grid & Utilities) + **Custom CSS Design System** | Responsive 12-column grid paired with Navy & Gold brand tokens (`resources/css/core.css`) |
-| **Asset Build Pipeline** | **Node.js (`scripts/build-prod.js`)** — Terser, `javascript-obfuscator`, CleanCSS | Compiles `resources/js/` and `resources/css/` into 4 IIFE-wrapped JS bundles and 4 CSS bundles inside `public/dist/` with zero source maps |
+| **Asset Build Pipeline** | **Node.js (`scripts/build-prod.js`)** — Terser, `javascript-obfuscator`, CleanCSS | Compiles `resources/js/` and `resources/css/` into 5 IIFE-wrapped JS bundles and 5 CSS bundles inside `public/dist/` with zero source maps |
 | **Email & Storage** | **Laravel Mail (SMTP)** + **Private Local Disk (`storage/app/private/`)** | Transactional HTML/plain-text reservation emails with PDF attachments (`ReservationNotificationMail`), private LOI/receipt storage, and symlink-free public media streaming (`MediaController`) |
 | **Supporting Libraries** | **FullCalendar 6.1.10**, **jsPDF 2.5.1** (+ AutoTable 3.8.4), **SheetJS (XLSX 0.20.3)**, **PSGC GitLab API** | Public availability calendar, downloadable Internal/External RFUFVE PDFs, tamper-evident Integrity PDF/Excel reports, and Philippine cascading address dropdowns |
 
@@ -23,8 +23,8 @@ A full-stack **PHP Laravel 11 + MySQL** web reservation system for booking campu
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────────┐
-│             4 Blade Pages + Bootstrap 5 Grid (resources/views/)            │
-│      (home.blade.php, booking.blade.php, admin.blade.php, dashboard)       │
+│             5 Blade Pages + Bootstrap 5 Grid (resources/views/)            │
+│   (home.blade.php, portal.blade.php, booking.blade.php, admin, dashboard)  │
 └───────────────┬────────────────────────────────────────────┬───────────────┘
                 │                                            │
                 ▼                                            ▼
@@ -100,7 +100,7 @@ bookingsystem/
 │   │   │   ├── EquipmentController.php             # Reservable equipment CRUD
 │   │   │   ├── FacilityController.php              # Facilities & gallery photo upload/delete CRUD
 │   │   │   ├── MediaController.php                 # Symlink-free `/media/facilities/{filename}` streamer
-│   │   │   ├── PageController.php                  # Renders `home`, `booking`, `admin`, `dashboard` Blade views
+│   │   │   ├── PageController.php                  # Renders `home`, `portal`, `booking`, `admin`, `dashboard` Blade views
 │   │   │   ├── PublicBookingController.php         # PII-free `/api/public/schedule`, requester create, My Bookings, receipt upload
 │   │   │   ├── RateLimitController.php             # Per-email (3/5m) & per-IP (5/5m) limiter + single-use `emailToken`
 │   │   │   ├── RequesterAuthController.php         # Requester (`requester` guard) register, login, logout, me, profile update
@@ -129,11 +129,11 @@ bookingsystem/
 ├── public/
 │   ├── .htaccess                                   # Laravel front-controller rewrite
 │   ├── index.php                                   # Bootstraps `SubdirectoryRequestNormalizer` + Laravel kernel
-│   ├── dist/                                       # Compiled production bundles (`home|booking|admin|dashboard.min.{js,css}`)
+│   ├── dist/                                       # Compiled production bundles (`home|portal|booking|admin|dashboard.min.{js,css}`)
 │   └── images/                                     # Brand seal & campus hero photography
 ├── resources/
-│   ├── views/                                      # Blade templates (`home`, `booking`, `admin`, `dashboard`, `emails/reservation-notification`)
-│   ├── css/                                        # Modular CSS (`core`, `layout`, `components`, `landing`, `booking`, `admin`, `responsive`)
+│   ├── views/                                      # Blade templates (`home`, `portal`, `booking`, `admin`, `dashboard`, `emails/reservation-notification`)
+│   ├── css/                                        # Modular CSS (`core`, `layout`, `components`, `landing`, `booking`, `portal`, `admin`, `responsive`)
 │   └── js/                                         # Modular frontend MVC (`core/`, `models/`, `services/`, `views/`, `controllers/`, `vue-apps/`)
 ├── routes/web.php                                  # All Blade page routes + API endpoints grouped by middleware
 ├── scripts/build-prod.js                           # Node.js Terser + `javascript-obfuscator` + CleanCSS bundler
@@ -186,8 +186,8 @@ bookingsystem/
 | :--- | :--- | :--- | :--- |
 | **True Administrator (`admin`)** | `admin@sic.edu.ph` | `Admin@1234` | `/admin` → `/dashboard` |
 | **Facility-In-Charge (`facility_incharge`)** | `fic@sic.edu.ph` | `Fic@1234` | `/admin` → `/dashboard` |
-| **Internal Requester (`requester`)** | `requester.internal@sic.edu.ph` | `Requester@1234` | `/booking` |
-| **External Requester (`requester`)** | `requester.external@example.com` | `Requester@1234` | `/booking` |
+| **Internal Requester (`requester`)** | `requester.internal@sic.edu.ph` | `Requester@1234` | `/portal` & `/booking` |
+| **External Requester (`requester`)** | `requester.external@example.com` | `Requester@1234` | `/portal` & `/booking` |
 
 ---
 
@@ -205,7 +205,8 @@ C:\xampp\php\php.exe artisan test
 
 | Symptom / Area | Layer | Exact File(s) to Inspect |
 | :--- | :--- | :--- |
-| Requester sign-up, login, profile pre-fill, or `My Bookings` | **Backend Auth / Frontend Model** | `app/Http/Controllers/RequesterAuthController.php`, `resources/js/models/requester-auth-model.js` |
+| Requester sign-up, login, `/portal` dashboard/calendar/profile, or smart navbar button | **Backend Auth / Frontend** | `app/Http/Controllers/RequesterAuthController.php`, `resources/js/models/requester-auth-model.js`, `resources/js/controllers/portal-controller.js`, `resources/js/core/navbar.js` |
+| Express Repeat-Booking Mode, saved PSGC address fallback, or `?tab=receipt&ref=` deep-links | **Frontend Controller / Service** | `resources/js/controllers/booking-controller.js`, `resources/js/services/address-service.js` |
 | Booking submission validation, 3-day notice, working hours, or LOI `%PDF-` check | **Request / Controller** | `app/Http/Requests/StoreBookingRequest.php`, `resources/js/controllers/booking-controller.js` |
 | Sequential ID (`SIC-2026-001`) allocation or transactional save | **Backend Concern / Model** | `app/Http/Controllers/Concerns/HandlesBookingPayloads.php`, `resources/js/models/booking-model.js` |
 | Double-booking detection across facilities, rooms, vehicles, drivers | **Backend Service / Frontend** | `app/Services/ConflictDetectionService.php`, `resources/js/controllers/dashboard-controller.js` |

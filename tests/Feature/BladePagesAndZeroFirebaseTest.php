@@ -15,6 +15,8 @@ class BladePagesAndZeroFirebaseTest extends TestCase
             ['/index.html', 'home'],
             ['/booking', 'booking'],
             ['/booking.html', 'booking'],
+            ['/portal', 'portal'],
+            ['/portal.html', 'portal'],
             ['/admin', 'admin'],
             ['/admin.html', 'admin'],
             ['/dashboard', 'dashboard'],
@@ -95,7 +97,7 @@ class BladePagesAndZeroFirebaseTest extends TestCase
     {
         $this->assertDirectoryDoesNotExist(resource_path('legacy-html'));
 
-        foreach (['home', 'booking', 'admin', 'dashboard'] as $bundle) {
+        foreach (['home', 'booking', 'portal', 'admin', 'dashboard'] as $bundle) {
             $jsPath = public_path("dist/{$bundle}.min.js");
             $cssPath = public_path("dist/{$bundle}.min.css");
 

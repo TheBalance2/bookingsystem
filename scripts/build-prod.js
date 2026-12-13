@@ -24,6 +24,7 @@ const JS_BUNDLES = {
     'resources/js/core/api-client.js',
     'resources/js/core/logger.js',
     'resources/js/core/utils.js',
+    'resources/js/models/requester-auth-model.js',
     'resources/js/core/navbar.js',
     'resources/js/models/settings-model.js',
     'resources/js/models/facility-model.js',
@@ -32,13 +33,28 @@ const JS_BUNDLES = {
     'resources/js/controllers/calendar-controller.js',
     'resources/js/vue-apps/facilities-app.js'
   ],
+  portal: [
+    'resources/js/core/protect.js',
+    'resources/js/core/api-client.js',
+    'resources/js/core/logger.js',
+    'resources/js/core/utils.js',
+    'resources/js/models/requester-auth-model.js',
+    'resources/js/core/navbar.js',
+    'resources/js/models/settings-model.js',
+    'resources/js/models/facility-model.js',
+    'resources/js/models/department-model.js',
+    'resources/js/models/booking-model.js',
+    'resources/js/services/pdf-service.js',
+    'resources/js/views/calendar-view.js',
+    'resources/js/controllers/portal-controller.js'
+  ],
   booking: [
     'resources/js/core/protect.js',
     'resources/js/core/api-client.js',
     'resources/js/core/logger.js',
     'resources/js/core/utils.js',
-    'resources/js/core/navbar.js',
     'resources/js/models/requester-auth-model.js',
+    'resources/js/core/navbar.js',
     'resources/js/models/facility-model.js',
     'resources/js/models/classroom-model.js',
     'resources/js/models/vehicle-model.js',
@@ -115,6 +131,15 @@ const CSS_BUNDLES = {
     'resources/css/layout.css',
     'resources/css/components.css',
     'resources/css/booking.css',
+    'resources/css/responsive.css'
+  ],
+  portal: [
+    'resources/css/core.css',
+    'resources/css/layout.css',
+    'resources/css/components.css',
+    'resources/css/landing.css',
+    'resources/css/booking.css',
+    'resources/css/portal.css',
     'resources/css/responsive.css'
   ],
   admin: [

@@ -22,7 +22,7 @@ During the capstone defense, the panelists issued **two major architectural and 
    - **What changes in the system:**
      - **Public (No Login Required):** Anyone can still browse the Landing Page (`/`), Facilities Showcase, and Live Availability Calendar (`GET /api/public/schedule` — zero PII exposed).
      - **Requester Account Required (`role = 'requester'`):** Both **Internal** (`@sic.edu.ph` / `@gmail.com`) and **External** requesters register and sign in via Laravel's isolated **`requester` session guard** (`users` + 1:1 `requester_profiles` table, Bcrypt password hashing).
-     - **Authenticated Submission & Tracking:** Only signed-in active requesters can submit bookings (`bookings.requester_user_id` FK → `users.id`), upload External payment receipts for their own `Pending Payment` bookings, and view their personal booking history/status inside a **"My Bookings"** tab on `booking.html`.
+     - **Dedicated Requester Portal (`/portal`) & Express Repeat-Booking (`/booking`):** A smart **`Login` / `My Portal`** button in the navigation bar opens the dedicated **Requester Portal (`/portal`)**, where signed-in requesters track all their reservations with KPI status counters, browse an embedded **Live Calendar** (*All Campus Availability* vs *My Bookings Only*), update their **Profile & Password**, upload External payment receipts via one-click deep-links, and download approved official PDFs. On `/booking`, returning requesters with complete saved profiles automatically get **Express Repeat-Booking Mode** (a compact saved-profile summary card with an *Edit Details* toggle) so they can jump straight to selecting a facility, date, time, and equipment without re-entering personal information.
      - **Administrator Oversight:** True Administrators can view registered requester accounts and deactivate/reactivate abusive accounts in the Management Portal (triggering immediate mid-session revocation).
 
 ---
@@ -181,9 +181,9 @@ This chapter requires the most substantial technical updates.
 - **Cross-Reference Fix (`p. 43`):** Fix broken references (`Figures 15 and 16`, `Figure 17`, `Figure 22`) to point to the actual figure numbers.
 
 #### 9. UI Design — Section 3.5.9, Figures 16–20 (`pp. 45–47`)
-- **Prose (`p. 45`):** Remove *"never show a login or registration prompt"*. Explain that the Landing Page and Calendar are open to public visitors, while the Booking Portal (`booking.html`) displays a clean **Requester Sign-In / Registration gate** (and once signed in, displays the requester's account bar, auto-filled booking form, **"Upload Receipt"**, and **"My Bookings"** tab).
-- **Figure 16 (Landing Page Screenshot):** Retake screenshot after removing `"— no account required"` from the hero lead text!
-- **Add UI Figures:** Add screenshots of the **Requester Login / Registration interface** and the **"My Bookings" status tracker** (and update **Figure 17–20** numbering — fix broken text refs `"Figure 15"` → `Figure 16` and `"Figures 23–26"` → `Figures 17–20`).
+- **Prose (`p. 45`):** Remove *"never show a login or registration prompt"*. Explain that the Landing Page and Calendar are open to public visitors alongside a smart **`Login` / `My Portal`** button in the navigation bar, while a dedicated **Requester Portal (`/portal`)** provides Sign-In/Registration, KPI counters, **My Reservations**, an embedded **Live Calendar** (*All Campus Availability* vs *My Bookings Only*), and **Profile & Password** management; on `/booking`, returning requesters see **Express Repeat-Booking Mode** (collapsed saved-profile summary card) alongside **"Upload Receipt"** and inline **"My Bookings"**.
+- **Figure 16 (Landing Page Screenshot):** Retake screenshot after removing `"— no account required"` from the hero lead text and adding the navbar `Login` button!
+- **Add UI Figures:** Add screenshots of the **Dedicated Requester Portal (`/portal` — Auth Gate, My Reservations + KPI Strip, Embedded Live Calendar, Profile & Password)** and **Express Repeat-Booking Mode** on `/booking` (and update **Figure 17–20** numbering — fix broken text refs `"Figure 15"` → `Figure 16` and `"Figures 23–26"` → `Figures 17–20`).
 
 #### 10. Functional & Non-Functional Requirements — Sections 3.6.1 & 3.6.2, Tables 10 & 11 (`pp. 47–49`)
 - **Table 10 (Functional Requirements):**
@@ -282,10 +282,10 @@ Re-execute all 25 test cases on the completed Laravel + MySQL build, update modi
   - Replace Landing Page screenshot (**Figure 16 / Appendix D**) removing `"— no account required"`.
   - Replace Manage Accounts screenshot (removing *"Register Existing Login"* button and showing the **Requester Accounts** tab & **Reset Password** modal).
   - Replace Data Management screenshot (removing *"Sync Public Schedule"* card).
-  - **Add screenshots of:** (1) Requester Registration & Login UI, (2) Requester **"My Bookings"** tracker, and (3) **phpMyAdmin Relational ERD** showing all 14 tables & foreign keys.
+  - **Add screenshots of:** (1) Dedicated Requester Portal (`/portal` Auth Gate, My Reservations + KPI strip, Embedded Live Calendar, Profile & Password), (2) Express Repeat-Booking Mode on `/booking`, and (3) **phpMyAdmin Relational ERD** showing all 14 tables & foreign keys.
 
 #### 3. Appendix F — User Manual (`pp. 112 – 114`)
-- **`F.1` (Requester Guide):** Change heading from `(no account needed)` to **`(Requester Account Required for Booking)`**. Document: (1) Checking the public availability calendar, (2) Registering / Signing In to a Requester Account, (3) Submitting an Internal or External request (noting **5 MB** LOI PDF limit), (4) Tracking status in **"My Bookings"** & downloading approved PDFs, and (5) Uploading External payment receipts.
+- **`F.1` (Requester Guide):** Change heading from `(no account needed)` to **`(Requester Account & Portal Guide)`**. Document: (1) Checking the public availability calendar and clicking **`Login`** in the navigation bar, (2) Registering / Signing In on **`/portal`**, (3) Using the **Requester Portal** (*My Reservations*, *Live Calendar* toggle between *All Campus Availability* and *My Bookings Only*, and *Profile & Password* editor), (4) Submitting an Internal or External request in **Express Repeat-Booking Mode** on `/booking` (noting **5 MB** LOI PDF limit), and (5) Uploading External payment receipts and downloading approved official PDFs.
 - **`F.3` (Administrator Guide):** Update Account Creation (single-step MySQL creation), Account Recovery (Direct Admin Password Reset modal), and add **Managing Requester Accounts** (viewing & activating/deactivating accounts).
 - **Formatting Fix (`p. 113`):** Remove the stray duplicate `"User guide for admin"` header.
 
@@ -331,7 +331,7 @@ Check off each visual asset once updated and inserted into the final manuscript:
 - [ ] **Figure 14 (`p. 43`):** Sequence Diagram (Approval / Receipt) — replace Firestore/standalone PHP with Laravel + MySQL + Laravel Mail
 - [ ] **Figure 15 (`p. 44`):** Activity Diagram — add `Has Requester Account?` Register/Sign In decision in Requester swimlane
 - [ ] **Figure 16 (`p. 45`):** Landing Page Screenshot — remove `"— no account required"` copy
-- [ ] **NEW UI Figures (Chapter 3.5.9 / Appendix D):** Requester Registration & Login UI + `"My Bookings"` tracker
+- [ ] **NEW UI Figures (Chapter 3.5.9 / Appendix D):** Dedicated Requester Portal (`/portal` — Auth Gate, My Reservations, Embedded Live Calendar, Profile & Password) + Express Repeat-Booking Mode on `/booking`
 - [ ] **Figure 21 (`p. 50`):** Functional Decomposition — change `"Requester (no account)"` to `"Requester (Registered Account)"`
 - [ ] **Appendix C `p. 94` (`TC-21`):** Replace `firestore.rules` screenshot with Laravel RBAC Middleware screenshot
 - [ ] **Figure 25 (`p. xi` / Appendix D):** Replace blurry screenshot and remove `(better pic)` caption text

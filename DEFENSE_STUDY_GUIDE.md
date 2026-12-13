@@ -23,7 +23,7 @@ updated: 2026-12-13
 ## Quick Jump (Table of Contents)
 - [[#30-Second System Intro (Memorize This First)]]
 - [[#Block 1: The 6 Code Patterns Used Everywhere]]
-- [[#Block 2: The 4 Blade Pages & Folder Map (Laravel + MVC)]]
+- [[#Block 2: The 5 Blade Pages & Folder Map (Laravel + MVC)]]
 - [[#Block 3: The 5 Core System Flows]]
 - [[#Block 4: "Show Me the Code" Pinpoint Map]]
 - [[#Extra 1: Database Design (14 Domain Tables + 5 Laravel Infrastructure Tables)]]
@@ -40,7 +40,7 @@ updated: 2026-12-13
 
 > [!quote] Say This When Asked "Explain Your System"
 > "Our system is the **San Isidro College Digital Facility & Vehicle Reservation System** (`sicreservations.com` / SIC Laravel domain). It uses a **PHP Laravel 11 + 3NF MySQL** full-stack architecture:
-> 1. **Frontend:** Four **Blade pages** using **Bootstrap 5** and strict **MVC JavaScript** paired with **Vue.js 3** (for Login, Facilities Showcase, and Reports), communicating through a centralized CSRF-protected **`ApiClient`** and polling hub.
+> 1. **Frontend:** Five **Blade pages** (`/`, `/portal`, `/booking`, `/admin`, `/dashboard`) using **Bootstrap 5** and strict **MVC JavaScript** paired with **Vue.js 3** (for Login, Facilities Showcase, and Reports), communicating through a centralized CSRF-protected **`ApiClient`** and polling hub.
 > 2. **Database:** A normalized **14-table 3NF MySQL (`InnoDB`)** schema (plus 5 Laravel infrastructure tables for sessions, cache, and migrations) with **16 foreign-key constraints** and row-level locking (`lockForUpdate()`).
 > 3. **Dual-Guard Security & Requester Accounts:** Separate **`web`** (Administrator & Facility-In-Charge) and **`requester`** (Internal & External requesters) session guards enforce RBAC middleware, mandatory requester sign-in, private receipt/LOI storage, and **Laravel Mail SMTP** notifications.
 > 4. **Production Build:** `npm run build` bundles and obfuscates `resources/js/` and `resources/css/` into `public/dist/` with zero source maps, while root `.htaccess` blocks direct browser access to internal Laravel directories and `.env`."
@@ -133,12 +133,12 @@ Used ONLY in `login-app.js`, `facilities-app.js`, and `reports-app.js`:
 
 ---
 
-## Block 2: The 4 Blade Pages & Folder Map (Laravel + MVC)
+## Block 2: The 5 Blade Pages & Folder Map (Laravel + MVC)
 
 ### System Architecture Diagram
 ```mermaid
 flowchart TD
-    UI["4 Blade Pages + Bootstrap 5 + CSS\n(home, booking, admin, dashboard)"]
+    UI["5 Blade Pages + Bootstrap 5 + CSS\n(home, portal, booking, admin, dashboard)"]
     VUE["Vue 3 Apps (resources/js/vue-apps/)\nlogin, facilities, reports"]
     VIEW["MVC Views (resources/js/views/)\nPure DOM rendering"]
     CTRL["MVC Controllers (resources/js/controllers/)\nClicks, form validation, orchestration"]
@@ -162,7 +162,7 @@ flowchart TD
 ### The Restaurant Analogy (How Laravel + MVC Folders Work)
 | Folder / File | Restaurant Role | Exact Job |
 | :--- | :--- | :--- |
-| **`resources/views/*.blade.php` + `css/`** | Dining Room | 4 HTML screens, forms, modals, Navy & Gold styling |
+| **`resources/views/*.blade.php` + `css/`** | Dining Room | 5 HTML screens, forms, modals, Navy & Gold styling |
 | **`resources/js/views/` & `vue-apps/`** | Waiters | Render tables, popups, cards — never talk directly to MySQL |
 | **`resources/js/controllers/`** | Dining Manager | Handles clicks/forms, runs client UX checks, calls Models & Services |
 | **`resources/js/models/` + `api-client.js`** | Order Window | Sends CSRF-protected `fetch()` calls and polls Laravel APIs |
@@ -170,13 +170,14 @@ flowchart TD
 | **`app/Http/Controllers/` + `Services/`** | Head Chef | Validates requests (`FormRequest`), checks conflicts, runs transactions |
 | **`app/Models/` + `database/migrations/`** | Pantry & Inventory | 14 Eloquent models mapped cleanly to 3NF MySQL InnoDB tables |
 | **`storage/app/private/` + `app/Mail/`** | Locked Vault & Mailroom | Stores private LOIs & receipts outside `public/` + sends SMTP emails |
-| **`scripts/build-prod.js` → `public/dist/`** | Packaging Machine | `npm run build` packs JS/CSS into 4 obfuscated JS + 4 minified CSS bundles |
+| **`scripts/build-prod.js` → `public/dist/`** | Packaging Machine | `npm run build` packs JS/CSS into 5 obfuscated JS + 5 minified CSS bundles |
 
-### The 4 Blade Pages (The Whole App!)
+### The 5 Blade Pages (The Whole App!)
 | Route / URL | Who Uses It | Production Bundle | Main JS Modules |
 | :--- | :--- | :--- | :--- |
-| **`/`** (`home.blade.php`) | Public Visitors | `public/dist/home.min.js` | `facilities-app.js`, `calendar-controller.js`, `calendar-view.js` |
-| **`/booking`** (`booking.blade.php`) | Authenticated Requesters | `public/dist/booking.min.js` | `requester-auth-model.js`, `booking-controller.js`, `booking-form-view.js`, `booking-model.js`, 4 services |
+| **`/`** (`home.blade.php`) | Public Visitors | `public/dist/home.min.js` | `navbar.js`, `requester-auth-model.js`, `facilities-app.js`, `calendar-controller.js`, `calendar-view.js` |
+| **`/portal`** (`portal.blade.php`) | Authenticated Requesters | `public/dist/portal.min.js` | `portal-controller.js`, `requester-auth-model.js`, `calendar-view.js`, `pdf-service.js`, `navbar.js` |
+| **`/booking`** (`booking.blade.php`) | Authenticated Requesters | `public/dist/booking.min.js` | `requester-auth-model.js`, `booking-controller.js`, `booking-form-view.js`, `booking-model.js`, `address-service.js`, 3 services |
 | **`/admin`** (`admin.blade.php`) | Staff Login | `public/dist/admin.min.js` | `login-app.js`, `auth-model.js`, `user-model.js` |
 | **`/dashboard`** (`dashboard.blade.php`) | Admin & FIC | `public/dist/dashboard.min.js` | `dashboard-controller.js`, `reports-app.js`, `special-booking-controller.js`, catalog/account CRUD controllers |
 
@@ -191,12 +192,14 @@ flowchart TD
 4. `CalendarView.buildFacilityColorMap()` assigns synchronized colors to facilities (plus rose-pink `#db2777` for Vehicles).
 5. Clicking any date opens a modal of booked slots with deep-links (`/booking?date=...&facility=...`) that auto-fill the form after sign-in.
 
-### Flow 2: Requester Auth Gate, Booking Submission, Receipt Upload & `My Bookings` (`/booking`)
-1. **Mandatory Requester Auth Gate (`#requesterAuthGate`):**
-   - Unauthenticated visitors see **Sign In** / **Create Account** (`RequesterAuthController::login()` / `register()`). Anonymous `POST /api/public/bookings` requests are rejected server-side (`401`).
-   - Creating an account inserts a `users` row (`role = 'requester'`) + 1:1 `requester_profiles` row in `DB::transaction()` and logs `REQUESTER_REGISTERED`.
-   - Once signed in, `#requesterAccountBar` displays the requester badge, auto-selects their `Internal` or `External` tab, pre-fills saved profile defaults, and unlocks **`My Bookings`** (`#toggleMyBookings` → `GET /api/requester/bookings`).
-2. **Validation (`booking-controller.js` + `StoreBookingRequest`):**
+### Flow 2: Smart Navbar Login, Dedicated Requester Portal (`/portal`) & Express Repeat-Booking (`/booking`)
+1. **Smart Navbar `Login` / `My Portal` & Dedicated Requester Portal (`/portal`):**
+   - Public navbar (`navbar.js`) shows a **`Login`** button on `/`, `/portal`, and `/booking` that automatically switches to **`My Portal`** (with an active indicator dot) once signed in on the `requester` guard.
+   - Inside **`/portal`** (`portal-controller.js`), requesters sign in or register (`RequesterAuthController::login()` / `register()`, inserting `users` + 1:1 `requester_profiles` in `DB::transaction()`), view **5 live KPI status counters**, filter **My Reservations** (Upload Receipt deep-link, Download Official PDF via `PdfService.downloadBookingPdf()`, Book Again), browse an **embedded Live Calendar** (`All Campus Availability` vs `My Bookings Only`), and edit their **Profile & Password** (`PATCH /api/requester/profile`).
+2. **Express Repeat-Booking Mode & Auth Gate (`/booking`):**
+   - Unauthenticated visitors see `#requesterAuthGate`; anonymous `POST /api/public/bookings` requests are rejected server-side (`401`).
+   - Once signed in, `#requesterAccountBar` links directly to **`My Portal`**, auto-selects the requester's `Internal` or `External` tab, and activates **Express Repeat-Booking Mode**: complete saved profile details collapse into a compact **"Using Your Saved Profile"** summary card (`[Edit Details]` toggle) so requesters jump straight to Facility/Vehicle, Date & Time, Purpose, and Equipment. Any newly filled profile fields silently auto-sync back via `PATCH /api/requester/profile`, and `AddressService.applySavedAddress()` keeps External addresses intact even if `psgc.gitlab.io` is offline.
+3. **Validation (`booking-controller.js` + `StoreBookingRequest`):**
    - **Internal:** `@sic.edu.ph` or `@gmail.com` (when `testingMode = false`), 11-digit PH mobile (`09XXXXXXXXX`), Department → Office/School cascade (auto-fills Office Head), starts as `Pending`.
    - **External:** Live PH Address dropdowns (PSGC API + manual fallback), required **Letter of Intent PDF** checked both client-side (`hasPdfMagicBytes()`) and server-side (`HandlesBookingPayloads::decodePdfDataUrl()` checking MIME, size, and `%PDF-` signature), starts as `Pending Payment`.
    - Blank optional fields normalize to `N/A` via `Utils.orNA()`.
@@ -244,7 +247,7 @@ Even if someone modifies frontend JS in DevTools, **Laravel + MySQL + Apache enf
   - `Cache::lock()` rate limits (**3 / 5m per email**, **5 / 5m per IP**), single-use `emailToken` (`Cache::pull()`), 60s replay suppression (`Cache::add()`), `\r\n\0` header stripping, and route throttles (`register`, `lookup-receipt`, `uploadReceipt`).
 - **Apache `.htaccess` + CSP Headers:**
   - Returns `403 Forbidden` for `/app/`, `/bootstrap/`, `/config/`, `/database/`, `/resources/`, `/routes/`, `/storage/`, `/tests/`, `/vendor/`, `/scripts/`, `/node_modules/`, `/.git/`, `.env`, `composer.json`, `.md`, `.sqlite`.
-  - Sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, `Permissions-Policy`, `unset X-Powered-By`, plus CSP `<meta>` tags on all 4 Blade views.
+  - Sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, `Permissions-Policy`, `unset X-Powered-By`, plus CSP `<meta>` tags on all 5 Blade views.
 
 ---
 
@@ -271,7 +274,9 @@ When a panelist says *"Open the file that handles X"*, jump straight here:
 | **Dashboard Approval Conflict Modal** | `resources/js/controllers/dashboard-controller.js` & `resources/js/models/booking-model.js` | L809 (`window.approveBooking()`) & L337 (`getApprovedConflictsLive()`) |
 | **Official PDFs & Integrity Report Hash** | `resources/js/services/pdf-service.js` | L162 (`buildStandardBookingPdf()`), L1082 (`computeReportVerificationCode()`), L1108 (`buildReportPdf()`) |
 | **Excel Report Export (Admin)** | `resources/js/vue-apps/reports-app.js` | L624 (`exportToExcel()` SheetJS XLSX) |
-| **Production Build & Obfuscation** | `scripts/build-prod.js` | L21–132 (`JS_BUNDLES`, `CSS_BUNDLES`), L168 (`buildJsBundle()`) |
+| **Requester Portal, Embedded Calendar & Smart Navbar** | `resources/js/controllers/portal-controller.js` & `resources/js/core/navbar.js` | `activateTab()` (`updateSize()` on Calendar), `initPortalCalendar()`, `syncPortalNavButton()` |
+| **Express Repeat-Booking & Offline PSGC Address** | `resources/js/controllers/booking-controller.js` & `resources/js/services/address-service.js` | `updateExpressSavedProfileState()`, `syncMissingRequesterProfile()`, `applySavedAddress()` |
+| **Production Build & Obfuscation** | `scripts/build-prod.js` | L21–156 (`JS_BUNDLES`, `CSS_BUNDLES` — 10 bundles), `buildJsBundle()` |
 
 ---
 
@@ -336,8 +341,8 @@ flowchart LR
 
 | Feature / Module | True Admin (`admin`) | Facility-In-Charge (`facility_incharge`) | Requester (`requester`) |
 | :--- | :---: | :---: | :---: |
-| Submit Internal / External Bookings & Upload Own Receipts | Via `+ Special Booking` | Via `+ Special Booking` | Yes (`/booking`) |
-| Track Own Reservations & Download Own Approved PDFs (`My Bookings`) | All Bookings | All Bookings | Own Bookings Only |
+| Submit Internal / External Bookings & Upload Own Receipts | Via `+ Special Booking` | Via `+ Special Booking` | Yes (`/booking` Express Mode) |
+| Track Own Reservations, Embedded Calendar & Profile (`/portal`) | All Bookings | All Bookings | Own Bookings & Profile (`/portal`) |
 | View, Approve, Deny Reservations & Assign Drivers | Yes | Yes | **No (`401`/`403`)** |
 | View `Conflicts` Tab & `Archived` Tab (view-only for FIC) | Yes | Yes (View Archived only) | **No** |
 | Edit **PDF Signatories** & FIC Reply-To Email | Yes | Yes | **No** |
@@ -354,9 +359,10 @@ flowchart LR
 
 ## Extra 4: Special Features Panelists Notice Live
 
-1. **Dual-Guard Requester Portal & `My Bookings` (`/booking`):**
-   - Separate `requester` session guard lets a student/external user stay signed into `/booking` while an Admin/FIC tests `/dashboard` in another tab of the same browser—zero session collision!
-   - Pre-fills saved `requester_profiles` defaults and tracks live status (`Pending`, `Pending Payment`, `Payment Under Review`, `Approved`, `Rejected` with Denial Reason) inside **My Bookings**.
+1. **Dedicated Requester Portal (`/portal`) & Express Repeat-Booking Mode (`/booking`):**
+   - Smart navbar **`Login` → `My Portal`** button across all public pages powered by the isolated `requester` session guard (coexists live with an Admin/FIC `web` session in another tab!).
+   - `/portal` includes **5 live KPI counters**, **My Reservations** (Upload Receipt deep-link, Download Official PDF, Book Again), an **embedded FullCalendar 6 Live Calendar** (`All Campus Availability` vs `My Bookings Only`), and **Profile & Password** editor.
+   - Repeat requesters on `/booking` see a collapsed **"Using Your Saved Profile"** Express card so they skip re-typing personal info and jump straight to Facility, Date & Time, Purpose, and Equipment.
 2. **Side-by-Side `Conflicts` Tab (First-Come, First-Served) + Pessimistic DB Locks:**
    - Dashboard groups `Pending ↔ Pending` and `Pending ↔ Approved` overlaps side-by-side (`#1 First Submitted` vs `#2 Later Request`).
    - Backend `ConflictDetectionService` uses `lockForUpdate()` inside `DB::transaction()` so concurrent approvals can never double-book a facility, classroom, vehicle, or driver.
@@ -367,7 +373,7 @@ flowchart LR
 5. **Testing / Backdate Mode (`settings/system.testingMode`):**
    - Controlled ONLY by True Admin in Data Management. When **OFF**, `StoreBookingRequest` enforces **3-day advance notice**, **no past dates**, and **8:00 AM – 5:00 PM `Asia/Manila`** working hours directly on the server. When **ON**, panelists can test bookings at any hour.
 6. **Production Build Pipeline (`npm run build` / `scripts/build-prod.js`):**
-   - Compiles `resources/js/` and `resources/css/` into 4 obfuscated JS + 4 minified CSS bundles inside `public/dist/` with **zero `.map` files**. Whenever you edit `resources/js/` or `resources/css/`, run `npm run build`!
+   - Compiles `resources/js/` and `resources/css/` into 5 obfuscated JS + 5 minified CSS bundles inside `public/dist/` with **zero `.map` files**. Whenever you edit `resources/js/` or `resources/css/`, run `npm run build`!
 
 ---
 
@@ -378,7 +384,7 @@ If a panelist points at ANY file in VS Code, check here:
 ### Root, Config & Database Files
 - `.htaccess` — Apache root rewrite into `public/`, security headers, and `403` blocking of internal directories & sensitive files.
 - `.env` / `.env.example` / `.env.production.example` — Environment configs (local XAMPP MySQL & Hostinger production template).
-- `routes/web.php` — All 4 Blade page routes + public, `requester.active`, `staff.active`, and `staff.admin` API endpoints.
+- `routes/web.php` — All 5 Blade page routes (`/`, `/portal`, `/booking`, `/admin`, `/dashboard`) + public, `requester.active`, `staff.active`, and `staff.admin` API endpoints.
 - `config/auth.php` — Configures dual session guards (`web` for staff, `requester` for requesters).
 - `bootstrap/app.php` — Registers `staff.active`, `staff.admin`, and `requester.active` middleware aliases.
 - `database/migrations/*` — 6 migrations building all 19 InnoDB tables (`14` domain + `5` Laravel infra) & 16 foreign keys.
@@ -405,20 +411,20 @@ If a panelist points at ANY file in VS Code, check here:
 - `app/Models/*` — 14 Eloquent models (`User`, `RequesterProfile`, `Booking`, `BookingVehicle`, `BookingEquipment`, `Facility`, `FacilityImage`, `Classroom`, `Vehicle`, `Driver`, `Department`, `Equipment`, `ActivityLog`, `Setting`).
 
 ### Blade Templates & Compiled Assets (`resources/views/`, `resources/css/`, `public/dist/`)
-- `resources/views/home.blade.php`, `booking.blade.php`, `admin.blade.php`, `dashboard.blade.php` — The 4 Blade pages with CSRF meta tags, `app-base-url`, CSP policies, and `public/dist/` includes.
+- `resources/views/home.blade.php`, `portal.blade.php`, `booking.blade.php`, `admin.blade.php`, `dashboard.blade.php` — The 5 Blade pages with CSRF meta tags, `app-base-url`, CSP policies, and `public/dist/` includes.
 - `resources/views/emails/reservation-notification.blade.php` — Responsive HTML email template rendered by `ReservationNotificationMail`.
-- `resources/css/*.css` — Modular stylesheets (`core`, `layout`, `components`, `landing`, `booking`, `admin`, `responsive`).
-- `public/dist/*.min.{js,css}` — Obfuscated JS & minified CSS production bundles (`home`, `booking`, `admin`, `dashboard`).
+- `resources/css/*.css` — Modular stylesheets (`core`, `layout`, `components`, `landing`, `booking`, `portal`, `admin`, `responsive`).
+- `public/dist/*.min.{js,css}` — Obfuscated JS & minified CSS production bundles (`home`, `portal`, `booking`, `admin`, `dashboard`).
 
 ### Frontend Core, Models, Services, Views & Controllers (`resources/js/`)
 - `core/api-client.js` — CSRF-protected `fetch()`, automatic `419` refresh, subdirectory URL builder, and `ApiClient.poll()` / `invalidate()` hub.
 - `core/utils.js` — `escapeHtml()`, `sanitizeUrl()`, `compressImage()`, date/time formatters, `orNA()`.
-- `core/session.js`, `idle-timeout.js`, `logger.js`, `navbar.js`, `protect.js` — Staff memory role helper, 30-min idle auto-logout, localhost-only logger, mobile nav, and live-domain client deterrent.
+- `core/session.js`, `idle-timeout.js`, `logger.js`, `navbar.js`, `protect.js` — Staff memory role helper, 30-min idle auto-logout, localhost-only logger, mobile nav + smart `#navPortalBtn` (`Login` / `My Portal`), and live-domain client deterrent.
 - `models/requester-auth-model.js` — Requester auth (`login`, `register`, `logout`, `me`, `getMyBookings`, `listenSession`).
 - `models/booking-model.js`, `auth-model.js`, `user-model.js`, `activity-log-model.js`, `facility-model.js`, `classroom-model.js`, `vehicle-model.js`, `driver-model.js`, `department-model.js`, `equipment-model.js`, `settings-model.js` — API-backed MVC models.
 - `services/pdf-service.js`, `email-service.js`, `rate-limit-service.js`, `address-service.js`, `notification-service.js` — PDF generator, email trigger, rate limit coordinator, PSGC address cascade, and dashboard notification bell.
 - `views/*` & `vue-apps/*` — Pure DOM renderers (`ui-view`, `calendar-view`, `booking-form-view`, `dashboard-view`, `admin-crud-view`) and Vue 3 apps (`login-app`, `facilities-app`, `reports-app`).
-- `controllers/*` — Event coordinators (`calendar-controller`, `booking-controller`, `dashboard-controller`, `special-booking-controller`, `facility-controller`, `vehicle-controller`, `department-controller`, `equipment-controller`, `settings-controller`, `account-controller`, `activity-log-controller`, `data-management-controller`).
+- `controllers/*` — Event coordinators (`calendar-controller`, `portal-controller`, `booking-controller`, `dashboard-controller`, `special-booking-controller`, `facility-controller`, `vehicle-controller`, `department-controller`, `equipment-controller`, `settings-controller`, `account-controller`, `activity-log-controller`, `data-management-controller`).
 
 ---
 
@@ -482,7 +488,7 @@ If a panelist points at ANY file in VS Code, check here:
 > 3. Copy `.env.production.example` → `.env`, fill Hostinger `DB_*` & `MAIL_*` (`smtp.hostinger.com`) credentials, run `php artisan key:generate --force` and `php artisan config:cache`.
 
 > [!question]- Bonus — Q17: Did you use AI tools to build this?
-> *"Yes, we used AI coding assistance as a development productivity copilot alongside our own design, testing, and iteration. We defined SIC's actual reservation policies, normalized the 14-table 3NF MySQL schema, verified dual-guard session isolation, ran PHPUnit feature suites (`47+` tests) and live XAMPP MySQL smoke tests, and reviewed every security control ourselves."*
+> *"Yes, we used AI coding assistance as a development productivity copilot alongside our own design, testing, and iteration. We defined SIC's actual reservation policies, normalized the 14-table 3NF MySQL schema, verified dual-guard session isolation, ran PHPUnit feature suites (`54+` tests) and live XAMPP MySQL smoke tests, and reviewed every security control ourselves."*
 
 ---
 
@@ -508,7 +514,7 @@ If a panelist asks to see the 30-minute auto-logout happen live in **30 seconds*
 - [ ] **Have Seeded Test Accounts Ready:**
   - **True Admin:** `admin@sic.edu.ph` / `Admin@1234` (`/admin`)
   - **Facility-In-Charge:** `fic@sic.edu.ph` / `Fic@1234` (`/admin`, open in Incognito or second browser profile to demo live role separation & mid-session revocation!)
-  - **Internal / External Requesters:** `requester.internal@sic.edu.ph` / `Requester@1234` & `requester.external@example.com` / `Requester@1234` (`/booking`)
+  - **Internal / External Requesters:** `requester.internal@sic.edu.ph` / `Requester@1234` & `requester.external@example.com` / `Requester@1234` (`/portal` & `/booking`)
 - [ ] **Hard Refresh (`Ctrl + Shift + R`)** so the browser loads the latest `public/dist/*.min.*` bundles.
 - [ ] **Open VS Code ready** with `routes/web.php`, `app/Services/ConflictDetectionService.php`, `app/Http/Controllers/Concerns/HandlesBookingPayloads.php`, `app/Http/Controllers/BookingController.php`, and `resources/js/controllers/dashboard-controller.js` pinned in tabs.
 
