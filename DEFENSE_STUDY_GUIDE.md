@@ -342,7 +342,7 @@ flowchart LR
 | View `Conflicts` Tab & `Archived` Tab (view-only for FIC) | Yes | Yes (View Archived only) | **No** |
 | Edit **PDF Signatories** & FIC Reply-To Email | Yes | Yes | **No** |
 | Export **Print-Only Integrity PDF Reports** | Yes | Yes | **No** |
-| Export **Excel (`.xlsx`) Reports** | Yes | **No (`403`)** | **No** |
+| Export **Excel (`.xlsx`) Reports** | Yes | **No (UI-restricted)** | **No** |
 | Manage Facilities, Classrooms, Vehicles, Drivers, Departments, Equipment | Yes | **No (`403`)** | **No** |
 | Configure / Reset Booking ID Counter (`SIC-2026-XXX`) | Yes | **No (`403`)** | **No** |
 | Manage **Staff & Requester Accounts** + Direct Password Reset | Yes | **No (`403`)** | Own Profile Only |
@@ -448,7 +448,7 @@ If a panelist points at ANY file in VS Code, check here:
 > `POST /api/rate-limit` uses `Cache::lock()` to enforce **3 submissions / 5 min per email** and **5 / 5 min per IP** (`HTTP 429`), minting a single-use 64-hex-char `emailToken`. `POST /api/send-email` burns that token via `Cache::pull()`, enforces a 60-second SHA-256 replay lock (`Cache::add()`), strips `\r\n\0` headers, and registration/receipt endpoints also apply Laravel `throttle` middleware.
 
 > [!question]- Q7: What if someone renames a malicious `.exe` or `.html` to `letter.pdf` and uploads it?
-> Both client and server check raw binary signatures: `hasPdfMagicBytes()` in `booking-controller.js` and `HandlesBookingPayloads::decodePdfDataUrl()` verify the `data:application/pdf;base64,` prefix, enforce size caps (`<= 5 MB` server / `700 KB` UI), and check the binary `%PDF-` header bytes. Receipt images must also pass PHP's `getimagesizefromstring()` MIME-to-binary check, and files are stored outside `public/`.
+> Both client and server check raw binary signatures: `hasPdfMagicBytes()` in `booking-controller.js` and `HandlesBookingPayloads::decodePdfDataUrl()` verify the `data:application/pdf;base64,` prefix, enforce size caps (`<= 5 MB` in both client UI and server validation), and check the binary `%PDF-` header bytes. Receipt images must also pass PHP's `getimagesizefromstring()` MIME-to-binary check, and files are stored outside `public/`.
 
 > [!question]- Q8: How do you prevent XSS (`<script>` injection) and SQL Injection?
 > Eloquent ORM and Laravel Query Builder use parameterized prepared statements everywhere to prevent SQL injection. On the frontend, Blade templates auto-escape output and every dynamic string passes through `Utils.escapeHtml()` / `Utils.sanitizeUrl()` (blocking `javascript:` URIs), backed by CSP `<meta>` tags and `.htaccess` security headers (`nosniff`, `SAMEORIGIN`).

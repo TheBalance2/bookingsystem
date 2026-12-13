@@ -137,7 +137,7 @@ Per panelist directive, the system migrated from NoSQL documents to a normalized
 6. **Input Validation, XSS Sanitization & Restore Whitelisting:**
    - Blade auto-escaping + `Utils.escapeHtml()` + `Utils.sanitizeUrl()` (blocking `javascript:` / `data:text/html`), `EmailController::cleanHeaderString()` (stripping `\r`, `\n`, `\0`), strict Laravel `FormRequest` / `Validator` rules, and `BookingController::ALLOWED_RESTORE_FIELDS` whitelisting on JSON backup restores.
 7. **Strict Binary File Upload Verification:**
-   - Letter of Intent PDFs require `data:application/pdf;base64,`, `<= 5 MB` decoded binary (`<= 700 KB` in client UI), and `%PDF-` 5-byte magic-byte check both client-side and server-side.
+   - Letter of Intent PDFs require `data:application/pdf;base64,`, `<= 5 MB` file/decoded binary size (enforced consistently in both the client UI and server validation), and `%PDF-` 5-byte magic-byte check both client-side and server-side.
    - Receipt images require `<= 5 MB`, `getimagesizefromstring()` validation, and exact binary-to-MIME matching (`png`/`jpg`/`webp`).
 8. **HTTP Security Headers, CSRF & Apache `.htaccess` Hardening:**
    - CSRF tokens verified on all state-changing `POST`/`PUT`/`PATCH`/`DELETE` routes (`ApiClient` handles automatic `419` token refresh).
