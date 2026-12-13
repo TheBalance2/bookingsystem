@@ -2016,9 +2016,9 @@
     "semantic_hash": ""
   },
   "resources/js/controllers/booking-controller.js": {
-    "mtime": 1797137096.2466874,
-    "seen": 1797137385.7783086,
-    "ast_hash": "0942518c48d07d240a01d51ccec1d42e",
+    "mtime": 1797138013.3674073,
+    "seen": 1797138085.9204557,
+    "ast_hash": "f91d40473a775f017ad5443e1e9bc142",
     "semantic_hash": ""
   },
   "resources/js/controllers/calendar-controller.js": {
@@ -2088,9 +2088,9 @@
     "semantic_hash": ""
   },
   "resources/js/core/navbar.js": {
-    "mtime": 1797136768.9657588,
-    "seen": 1797137385.7783327,
-    "ast_hash": "5f060b2e28ce5dd8db96ecce4e66d311",
+    "mtime": 1797137951.7419536,
+    "seen": 1797138085.92359,
+    "ast_hash": "41c8b389c1736e9044278b621b47a48d",
     "semantic_hash": ""
   },
   "resources/js/core/protect.js": {
@@ -2178,9 +2178,9 @@
     "semantic_hash": ""
   },
   "resources/js/services/address-service.js": {
-    "mtime": 1797137062.5512245,
-    "seen": 1797137385.778388,
-    "ast_hash": "342051642a45382af0a72852d89060fd",
+    "mtime": 1797138020.6331546,
+    "seen": 1797138085.9277818,
+    "ast_hash": "24034ddf202931016a54e747f6c288f0",
     "semantic_hash": ""
   },
   "resources/js/services/email-service.js": {
@@ -10164,9 +10164,9 @@
     "semantic_hash": ""
   },
   "resources/js/core/api-client.js": {
-    "mtime": 1797136768.9204414,
-    "seen": 1797137385.7783272,
-    "ast_hash": "7382b16d2a17a25ebd7942d2087db640",
+    "mtime": 1797137951.712878,
+    "seen": 1797138085.9230204,
+    "ast_hash": "0f8bbbbb74224f2b1b6bcfe8bf021a4c",
     "semantic_hash": ""
   },
   "resources/js/models/requester-auth-model.js": {
@@ -10176,27 +10176,27 @@
     "semantic_hash": ""
   },
   "resources/views/admin.blade.php": {
-    "mtime": 1797123137.8096085,
-    "seen": 1797137385.7784097,
-    "ast_hash": "ea5739360c722c470a97acedd9dc1387",
+    "mtime": 1797138034.0141335,
+    "seen": 1797138085.9311352,
+    "ast_hash": "640445505bf5c0fa638efa7a26acb560",
     "semantic_hash": ""
   },
   "resources/views/booking.blade.php": {
-    "mtime": 1797137173.0788746,
-    "seen": 1797137385.7784119,
-    "ast_hash": "b565a5534f8d49fbb84bed2e7241b1e7",
+    "mtime": 1797138033.8535423,
+    "seen": 1797138085.9311385,
+    "ast_hash": "a24f1e198bcd8476dfcdc03c23136ee1",
     "semantic_hash": ""
   },
   "resources/views/dashboard.blade.php": {
-    "mtime": 1797123137.8127246,
-    "seen": 1797137385.7784138,
-    "ast_hash": "4ac3528108be706952b0b7e1e6798688",
+    "mtime": 1797138034.1770504,
+    "seen": 1797138085.9311407,
+    "ast_hash": "d3a05139fd53973ad339f6c350a38246",
     "semantic_hash": ""
   },
   "resources/views/home.blade.php": {
-    "mtime": 1797137172.9317384,
-    "seen": 1797137385.7784173,
-    "ast_hash": "aef6403e9b46bd163bc32a8f8b60d505",
+    "mtime": 1797138033.6840875,
+    "seen": 1797138085.931422,
+    "ast_hash": "17be9ff7472657dd4ac66e60b852f045",
     "semantic_hash": ""
   },
   "tests/Feature/BladePagesAndZeroFirebaseTest.php": {
@@ -10212,21 +10212,21 @@
     "semantic_hash": ""
   },
   "resources/js/controllers/portal-controller.js": {
-    "mtime": 1797137062.1698427,
-    "seen": 1797137385.77832,
-    "ast_hash": "0148bbc5b9f16345270b1e711d0f2c41",
+    "mtime": 1797138013.3115635,
+    "seen": 1797138085.9221237,
+    "ast_hash": "5bb046719da8fcd1165f0bdd1874c5db",
     "semantic_hash": ""
   },
   "resources/views/portal.blade.php": {
-    "mtime": 1797136906.421729,
-    "seen": 1797137385.778419,
-    "ast_hash": "5d9d7cb1e71456f3233d0956c7e83feb",
+    "mtime": 1797138013.295527,
+    "seen": 1797138085.931425,
+    "ast_hash": "374493110a0e44f4c36a431c81ca0560",
     "semantic_hash": ""
   },
   "tests/Feature/RequesterPortalTest.php": {
-    "mtime": 1797137007.7405195,
-    "seen": 1797137385.7799878,
-    "ast_hash": "9cfb0062617d8698a142071627b553e5",
+    "mtime": 1797137906.9128096,
+    "seen": 1797138085.9355586,
+    "ast_hash": "da2e9635169d55a72fda4965b1684695",
     "semantic_hash": ""
   },
   "docs/superpowers/plans/2026-12-13-requester-portal.md": {
@@ -10239,6 +10239,12 @@
     "mtime": 1797136401.9564445,
     "seen": 1797137385.8273742,
     "ast_hash": "fd798f5c7579d043ca631bc9ba2e0abd",
+    "semantic_hash": ""
+  },
+  "tests/js/requester-portal-runtime.test.mjs": {
+    "mtime": 1797137907.0767598,
+    "seen": 1797138085.9369664,
+    "ast_hash": "e422ded787e10bf3ede556a864f3fc22",
     "semantic_hash": ""
   },
   "package-lock.json": {

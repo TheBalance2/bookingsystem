@@ -103,7 +103,7 @@ bookingsystem/
 │   │   │   ├── PageController.php                  # Renders `home`, `portal`, `booking`, `admin`, `dashboard` Blade views
 │   │   │   ├── PublicBookingController.php         # PII-free `/api/public/schedule`, requester create, My Bookings, receipt upload
 │   │   │   ├── RateLimitController.php             # Per-email (3/5m) & per-IP (5/5m) limiter + single-use `emailToken`
-│   │   │   ├── RequesterAuthController.php         # Requester (`requester` guard) register, login, logout, me, profile update
+│   │   │   ├── RequesterAuthController.php         # Requester (`requester` guard) register, email verify, resend, login, logout, me, profile
 │   │   │   ├── SettingController.php               # `bookingId`, `signatories`, and `system` (`testingMode`) endpoints
 │   │   │   ├── UserController.php                  # Admin management of Staff & Requester accounts + password resets
 │   │   │   └── VehicleController.php               # Vehicles CRUD
@@ -115,7 +115,7 @@ bookingsystem/
 │   │   │   ├── StoreBookingRequest.php             # Public + Special booking validation, testingMode checks, %PDF- LOI check
 │   │   │   └── UpdateBookingStatusRequest.php      # Approval/Denial/Driver assignment validation
 │   │   └── Resources/                              # JSON API transformers (`BookingResource`, `RequesterResource`, `UserResource`)
-│   ├── Mail/ReservationNotificationMail.php        # Laravel Mailable with HTML Blade body + PDF attachment
+│   ├── Mail/                                       # Laravel Mailables (`ReservationNotificationMail`, `RequesterVerificationMail`)
 │   ├── Models/                                     # 14 Eloquent models (`User`, `RequesterProfile`, `Booking`, catalogs, etc.)
 │   ├── Services/ConflictDetectionService.php       # Overlap engine across facility aliases, exact classroom, vehicles, drivers
 │   └── Support/
@@ -132,7 +132,7 @@ bookingsystem/
 │   ├── dist/                                       # Compiled production bundles (`home|portal|booking|admin|dashboard.min.{js,css}`)
 │   └── images/                                     # Brand seal & campus hero photography
 ├── resources/
-│   ├── views/                                      # Blade templates (`home`, `portal`, `booking`, `admin`, `dashboard`, `emails/reservation-notification`)
+│   ├── views/                                      # Blade templates (`home`, `portal`, `booking`, `admin`, `dashboard`, `emails/*`)
 │   ├── css/                                        # Modular CSS (`core`, `layout`, `components`, `landing`, `booking`, `portal`, `admin`, `responsive`)
 │   └── js/                                         # Modular frontend MVC (`core/`, `models/`, `services/`, `views/`, `controllers/`, `vue-apps/`)
 ├── routes/web.php                                  # All Blade page routes + API endpoints grouped by middleware

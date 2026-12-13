@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-grid.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-utilities.min.css">
   <!-- Compiled Portal Styles -->
-  <link rel="stylesheet" href="{{ asset('dist/portal.min.css?v=2') }}">
+  <link rel="stylesheet" href="{{ asset('dist/portal.min.css?v=3') }}">
 </head>
 <body>
 
@@ -565,6 +565,6 @@
   <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <!-- Compiled Portal Bundle -->
-  <script src="{{ asset('dist/portal.min.js?v=2') }}"></script>
+  <script src="{{ asset('dist/portal.min.js?v=3') }}"></script>
 </body>
 </html>

@@ -195,7 +195,7 @@ flowchart TD
 ### Flow 2: Smart Navbar Login, Dedicated Requester Portal (`/portal`) & Express Repeat-Booking (`/booking`)
 1. **Smart Navbar `Login` / `My Portal` & Dedicated Requester Portal (`/portal`):**
    - Public navbar (`navbar.js`) shows a **`Login`** button on `/`, `/portal`, and `/booking` that automatically switches to **`My Portal`** (with an active indicator dot) once signed in on the `requester` guard.
-   - Inside **`/portal`** (`portal-controller.js`), requesters sign in or register (`RequesterAuthController::login()` / `register()`, inserting `users` + 1:1 `requester_profiles` in `DB::transaction()`), view **5 live KPI status counters**, filter **My Reservations** (Upload Receipt deep-link, Download Official PDF via `PdfService.downloadBookingPdf()`, Book Again), browse an **embedded Live Calendar** (`All Campus Availability` vs `My Bookings Only`), and edit their **Profile & Password** (`PATCH /api/requester/profile`).
+   - Inside **`/portal`** (`portal-controller.js`), newly registered requesters see a **Registration Successful** pop-up modal (`#regSuccessModal`) and receive a 60-minute HMAC-signed verification email (`RequesterVerificationMail`) via SMTP before signing in (`403 email-unverified` if unverified; rate-limited Resend button). Once verified and signed in, they view **5 live KPI status counters**, filter **My Reservations** (Upload Receipt deep-link, Download Official PDF via `PdfService.downloadBookingPdf()`, Book Again), browse an **embedded Live Calendar** (`All Campus Availability` vs `My Bookings Only`), and edit their **Profile & Password** (`PATCH /api/requester/profile`).
 2. **Express Repeat-Booking Mode & Auth Gate (`/booking`):**
    - Unauthenticated visitors see `#requesterAuthGate`; anonymous `POST /api/public/bookings` requests are rejected server-side (`401`).
    - Once signed in, `#requesterAccountBar` links directly to **`My Portal`**, auto-selects the requester's `Internal` or `External` tab, and activates **Express Repeat-Booking Mode**: complete saved profile details collapse into a compact **"Using Your Saved Profile"** summary card (`[Edit Details]` toggle) so requesters jump straight to Facility/Vehicle, Date & Time, Purpose, and Equipment. Any newly filled profile fields silently auto-sync back via `PATCH /api/requester/profile`, and `AddressService.applySavedAddress()` keeps External addresses intact even if `psgc.gitlab.io` is offline.
@@ -488,7 +488,7 @@ If a panelist points at ANY file in VS Code, check here:
 > 3. Copy `.env.production.example` → `.env`, fill Hostinger `DB_*` & `MAIL_*` (`smtp.hostinger.com`) credentials, run `php artisan key:generate --force` and `php artisan config:cache`.
 
 > [!question]- Bonus — Q17: Did you use AI tools to build this?
-> *"Yes, we used AI coding assistance as a development productivity copilot alongside our own design, testing, and iteration. We defined SIC's actual reservation policies, normalized the 14-table 3NF MySQL schema, verified dual-guard session isolation, ran PHPUnit feature suites (`54+` tests) and live XAMPP MySQL smoke tests, and reviewed every security control ourselves."*
+> *"Yes, we used AI coding assistance as a development productivity copilot alongside our own design, testing, and iteration. We defined SIC's actual reservation policies, normalized the 14-table 3NF MySQL schema, verified dual-guard session isolation and signed email verification, ran PHPUnit feature suites (`59+` tests) and live XAMPP MySQL smoke tests, and reviewed every security control ourselves."*
 
 ---
 

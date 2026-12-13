@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-grid.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-utilities.min.css">
 
-  <link rel="stylesheet" href="{{ asset('dist/home.min.css?v=25') }}">
+  <link rel="stylesheet" href="{{ asset('dist/home.min.css?v=26') }}">
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -339,6 +339,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js"></script>
-  <script src="{{ asset('dist/home.min.js?v=25') }}"></script>
+  <script src="{{ asset('dist/home.min.js?v=26') }}"></script>
 </body>
 </html>

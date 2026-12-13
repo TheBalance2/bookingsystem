@@ -14,7 +14,7 @@
   <!-- Bootstrap 5 Grid & Utilities -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-grid.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-utilities.min.css">
-  <link rel="stylesheet" href="{{ asset('dist/dashboard.min.css?v=33') }}">
+  <link rel="stylesheet" href="{{ asset('dist/dashboard.min.css?v=34') }}">
 </head>
 <body>
 
@@ -2411,6 +2411,6 @@
   <!-- Vue.js 3 -->
   <script src="https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js"></script>
 
-  <script src="{{ asset('dist/dashboard.min.js?v=33') }}"></script>
+  <script src="{{ asset('dist/dashboard.min.js?v=34') }}"></script>
 </body>
 </html>

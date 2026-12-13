@@ -1,8 +1,3 @@
--- MariaDB dump 10.19  Distrib 10.4.32-MariaDB, for Win64 (AMD64)
---
--- Host: 127.0.0.1    Database: sic_bookingsystem
--- ------------------------------------------------------
--- Server version	10.4.32-MariaDB
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
 /*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
@@ -14,11 +9,6 @@
 /*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
 /*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
-
---
--- Table structure for table `activity_logs`
---
-
 DROP TABLE IF EXISTS `activity_logs`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
@@ -44,19 +34,10 @@ CREATE TABLE `activity_logs` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Dumping data for table `activity_logs`
---
-
 LOCK TABLES `activity_logs` WRITE;
 /*!40000 ALTER TABLE `activity_logs` DISABLE KEYS */;
 /*!40000 ALTER TABLE `activity_logs` ENABLE KEYS */;
 UNLOCK TABLES;
-
---
--- Table structure for table `booking_equipments`
---
-
 DROP TABLE IF EXISTS `booking_equipments`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
@@ -74,19 +55,10 @@ CREATE TABLE `booking_equipments` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Dumping data for table `booking_equipments`
---
-
 LOCK TABLES `booking_equipments` WRITE;
 /*!40000 ALTER TABLE `booking_equipments` DISABLE KEYS */;
 /*!40000 ALTER TABLE `booking_equipments` ENABLE KEYS */;
 UNLOCK TABLES;
-
---
--- Table structure for table `booking_vehicles`
---
-
 DROP TABLE IF EXISTS `booking_vehicles`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
@@ -103,19 +75,10 @@ CREATE TABLE `booking_vehicles` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Dumping data for table `booking_vehicles`
---
-
 LOCK TABLES `booking_vehicles` WRITE;
 /*!40000 ALTER TABLE `booking_vehicles` DISABLE KEYS */;
 /*!40000 ALTER TABLE `booking_vehicles` ENABLE KEYS */;
 UNLOCK TABLES;
-
---
--- Table structure for table `bookings`
---
-
 DROP TABLE IF EXISTS `bookings`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
@@ -207,19 +170,10 @@ CREATE TABLE `bookings` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Dumping data for table `bookings`
---
-
 LOCK TABLES `bookings` WRITE;
 /*!40000 ALTER TABLE `bookings` DISABLE KEYS */;
 /*!40000 ALTER TABLE `bookings` ENABLE KEYS */;
 UNLOCK TABLES;
-
---
--- Table structure for table `cache`
---
-
 DROP TABLE IF EXISTS `cache`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
@@ -231,19 +185,10 @@ CREATE TABLE `cache` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Dumping data for table `cache`
---
-
 LOCK TABLES `cache` WRITE;
 /*!40000 ALTER TABLE `cache` DISABLE KEYS */;
 /*!40000 ALTER TABLE `cache` ENABLE KEYS */;
 UNLOCK TABLES;
-
---
--- Table structure for table `cache_locks`
---
-
 DROP TABLE IF EXISTS `cache_locks`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
@@ -255,19 +200,10 @@ CREATE TABLE `cache_locks` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Dumping data for table `cache_locks`
---
-
 LOCK TABLES `cache_locks` WRITE;
 /*!40000 ALTER TABLE `cache_locks` DISABLE KEYS */;
 /*!40000 ALTER TABLE `cache_locks` ENABLE KEYS */;
 UNLOCK TABLES;
-
---
--- Table structure for table `classrooms`
---
-
 DROP TABLE IF EXISTS `classrooms`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
@@ -283,20 +219,11 @@ CREATE TABLE `classrooms` (
 ) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Dumping data for table `classrooms`
---
-
 LOCK TABLES `classrooms` WRITE;
 /*!40000 ALTER TABLE `classrooms` DISABLE KEYS */;
-INSERT INTO `classrooms` VALUES (1,'Room 101','40 seats','Active',0,'2026-12-13 00:14:42','2026-12-13 00:14:42'),(2,'Room 102','40 seats','Active',1,'2026-12-13 00:14:42','2026-12-13 00:14:42'),(3,'Room 201','50 seats','Active',2,'2026-12-13 00:14:42','2026-12-13 00:14:42');
+INSERT INTO `classrooms` VALUES (1,'Room 101','40 seats','Active',0,'2026-12-13 05:27:05','2026-12-13 05:27:05'),(2,'Room 102','40 seats','Active',1,'2026-12-13 05:27:05','2026-12-13 05:27:05'),(3,'Room 201','50 seats','Active',2,'2026-12-13 05:27:05','2026-12-13 05:27:05');
 /*!40000 ALTER TABLE `classrooms` ENABLE KEYS */;
 UNLOCK TABLES;
-
---
--- Table structure for table `departments`
---
-
 DROP TABLE IF EXISTS `departments`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
@@ -313,20 +240,11 @@ CREATE TABLE `departments` (
 ) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Dumping data for table `departments`
---
-
 LOCK TABLES `departments` WRITE;
 /*!40000 ALTER TABLE `departments` DISABLE KEYS */;
-INSERT INTO `departments` VALUES (1,'College','School of Education','','Active',0,'2026-12-13 00:14:42','2026-12-13 00:14:42'),(2,'College','School of Business Administration','','Active',1,'2026-12-13 00:14:42','2026-12-13 00:14:42'),(3,'College','School of Office Administration','','Active',2,'2026-12-13 00:14:42','2026-12-13 00:14:42'),(4,'College','School of Information Technology','','Active',3,'2026-12-13 00:14:42','2026-12-13 00:14:42'),(5,'College','School of Accountancy','','Active',4,'2026-12-13 00:14:42','2026-12-13 00:14:42'),(6,'College','School of Nursing','','Active',5,'2026-12-13 00:14:42','2026-12-13 00:14:42'),(7,'College','School of Midwifery','','Active',6,'2026-12-13 00:14:42','2026-12-13 00:14:42'),(8,'College','School of Arts & Sciences','','Active',7,'2026-12-13 00:14:42','2026-12-13 00:14:42'),(9,'College','School of Engineering','','Active',8,'2026-12-13 00:14:42','2026-12-13 00:14:42');
+INSERT INTO `departments` VALUES (1,'College','School of Education','','Active',0,'2026-12-13 05:27:05','2026-12-13 05:27:05'),(2,'College','School of Business Administration','','Active',1,'2026-12-13 05:27:05','2026-12-13 05:27:05'),(3,'College','School of Office Administration','','Active',2,'2026-12-13 05:27:05','2026-12-13 05:27:05'),(4,'College','School of Information Technology','','Active',3,'2026-12-13 05:27:05','2026-12-13 05:27:05'),(5,'College','School of Accountancy','','Active',4,'2026-12-13 05:27:05','2026-12-13 05:27:05'),(6,'College','School of Nursing','','Active',5,'2026-12-13 05:27:05','2026-12-13 05:27:05'),(7,'College','School of Midwifery','','Active',6,'2026-12-13 05:27:05','2026-12-13 05:27:05'),(8,'College','School of Arts & Sciences','','Active',7,'2026-12-13 05:27:05','2026-12-13 05:27:05'),(9,'College','School of Engineering','','Active',8,'2026-12-13 05:27:05','2026-12-13 05:27:05');
 /*!40000 ALTER TABLE `departments` ENABLE KEYS */;
 UNLOCK TABLES;
-
---
--- Table structure for table `drivers`
---
-
 DROP TABLE IF EXISTS `drivers`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
@@ -342,20 +260,11 @@ CREATE TABLE `drivers` (
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Dumping data for table `drivers`
---
-
 LOCK TABLES `drivers` WRITE;
 /*!40000 ALTER TABLE `drivers` DISABLE KEYS */;
-INSERT INTO `drivers` VALUES (1,'Juan Dela Cruz','09171234567','Active',0,'2026-12-13 00:14:42','2026-12-13 00:14:42'),(2,'Pedro Penduko','09189876543','Active',1,'2026-12-13 00:14:42','2026-12-13 00:14:42');
+INSERT INTO `drivers` VALUES (1,'Juan Dela Cruz','09171234567','Active',0,'2026-12-13 05:27:05','2026-12-13 05:27:05'),(2,'Pedro Penduko','09189876543','Active',1,'2026-12-13 05:27:05','2026-12-13 05:27:05');
 /*!40000 ALTER TABLE `drivers` ENABLE KEYS */;
 UNLOCK TABLES;
-
---
--- Table structure for table `equipments`
---
-
 DROP TABLE IF EXISTS `equipments`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
@@ -372,20 +281,11 @@ CREATE TABLE `equipments` (
 ) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Dumping data for table `equipments`
---
-
 LOCK TABLES `equipments` WRITE;
 /*!40000 ALTER TABLE `equipments` DISABLE KEYS */;
-INSERT INTO `equipments` VALUES (1,'Tables','both',NULL,'Active',0,'2026-12-13 00:14:42','2026-12-13 00:14:42'),(2,'Chairs','both',NULL,'Active',1,'2026-12-13 00:14:42','2026-12-13 00:14:42'),(3,'Tools','both',NULL,'Active',2,'2026-12-13 00:14:42','2026-12-13 00:14:42'),(4,'Computer/Laptop','both',NULL,'Active',3,'2026-12-13 00:14:42','2026-12-13 00:14:42'),(5,'Projector','both',NULL,'Active',4,'2026-12-13 00:14:42','2026-12-13 00:14:42'),(6,'Sound System','both',NULL,'Active',5,'2026-12-13 00:14:42','2026-12-13 00:14:42'),(7,'Microphone','both',NULL,'Active',6,'2026-12-13 00:14:42','2026-12-13 00:14:42'),(8,'Whiteboard','both',NULL,'Active',7,'2026-12-13 00:14:42','2026-12-13 00:14:42');
+INSERT INTO `equipments` VALUES (1,'Tables','both',NULL,'Active',0,'2026-12-13 05:27:05','2026-12-13 05:27:05'),(2,'Chairs','both',NULL,'Active',1,'2026-12-13 05:27:05','2026-12-13 05:27:05'),(3,'Tools','both',NULL,'Active',2,'2026-12-13 05:27:05','2026-12-13 05:27:05'),(4,'Computer/Laptop','both',NULL,'Active',3,'2026-12-13 05:27:05','2026-12-13 05:27:05'),(5,'Projector','both',NULL,'Active',4,'2026-12-13 05:27:05','2026-12-13 05:27:05'),(6,'Sound System','both',NULL,'Active',5,'2026-12-13 05:27:05','2026-12-13 05:27:05'),(7,'Microphone','both',NULL,'Active',6,'2026-12-13 05:27:05','2026-12-13 05:27:05'),(8,'Whiteboard','both',NULL,'Active',7,'2026-12-13 05:27:05','2026-12-13 05:27:05');
 /*!40000 ALTER TABLE `equipments` ENABLE KEYS */;
 UNLOCK TABLES;
-
---
--- Table structure for table `facilities`
---
-
 DROP TABLE IF EXISTS `facilities`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
@@ -405,20 +305,11 @@ CREATE TABLE `facilities` (
 ) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Dumping data for table `facilities`
---
-
 LOCK TABLES `facilities` WRITE;
 /*!40000 ALTER TABLE `facilities` DISABLE KEYS */;
-INSERT INTO `facilities` VALUES (1,'Gymnasium','Full-size indoor court for sports events, P.E. classes, and large gatherings. Seats up to 500.','500 seats','Active','both','[]',NULL,0,'2026-12-13 00:14:42','2026-12-13 00:14:42'),(2,'Chapel','Air-conditioned chapel with professional sound system. Seats 100.','100 seats','Active','both','[]',NULL,1,'2026-12-13 00:14:42','2026-12-13 00:14:42'),(3,'Guest House/College H.E','Versatile space ideal for seminars, workshops, and medium-sized events. Capacity: 30.','30','Active','both','[]',NULL,2,'2026-12-13 00:14:42','2026-12-13 00:14:42'),(4,'Field/Oval','Outdoor open field for sports, training, and institutional events.','—','Active','both','[]',NULL,3,'2026-12-13 00:14:42','2026-12-13 00:14:42'),(5,'Conference Room','Professional meeting room with video conferencing equipment. Seats up to 40.','40 seats','Active','both','[]',NULL,4,'2026-12-13 00:14:42','2026-12-13 00:14:42'),(6,'Classroom','Standard academic classrooms available for classes, review sessions, and group activities.','40 seats','Active','both','[]',NULL,5,'2026-12-13 00:14:42','2026-12-13 00:14:42');
+INSERT INTO `facilities` VALUES (1,'Gymnasium','Full-size indoor court for sports events, P.E. classes, and large gatherings. Seats up to 500.','500 seats','Active','both','[]',NULL,0,'2026-12-13 05:27:05','2026-12-13 05:27:05'),(2,'Chapel','Air-conditioned chapel with professional sound system. Seats 100.','100 seats','Active','both','[]',NULL,1,'2026-12-13 05:27:05','2026-12-13 05:27:05'),(3,'Guest House/College H.E','Versatile space ideal for seminars, workshops, and medium-sized events. Capacity: 30.','30','Active','both','[]',NULL,2,'2026-12-13 05:27:05','2026-12-13 05:27:05'),(4,'Field/Oval','Outdoor open field for sports, training, and institutional events.','—','Active','both','[]',NULL,3,'2026-12-13 05:27:05','2026-12-13 05:27:05'),(5,'Conference Room','Professional meeting room with video conferencing equipment. Seats up to 40.','40 seats','Active','both','[]',NULL,4,'2026-12-13 05:27:05','2026-12-13 05:27:05'),(6,'Classroom','Standard academic classrooms available for classes, review sessions, and group activities.','40 seats','Active','both','[]',NULL,5,'2026-12-13 05:27:05','2026-12-13 05:27:05');
 /*!40000 ALTER TABLE `facilities` ENABLE KEYS */;
 UNLOCK TABLES;
-
---
--- Table structure for table `facility_images`
---
-
 DROP TABLE IF EXISTS `facility_images`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
@@ -435,19 +326,10 @@ CREATE TABLE `facility_images` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Dumping data for table `facility_images`
---
-
 LOCK TABLES `facility_images` WRITE;
 /*!40000 ALTER TABLE `facility_images` DISABLE KEYS */;
 /*!40000 ALTER TABLE `facility_images` ENABLE KEYS */;
 UNLOCK TABLES;
-
---
--- Table structure for table `migrations`
---
-
 DROP TABLE IF EXISTS `migrations`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
@@ -456,23 +338,14 @@ CREATE TABLE `migrations` (
   `migration` varchar(255) NOT NULL,
   `batch` int(11) NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `migrations`
---
 
 LOCK TABLES `migrations` WRITE;
 /*!40000 ALTER TABLE `migrations` DISABLE KEYS */;
-INSERT INTO `migrations` VALUES (1,'0001_01_01_000000_create_users_table',1),(2,'0001_01_01_000001_create_cache_table',1),(3,'2026_12_08_000001_create_catalog_tables',1),(4,'2026_12_08_000002_create_bookings_tables',1),(5,'2026_12_08_000003_create_activity_logs_and_settings_tables',1),(6,'2026_12_10_000001_add_requester_profiles_and_booking_owner',1);
+INSERT INTO `migrations` VALUES (1,'0001_01_01_000000_create_users_table',1),(2,'0001_01_01_000001_create_cache_table',1),(3,'2026_12_08_000001_create_catalog_tables',1),(4,'2026_12_08_000002_create_bookings_tables',1),(5,'2026_12_08_000003_create_activity_logs_and_settings_tables',1),(6,'2026_12_10_000001_add_requester_profiles_and_booking_owner',1),(7,'2026_12_13_000001_add_email_verified_at_to_users_table',1);
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 UNLOCK TABLES;
-
---
--- Table structure for table `password_reset_tokens`
---
-
 DROP TABLE IF EXISTS `password_reset_tokens`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
@@ -484,19 +357,10 @@ CREATE TABLE `password_reset_tokens` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Dumping data for table `password_reset_tokens`
---
-
 LOCK TABLES `password_reset_tokens` WRITE;
 /*!40000 ALTER TABLE `password_reset_tokens` DISABLE KEYS */;
 /*!40000 ALTER TABLE `password_reset_tokens` ENABLE KEYS */;
 UNLOCK TABLES;
-
---
--- Table structure for table `requester_profiles`
---
-
 DROP TABLE IF EXISTS `requester_profiles`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
@@ -527,20 +391,11 @@ CREATE TABLE `requester_profiles` (
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Dumping data for table `requester_profiles`
---
-
 LOCK TABLES `requester_profiles` WRITE;
 /*!40000 ALTER TABLE `requester_profiles` DISABLE KEYS */;
-INSERT INTO `requester_profiles` VALUES (1,3,'Internal',4,'School of Information Technology','College','School of Information Technology','','SIC-EMP-001',NULL,NULL,NULL,NULL,'San Isidro College Impalambong Malaybalay City Bukidnon','San Isidro College, Malaybalay City',NULL,'2026-12-13 00:14:42','2026-12-13 00:14:42'),(2,4,'External',NULL,NULL,NULL,NULL,NULL,NULL,'Local Government Unit (LGU)','CITY GOVERNMENT OF MALAYBALAY','CITY YOUTH OFFICE','CITY GOVERNMENT OF MALAYBALAY - CITY YOUTH OFFICE','Brgy. Sumpong, Malaybalay City, Bukidnon, Region X (Northern Mindanao)','Brgy. Sumpong, Malaybalay City','{\"region\":\"Region X (Northern Mindanao)\",\"province\":\"Bukidnon\",\"city\":\"Malaybalay City\",\"barangay\":\"Sumpong\",\"street\":\"Poblacion\"}','2026-12-13 00:14:42','2026-12-13 00:14:42');
+INSERT INTO `requester_profiles` VALUES (1,3,'Internal',4,'School of Information Technology','College','School of Information Technology','','SIC-EMP-001',NULL,NULL,NULL,NULL,'San Isidro College Impalambong Malaybalay City Bukidnon','San Isidro College, Malaybalay City',NULL,'2026-12-13 05:27:05','2026-12-13 05:27:05'),(2,4,'External',NULL,NULL,NULL,NULL,NULL,NULL,'Local Government Unit (LGU)','CITY GOVERNMENT OF MALAYBALAY','CITY YOUTH OFFICE','CITY GOVERNMENT OF MALAYBALAY - CITY YOUTH OFFICE','Brgy. Sumpong, Malaybalay City, Bukidnon, Region X (Northern Mindanao)','Brgy. Sumpong, Malaybalay City','{\"region\":\"Region X (Northern Mindanao)\",\"province\":\"Bukidnon\",\"city\":\"Malaybalay City\",\"barangay\":\"Sumpong\",\"street\":\"Poblacion\"}','2026-12-13 05:27:06','2026-12-13 05:27:06');
 /*!40000 ALTER TABLE `requester_profiles` ENABLE KEYS */;
 UNLOCK TABLES;
-
---
--- Table structure for table `sessions`
---
-
 DROP TABLE IF EXISTS `sessions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
@@ -557,19 +412,10 @@ CREATE TABLE `sessions` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Dumping data for table `sessions`
---
-
 LOCK TABLES `sessions` WRITE;
 /*!40000 ALTER TABLE `sessions` DISABLE KEYS */;
 /*!40000 ALTER TABLE `sessions` ENABLE KEYS */;
 UNLOCK TABLES;
-
---
--- Table structure for table `settings`
---
-
 DROP TABLE IF EXISTS `settings`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
@@ -584,20 +430,11 @@ CREATE TABLE `settings` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Dumping data for table `settings`
---
-
 LOCK TABLES `settings` WRITE;
 /*!40000 ALTER TABLE `settings` DISABLE KEYS */;
-INSERT INTO `settings` VALUES ('bookingId','{\"prefix\":\"SIC\",\"year\":\"2026\",\"nextSequence\":1}',1,'2026-12-13 00:14:42'),('signatories','{\"facilitiesInCharge\":\"\",\"comptroller\":\"\",\"generalAdminCoordinator\":\"\",\"vpAdminFinance\":\"\",\"ficContactEmail\":\"rgantalao@sic.edu.ph\"}',1,'2026-12-13 00:14:42'),('system','{\"testingMode\":true}',1,'2026-12-13 00:14:42');
+INSERT INTO `settings` VALUES ('bookingId','{\"prefix\":\"SIC\",\"year\":\"2026\",\"nextSequence\":1}',1,'2026-12-13 05:27:05'),('signatories','{\"facilitiesInCharge\":\"\",\"comptroller\":\"\",\"generalAdminCoordinator\":\"\",\"vpAdminFinance\":\"\",\"ficContactEmail\":\"rgantalao@sic.edu.ph\"}',1,'2026-12-13 05:27:05'),('system','{\"testingMode\":true}',1,'2026-12-13 05:27:05');
 /*!40000 ALTER TABLE `settings` ENABLE KEYS */;
 UNLOCK TABLES;
-
---
--- Table structure for table `users`
---
-
 DROP TABLE IF EXISTS `users`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
@@ -613,6 +450,7 @@ CREATE TABLE `users` (
   `position` varchar(150) NOT NULL,
   `role` enum('admin','facility_incharge','requester') NOT NULL DEFAULT 'facility_incharge',
   `status` enum('Active','Inactive') NOT NULL DEFAULT 'Active',
+  `email_verified_at` timestamp NULL DEFAULT NULL,
   `created_by_user_id` bigint(20) unsigned DEFAULT NULL,
   `last_login_at` timestamp NULL DEFAULT NULL,
   `remember_token` varchar(100) DEFAULT NULL,
@@ -625,20 +463,11 @@ CREATE TABLE `users` (
 ) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Dumping data for table `users`
---
-
 LOCK TABLES `users` WRITE;
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
-INSERT INTO `users` VALUES (1,'admin@sic.edu.ph','$2y$12$V6pw3pCe.jZ5sBlOWWU1Pe5Nk0NmMQeWbgbt1umuOvuvtxLxpCXUu','ADMINISTRATOR','SYSTEM','N/A','ADMINISTRATOR, SYSTEM','09170000001','System Administrator','admin','Active',NULL,NULL,NULL,'2026-12-13 00:14:42','2026-12-13 00:14:42'),(2,'fic@sic.edu.ph','$2y$12$xlJwH1ePrAuKDj/EGHonxOafQKZl1.ExVJ8fzsNtA.a.VlvIxD.E6','IN-CHARGE','FACILITY','N/A','IN-CHARGE, FACILITY','09170000002','Facility-In-Charge','facility_incharge','Active',1,NULL,NULL,'2026-12-13 00:14:42','2026-12-13 00:14:42'),(3,'requester.internal@sic.edu.ph','$2y$12$VKq/osqTrkcGkBnQRxk0MOvC23ePTzqj7wtiwbwYkqWALWdHr4/Ui','DELA CRUZ','JUAN','N/A','DELA CRUZ, JUAN','09170000003','Faculty','requester','Active',NULL,NULL,NULL,'2026-12-13 00:14:42','2026-12-13 00:14:42'),(4,'requester.external@example.com','$2y$12$JIyW7i9hCqOFUQ8uQQbZZulo7haOp4pBuQ.q6qoRZ4I/rq9Gu1cuy','SANTOS','MARIA','N/A','SANTOS, MARIA','09170000004','Coordinator','requester','Active',NULL,NULL,NULL,'2026-12-13 00:14:42','2026-12-13 00:14:42');
+INSERT INTO `users` VALUES (1,'admin@sic.edu.ph','$2y$12$H9XH63lN5imCMFDRwyaR/OTdyMVg3lOJSRvpFkonUxoLCDn4Is2qC','ADMINISTRATOR','SYSTEM','N/A','ADMINISTRATOR, SYSTEM','09170000001','System Administrator','admin','Active','2026-12-13 05:27:05',NULL,NULL,NULL,'2026-12-13 05:27:05','2026-12-13 05:27:05'),(2,'fic@sic.edu.ph','$2y$12$AbP94EybJH3xBwdq65XmnOsQdGE9BxuAE3IfJ4cDDahiSl4Jisnt6','IN-CHARGE','FACILITY','N/A','IN-CHARGE, FACILITY','09170000002','Facility-In-Charge','facility_incharge','Active','2026-12-13 05:27:05',1,NULL,NULL,'2026-12-13 05:27:05','2026-12-13 05:27:05'),(3,'requester.internal@sic.edu.ph','$2y$12$t726E6mutErsLKdKY4hWues2O/btPsKF0lgjid8flXiGdPgsCdbk6','DELA CRUZ','JUAN','N/A','DELA CRUZ, JUAN','09170000003','Faculty','requester','Active','2026-12-13 05:27:05',NULL,NULL,NULL,'2026-12-13 05:27:05','2026-12-13 05:27:05'),(4,'requester.external@example.com','$2y$12$/ARxw27muPPqPMNtwxsKWeNWV.3N8mzzr5Ait2tQDdQ2aE01P8dcq','SANTOS','MARIA','N/A','SANTOS, MARIA','09170000004','Coordinator','requester','Active','2026-12-13 05:27:06',NULL,NULL,NULL,'2026-12-13 05:27:06','2026-12-13 05:27:06');
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 UNLOCK TABLES;
-
---
--- Table structure for table `vehicles`
---
-
 DROP TABLE IF EXISTS `vehicles`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
@@ -655,13 +484,9 @@ CREATE TABLE `vehicles` (
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Dumping data for table `vehicles`
---
-
 LOCK TABLES `vehicles` WRITE;
 /*!40000 ALTER TABLE `vehicles` DISABLE KEYS */;
-INSERT INTO `vehicles` VALUES (1,'Toyota Grandia Van','Air-conditioned passenger van. Great for small groups.','15 seats','Active',0,'2026-12-13 00:14:42','2026-12-13 00:14:42'),(2,'KIA Utility Van','Utility van for small group trips and transport needs.','15 seats','Active',1,'2026-12-13 00:14:42','2026-12-13 00:14:42');
+INSERT INTO `vehicles` VALUES (1,'Toyota Grandia Van','Air-conditioned passenger van. Great for small groups.','15 seats','Active',0,'2026-12-13 05:27:05','2026-12-13 05:27:05'),(2,'KIA Utility Van','Utility van for small group trips and transport needs.','15 seats','Active',1,'2026-12-13 05:27:05','2026-12-13 05:27:05');
 /*!40000 ALTER TABLE `vehicles` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -674,4 +499,3 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-13  8:15:11
