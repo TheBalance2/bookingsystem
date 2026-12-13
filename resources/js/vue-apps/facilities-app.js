@@ -31,8 +31,8 @@
       },
       bookUrl() {
         const rel = !this.selectedFacility
-          ? 'booking.html'
-          : `booking.html?facility=${encodeURIComponent(this.selectedFacility.name)}`;
+          ? 'portal?tab=newBooking'
+          : `portal?tab=newBooking&facility=${encodeURIComponent(this.selectedFacility.name)}`;
         return window.ApiClient ? ApiClient.url(rel) : rel;
       }
     },

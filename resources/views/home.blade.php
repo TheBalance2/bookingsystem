@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <meta name="app-base-url" content="{{ rtrim(url('/'), '/') }}">
-  <meta name="theme-color" content="#f7f6f2">
+  <meta name="theme-color" content="#0a1628">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://psgc.gitlab.io https://cdn.jsdelivr.net; frame-src 'self' blob: data:; object-src 'self' blob: data:; base-uri 'self'; form-action 'self';">
   <meta name="description" content="San Isidro College Digital Reservation System — Browse real-time campus facility availability and submit reservation requests online.">
@@ -19,9 +19,9 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-grid.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-utilities.min.css">
 
-  <link rel="stylesheet" href="{{ asset('dist/home.min.css?v=27') }}">
+  <link rel="stylesheet" href="{{ asset('dist/home.min.css?v=28') }}">
 </head>
-<body>
+<body class="page-home">
   <a href="#main-content" class="skip-link">Skip to main content</a>
 
   <header>
@@ -51,30 +51,31 @@
 
   <main id="main-content">
     <section class="hero" id="hero" aria-labelledby="heroHeading">
-      <div class="hero-bg" aria-hidden="true">
-        <img src="{{ asset('images/campus-bg.jpg') }}" alt="" width="1600" height="1066" loading="eager" fetchpriority="high">
-      </div>
-
-      <div class="container hero-container">
+      <div class="hero-panel">
         <div class="hero-content">
+          <p class="hero-kicker">San Isidro College &middot; Malaybalay City</p>
           <h1 id="heroHeading">
             Reserve campus facilities and vehicles.
           </h1>
 
           <p class="hero-lead">
-            Check live schedules at San Isidro College, sign in with your requester account to submit an internal or external booking, and download your approved request form.
+            Check live schedules across campus, sign in with your requester account to submit an internal or external booking, and download your approved request form.
           </p>
 
           <div class="hero-actions">
-            <a href="{{ url('/booking') }}" class="btn btn-primary">
+            <a href="{{ url('/portal?tab=newBooking') }}" class="btn hero-btn-primary">
               Make a Reservation
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
             </a>
-            <a href="#calendar-section" class="btn btn-outline">
+            <a href="#calendar-section" class="btn hero-btn-secondary">
               Check Live Calendar
             </a>
           </div>
         </div>
+      </div>
+
+      <div class="hero-media">
+        <img src="{{ asset('images/campus-bg.jpg') }}" alt="San Isidro College campus building facade" width="1600" height="1066" loading="eager" fetchpriority="high">
       </div>
     </section>
 
@@ -309,6 +310,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js"></script>
-  <script src="{{ asset('dist/home.min.js?v=27') }}"></script>
+  <script src="{{ asset('dist/home.min.js?v=28') }}"></script>
 </body>
 </html>

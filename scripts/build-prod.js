@@ -42,10 +42,18 @@ const JS_BUNDLES = {
     'resources/js/core/navbar.js',
     'resources/js/models/settings-model.js',
     'resources/js/models/facility-model.js',
+    'resources/js/models/classroom-model.js',
+    'resources/js/models/vehicle-model.js',
     'resources/js/models/department-model.js',
+    'resources/js/models/equipment-model.js',
     'resources/js/models/booking-model.js',
+    'resources/js/services/address-service.js',
     'resources/js/services/pdf-service.js',
+    'resources/js/services/email-service.js',
+    'resources/js/services/rate-limit-service.js',
     'resources/js/views/calendar-view.js',
+    'resources/js/views/booking-form-view.js',
+    'resources/js/controllers/booking-controller.js',
     'resources/js/controllers/portal-controller.js'
   ],
   booking: [

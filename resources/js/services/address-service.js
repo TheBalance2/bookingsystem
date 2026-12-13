@@ -358,6 +358,11 @@
     }
     if (cleanParts && cleanParts.region && !addressManualMode) {
       restorePsgcDropdowns(cleanParts, token);
+    } else if (!addressManualMode && addr && addr.region) {
+      addr.region.value = '';
+      if (addr.region.options && addr.region.options.length) addr.region.selectedIndex = 0;
+      resetAddressBelow('region');
+      if (addr.street) addr.street.value = cleanParts && cleanParts.street ? String(cleanParts.street) : '';
     }
     return true;
   }

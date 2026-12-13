@@ -336,6 +336,20 @@ body.portal-authenticated .portal-public-chrome {
   color: var(--p-action-ink);
 }
 
+/* Embedded Booking & Receipt Workspace Panels inside Portal Dashboard */
+.portal-embedded-booking .form-card,
+.portal-embedded-booking .receipt-upload-section,
+.portal-embedded-booking .booking-role-notice {
+  max-width: 100%;
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.portal-embedded-booking .form-card,
+.portal-embedded-booking .receipt-upload-section {
+  margin-bottom: 0;
+}
+
 /* Profile & Security Grid */
 .portal-profile-grid {
   display: grid;

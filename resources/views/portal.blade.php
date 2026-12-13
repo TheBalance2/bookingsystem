@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-grid.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-utilities.min.css">
   <!-- Compiled Portal Styles -->
-  <link rel="stylesheet" href="{{ asset('dist/portal.min.css?v=4') }}">
+  <link rel="stylesheet" href="{{ asset('dist/portal.min.css?v=6') }}">
 </head>
 <body>
   <a href="#portalContentRoot" class="skip-link">Skip to main content</a>
@@ -226,14 +226,14 @@
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
             My Reservations
           </button>
-          <a href="{{ url('/booking') }}" class="sidebar-link" id="portalSidebarNewBooking">
+          <button type="button" class="sidebar-link portal-tab-btn" id="portalSidebarNewBooking" data-portal-tab="newBooking" aria-controls="portalNewBookingPanel">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
             New Reservation
-          </a>
-          <a href="{{ url('/booking?tab=receipt') }}" class="sidebar-link" id="portalSidebarReceiptLink" style="display:none;">
+          </button>
+          <button type="button" class="sidebar-link portal-tab-btn" id="portalSidebarReceiptLink" data-portal-tab="receipt" aria-controls="portalReceiptPanel" style="display:none;">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
             Upload Payment Receipt
-          </a>
+          </button>
 
           <div class="sidebar-nav-group">
             <div class="sidebar-section-label">Schedule</div>
@@ -288,10 +288,10 @@
                 <span class="portal-welcome-email" id="portalAccountEmail">&mdash;</span>
               </div>
             </div>
-            <a href="{{ url('/booking') }}" class="btn btn-primary btn-sm" id="portalNewBookingBtn">
+            <button type="button" class="btn btn-primary btn-sm" id="portalNewBookingBtn" data-portal-tab="newBooking">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
               New Reservation
-            </a>
+            </button>
           </div>
         </div>
 
@@ -346,7 +346,18 @@
           </div>
         </section>
 
-        <!-- TAB 2: EMBEDDED LIVE CALENDAR -->
+        <!-- TAB 2: NEW RESERVATION (Embedded Inside Requester Dashboard) -->
+        <section id="portalNewBookingPanel" class="portal-embedded-booking" aria-labelledby="portalSidebarNewBooking" style="display:none;">
+          <div class="booking-role-notice" id="bookingRoleNotice" role="status" aria-live="polite" style="display:none;"></div>
+          @include('partials.booking-forms')
+        </section>
+
+        <!-- TAB 3: UPLOAD PAYMENT RECEIPT (External Requesters Only, Embedded) -->
+        <section id="portalReceiptPanel" class="portal-embedded-booking" aria-labelledby="portalSidebarReceiptLink" style="display:none;">
+          @include('partials.booking-receipt-card')
+        </section>
+
+        <!-- TAB 4: EMBEDDED LIVE CALENDAR -->
         <section id="portalCalendarPanel" aria-labelledby="portalTabCalendar" style="display:none;">
           <div class="calendar-wrapper">
             <div class="portal-cal-toolbar">
@@ -533,6 +544,8 @@
     </div>
   </div>
 
+  @include('partials.booking-modals', ['inPortal' => true])
+
   <!-- Registration Successful & Email Verification Modal -->
   <div class="modal-overlay" id="regSuccessModal" role="dialog" aria-modal="true" aria-labelledby="regSuccessTitle">
     <div class="modal reg-success-modal">
@@ -614,6 +627,6 @@
   <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <!-- Compiled Portal Bundle -->
-  <script src="{{ asset('dist/portal.min.js?v=5') }}"></script>
+  <script src="{{ asset('dist/portal.min.js?v=7') }}"></script>
 </body>
 </html>

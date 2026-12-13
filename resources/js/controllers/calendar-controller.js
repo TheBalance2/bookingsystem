@@ -72,7 +72,7 @@
 
   window.goToBooking = function (date, facilityEncoded) {
     const facility = decodeURIComponent(facilityEncoded);
-    const rel = `booking.html?date=${date}&facility=${encodeURIComponent(facility)}`;
+    const rel = `portal?tab=newBooking&date=${encodeURIComponent(date)}&facility=${encodeURIComponent(facility)}`;
     window.location.href = window.ApiClient ? ApiClient.url(rel) : rel;
   };
 

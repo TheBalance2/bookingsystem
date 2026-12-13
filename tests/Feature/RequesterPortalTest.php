@@ -275,4 +275,57 @@ class RequesterPortalTest extends TestCase
         $this->assertStringContainsString("urlParams.get('verified')", $portalJs);
         $this->assertStringContainsString('REQUESTER_EMAIL_VERIFIED', $activityJs);
     }
+
+    public function test_landing_page_uses_scoped_navy_split_hero_and_portal_embeds_booking_forms(): void
+    {
+        $homeHtml = $this->get('/')->assertOk()->getContent();
+        $this->assertIsString($homeHtml);
+        $this->assertStringContainsString('<body class="page-home">', $homeHtml);
+        $this->assertStringContainsString('class="hero-panel"', $homeHtml);
+        $this->assertStringContainsString('class="hero-media"', $homeHtml);
+        $this->assertStringNotContainsString('class="hero-bg"', $homeHtml);
+        $this->assertStringContainsString('/portal?tab=newBooking', $homeHtml);
+
+        $landingCss = file_get_contents(resource_path('css/landing.css'));
+        $this->assertIsString($landingCss);
+        $this->assertStringContainsString('body.page-home .navbar', $landingCss);
+        $this->assertStringContainsString('#0a1628', strtolower($landingCss));
+
+        // Ensure landing navy body class does NOT leak onto /portal or /booking
+        $portalHtml = $this->get('/portal')->assertOk()->getContent();
+        $bookingHtml = $this->get('/booking')->assertOk()->getContent();
+        $this->assertIsString($portalHtml);
+        $this->assertIsString($bookingHtml);
+        $this->assertStringNotContainsString('class="page-home"', $portalHtml);
+        $this->assertStringNotContainsString('class="page-home"', $bookingHtml);
+
+        // Portal must embed reservation & receipt forms inside the dashboard shell without leaving /portal
+        $this->assertStringContainsString('id="portalNewBookingPanel"', $portalHtml);
+        $this->assertStringContainsString('id="portalReceiptPanel"', $portalHtml);
+        $this->assertStringContainsString('id="portalSidebarNewBooking"', $portalHtml);
+        $this->assertStringContainsString('data-portal-tab="newBooking"', $portalHtml);
+        $this->assertStringContainsString('data-portal-tab="receipt"', $portalHtml);
+        $this->assertStringContainsString('id="internalBookingForm"', $portalHtml);
+        $this->assertStringContainsString('id="externalBookingForm"', $portalHtml);
+        $this->assertStringContainsString('id="receiptUploadForm"', $portalHtml);
+        $this->assertStringContainsString('id="goToMyBookingsFromExtBtn"', $portalHtml);
+
+        // Standalone /booking must continue rendering the shared partials cleanly
+        $this->assertStringContainsString('id="internalBookingForm"', $bookingHtml);
+        $this->assertStringContainsString('id="externalBookingForm"', $bookingHtml);
+        $this->assertStringContainsString('id="receiptUploadForm"', $bookingHtml);
+        $this->assertStringContainsString('id="successModal"', $bookingHtml);
+        $this->assertStringContainsString('id="extSuccessModal"', $bookingHtml);
+        $this->assertStringContainsString('id="receiptSuccessModal"', $bookingHtml);
+
+        // Embedded bridge & dirty-refresh contract
+        $portalJs = file_get_contents(resource_path('js/controllers/portal-controller.js'));
+        $bookingJs = file_get_contents(resource_path('js/controllers/booking-controller.js'));
+        $this->assertIsString($portalJs);
+        $this->assertIsString($bookingJs);
+        $this->assertStringContainsString('window.PortalBookingBridge', $bookingJs);
+        $this->assertStringContainsString('sic:portal-bookings-dirty', $bookingJs);
+        $this->assertStringContainsString('sic:portal-bookings-dirty', $portalJs);
+        $this->assertStringContainsString('window.switchPortalTab', $portalJs);
+    }
 }
