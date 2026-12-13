@@ -18,10 +18,10 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1794535057.8051481,
-    "seen": 1795433508.5467262,
-    "ast_hash": "26ba4fa6a42e348a429f3ac301f792fc",
-    "semantic_hash": "26ba4fa6a42e348a429f3ac301f792fc"
+    "mtime": 1797121130.3696587,
+    "seen": 1797121240.5582654,
+    "ast_hash": "4d5a0e64a4bcacb052e6d278c910e327",
+    "semantic_hash": ""
   },
   "package.json": {
     "mtime": 1797119895.0603426,
@@ -36,9 +36,9 @@
     "semantic_hash": ""
   },
   "SYSTEM_TECHNICAL_GUIDE.md": {
-    "mtime": 1796569624.3326576,
-    "seen": 1796802235.246122,
-    "ast_hash": "25abcfba17ed406fea9d21532adc4a96",
+    "mtime": 1797121162.348704,
+    "seen": 1797121240.5582683,
+    "ast_hash": "515a01571df03be164bd02ef9343a4c2",
     "semantic_hash": ""
   },
   "scripts/tests/test-admin-ux-improvements.js": {
@@ -66,9 +66,9 @@
     "semantic_hash": ""
   },
   "DEFENSE_STUDY_GUIDE.md": {
-    "mtime": 1796598188.1872852,
-    "seen": 1796802235.2461162,
-    "ast_hash": "2c47bad1e21e8fd2f4910e1783639540",
+    "mtime": 1797121219.9612577,
+    "seen": 1797121240.5579884,
+    "ast_hash": "030d5e9e5db4c1e444b56cfc900bbc5f",
     "semantic_hash": ""
   },
   "scripts/tests/test-activity-logs-pagination.js": {
