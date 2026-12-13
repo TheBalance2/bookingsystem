@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <meta name="app-base-url" content="{{ rtrim(url('/'), '/') }}">
-  <meta name="theme-color" content="#0a1628">
+  <meta name="theme-color" content="#f7f6f2">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://psgc.gitlab.io https://cdn.jsdelivr.net; frame-src 'self' blob: data:; object-src 'self' blob: data:; base-uri 'self'; form-action 'self';">
-  <meta name="description" content="San Isidro College Digital Reservation System — Book campus facilities, classrooms, equipment, and vehicles online with real-time schedule availability.">
+  <meta name="description" content="San Isidro College Digital Reservation System — Browse real-time campus facility availability and submit reservation requests online.">
   <title>Digital Reservation System — San Isidro College</title>
   <link rel="icon" type="image/png" href="{{ asset('images/sic-header-logo.png') }}">
 
@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-grid.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-utilities.min.css">
 
-  <link rel="stylesheet" href="{{ asset('dist/home.min.css?v=26') }}">
+  <link rel="stylesheet" href="{{ asset('dist/home.min.css?v=27') }}">
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -28,7 +28,7 @@
     <nav class="navbar" id="navbar" aria-label="Primary navigation">
       <div class="nav-content d-flex align-items-center justify-content-between">
         <a href="{{ url('/') }}" class="nav-brand d-flex align-items-center">
-          <img src="{{ asset('images/sic-header-logo.png') }}" alt="San Isidro College Seal" width="40" height="40" class="nav-logo" style="background: transparent; object-fit: contain;">
+          <img src="{{ asset('images/sic-header-logo.png') }}" alt="San Isidro College Seal" width="36" height="36" class="nav-logo">
           <div class="nav-brand-text">
             <span class="nav-brand-name">San Isidro College</span>
             <span class="nav-brand-sub">Reservation System</span>
@@ -39,8 +39,7 @@
           <a href="{{ url('/') }}" class="active" aria-current="page">Home</a>
           <a href="#facilities-section">Facilities</a>
           <a href="#calendar-section">Calendar</a>
-          <a href="{{ url('/portal') }}" class="nav-login-btn" id="navPortalBtn">Login</a>
-          <a href="{{ url('/booking') }}" class="nav-cta">Book Now</a>
+          <a href="{{ url('/portal') }}" class="nav-login-btn nav-cta" id="navPortalBtn">Login</a>
         </div>
 
         <button type="button" class="nav-toggle" id="navToggle" aria-label="Toggle navigation" aria-expanded="false" aria-controls="navLinks">
@@ -53,57 +52,27 @@
   <main id="main-content">
     <section class="hero" id="hero" aria-labelledby="heroHeading">
       <div class="hero-bg" aria-hidden="true">
-        <img src="{{ asset('images/campus-bg.jpg') }}" alt="" loading="eager" fetchpriority="high">
+        <img src="{{ asset('images/campus-bg.jpg') }}" alt="" width="1600" height="1066" loading="eager" fetchpriority="high">
       </div>
-      <div class="hero-overlay" aria-hidden="true"></div>
 
       <div class="container hero-container">
         <div class="hero-content">
-          <div class="hero-eyebrow">
-            <span class="dot" aria-hidden="true"></span>
-            San Isidro College &middot; Malaybalay City
-          </div>
-
           <h1 id="heroHeading">
-            Campus Facilities &amp; <span class="highlight">Vehicle Reservations</span>
+            Reserve campus facilities and vehicles.
           </h1>
 
           <p class="hero-lead">
-            Browse real-time venue schedules publicly, then sign in or create a requester account to submit internal or external reservation requests online and download your official request form.
+            Check live schedules at San Isidro College, sign in with your requester account to submit an internal or external booking, and download your approved request form.
           </p>
 
           <div class="hero-actions">
-            <a href="{{ url('/booking') }}" class="btn btn-primary hero-btn-primary">
+            <a href="{{ url('/booking') }}" class="btn btn-primary">
               Make a Reservation
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
             </a>
-            <a href="#calendar-section" class="btn btn-secondary hero-btn-secondary">
-              View Availability Calendar
+            <a href="#calendar-section" class="btn btn-outline">
+              Check Live Calendar
             </a>
-          </div>
-
-          <div class="hero-steps" aria-label="How reservation works">
-            <div class="hero-step">
-              <span class="hero-step-num" aria-hidden="true">01</span>
-              <div>
-                <strong>Check Live Calendar</strong>
-                <span>See open dates &amp; times</span>
-              </div>
-            </div>
-            <div class="hero-step">
-              <span class="hero-step-num" aria-hidden="true">02</span>
-              <div>
-                <strong>Sign In &amp; Submit Request</strong>
-                <span>Internal or External account</span>
-              </div>
-            </div>
-            <div class="hero-step">
-              <span class="hero-step-num" aria-hidden="true">03</span>
-              <div>
-                <strong>Track &amp; Download PDF</strong>
-                <span>Sent by email &amp; My Bookings</span>
-              </div>
-            </div>
           </div>
         </div>
       </div>
@@ -112,10 +81,10 @@
     <div id="facilitiesApp" v-cloak>
       <section class="section facilities-section" id="facilities-section" aria-labelledby="facilitiesHeading">
         <div class="container">
-          <div class="section-header text-center">
-            <span class="section-eyebrow">Campus Resources</span>
+          <div class="section-header">
+            <span class="section-eyebrow">Campus Spaces</span>
             <h2 id="facilitiesHeading">Available Facilities &amp; Venues</h2>
-            <p>Explore our campus spaces available for academic, institutional, and external events. Select any venue to inspect capacity, photos, and amenities.</p>
+            <p>Review campus rooms, halls, and grounds managed by the Office of the Facility In-Charge. Select a space to inspect capacity, photos, and equipment.</p>
           </div>
 
           <div class="facilities-grid row g-4" id="facilitiesGrid">
@@ -130,16 +99,16 @@
                 @keydown.space.prevent="openFacilityDetail(f)"
               >
                 <div class="facility-card-img">
-                  <img v-if="getFirstImage(f)" :src="getFirstImage(f)" :alt="f.name" loading="lazy" width="400" height="240">
+                  <img v-if="getFirstImage(f)" :src="getFirstImage(f)" :alt="f.name" loading="lazy" width="400" height="250">
                   <div v-else class="fac-img-fallback" aria-hidden="true">
-                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-                  </div>
-                  <div class="facility-card-name">
-                    <h3>@{{ f.name }}</h3>
-                    <span v-if="f.capacity" class="facility-card-capacity">@{{ f.capacity }}</span>
+                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
                   </div>
                 </div>
                 <div class="facility-card-body">
+                  <div class="facility-card-heading">
+                    <h3>@{{ f.name }}</h3>
+                    <span v-if="f.capacity" class="facility-card-capacity">@{{ f.capacity }}</span>
+                  </div>
                   <p>@{{ f.description || 'Available for scheduled campus and institutional activities.' }}</p>
                   <div v-if="f.amenities && f.amenities.length > 0" class="facility-card-amenities">
                     <span v-for="a in f.amenities.slice(0, 3)" :key="a" class="amenity-chip">@{{ a }}</span>
@@ -148,8 +117,8 @@
                 </div>
                 <div class="facility-card-footer">
                   <span class="facility-card-view">
-                    View Details
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                    View details
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
                   </span>
                 </div>
               </article>
@@ -169,10 +138,10 @@
       >
         <div class="modal facility-detail-modal" v-if="selectedFacility">
           <div class="fac-detail-gallery" id="facDetailGallery">
-            <img v-if="currentImage" class="fac-detail-main-img" :src="currentImage" :alt="selectedFacility.name">
+            <img v-if="currentImage" class="fac-detail-main-img" :src="currentImage" :alt="selectedFacility.name" width="720" height="320">
             <div v-else class="fac-gallery-fallback" aria-hidden="true">No photo available</div>
             <button type="button" class="fac-detail-close" aria-label="Close facility details" @click="closeFacilityDetailModal">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
             <span v-if="galleryImages.length > 0" class="fac-gallery-counter" id="facGalleryCounter">@{{ counterText }}</span>
           </div>
@@ -187,7 +156,7 @@
               :aria-label="'Show photo ' + (i + 1) + ' of ' + galleryImages.length"
               @click="switchGalleryImage(i)"
             >
-              <img :src="imgUrl" :alt="'Photo ' + (i + 1)">
+              <img :src="imgUrl" :alt="'Photo ' + (i + 1)" width="64" height="48">
             </button>
           </div>
 
@@ -223,7 +192,7 @@
             </div>
 
             <div class="fac-detail-actions d-flex align-items-center">
-              <a :href="bookUrl" class="btn btn-primary" id="facDetailBookBtn">Book This Facility</a>
+              <a :href="bookUrl" class="btn btn-primary" id="facDetailBookBtn">Reserve This Venue</a>
               <button type="button" class="btn btn-outline" @click="closeFacilityDetailModal">Close</button>
             </div>
           </div>
@@ -233,10 +202,10 @@
 
     <section class="section calendar-section" id="calendar-section" aria-labelledby="calendarHeading">
       <div class="container">
-        <div class="section-header text-center">
+        <div class="section-header">
           <span class="section-eyebrow">Live Schedule</span>
           <h2 id="calendarHeading">Availability Calendar</h2>
-          <p>View current reservations across all campus facilities and vehicles. Click any event for schedule details, or select a date to check availability.</p>
+          <p>View approved campus bookings by venue and date. Select an event for schedule details, or pick a date to see open spaces.</p>
         </div>
 
         <div class="calendar-wrapper">
@@ -244,31 +213,31 @@
 
           <div class="calendar-legend d-flex flex-wrap" aria-label="Facility color legend">
             <div class="legend-item">
-              <span class="legend-dot" style="background:#2563eb" aria-hidden="true"></span>
+              <span class="legend-dot" style="background:#1d4ed8" aria-hidden="true"></span>
               Gymnasium
             </div>
             <div class="legend-item">
-              <span class="legend-dot" style="background:#7c3aed" aria-hidden="true"></span>
+              <span class="legend-dot" style="background:#854d0e" aria-hidden="true"></span>
               Chapel
             </div>
             <div class="legend-item">
-              <span class="legend-dot" style="background:#16a34a" aria-hidden="true"></span>
+              <span class="legend-dot" style="background:#15803d" aria-hidden="true"></span>
               Guest House/College H.E
             </div>
             <div class="legend-item">
-              <span class="legend-dot" style="background:#ea580c" aria-hidden="true"></span>
+              <span class="legend-dot" style="background:#c2410c" aria-hidden="true"></span>
               Field/Oval
             </div>
             <div class="legend-item">
-              <span class="legend-dot" style="background:#dc2626" aria-hidden="true"></span>
+              <span class="legend-dot" style="background:#b91c1c" aria-hidden="true"></span>
               SDMC Conference Room
             </div>
             <div class="legend-item">
-              <span class="legend-dot" style="background:#0d9488" aria-hidden="true"></span>
+              <span class="legend-dot" style="background:#0f766e" aria-hidden="true"></span>
               Laboratory
             </div>
             <div class="legend-item">
-              <span class="legend-dot" style="background:#d97706" aria-hidden="true"></span>
+              <span class="legend-dot" style="background:#b45309" aria-hidden="true"></span>
               Student Center
             </div>
             <div class="legend-item">
@@ -276,7 +245,7 @@
               Classroom
             </div>
             <div class="legend-item">
-              <span class="legend-dot" style="background:#db2777" aria-hidden="true"></span>
+              <span class="legend-dot" style="background:#9f1239" aria-hidden="true"></span>
               Vehicle
             </div>
           </div>
@@ -303,10 +272,10 @@
           <h2 id="dateAvailTitle">&mdash;</h2>
         </div>
         <button type="button" class="date-avail-close" aria-label="Close availability modal" onclick="closeDateAvailModal()">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
-      <p class="date-avail-subtitle">Select an available facility to book it for this date.</p>
+      <p class="date-avail-subtitle">Select an available venue to reserve it for this date.</p>
       <div id="dateAvailContent"></div>
     </div>
   </div>
@@ -333,12 +302,13 @@
       </div>
       <div class="footer-bottom">
         <p>&copy; 2026 San Isidro College. All rights reserved.</p>
+        <p>Malaybalay City, Bukidnon</p>
       </div>
     </div>
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js"></script>
-  <script src="{{ asset('dist/home.min.js?v=26') }}"></script>
+  <script src="{{ asset('dist/home.min.js?v=27') }}"></script>
 </body>
 </html>

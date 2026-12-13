@@ -69,6 +69,14 @@
           navToggle.setAttribute('aria-expanded', 'false');
         }
       });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && navLinks.classList.contains('open')) {
+          navLinks.classList.remove('open');
+          navToggle.setAttribute('aria-expanded', 'false');
+          navToggle.focus();
+        }
+      });
     }
 
     window.addEventListener('sic:requester-auth-changed', (ev) => {

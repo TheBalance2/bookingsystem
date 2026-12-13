@@ -9,38 +9,38 @@
 (function () {
   'use strict';
 
-  const VEHICLE_COLOR  = '#db2777'; // Distinct rose/magenta for school vehicles
+  const VEHICLE_COLOR  = '#9f1239'; // Institutional burgundy for school vehicles
   const FALLBACK_COLOR = '#475569'; // Neutral slate for unknown/legacy venues
 
-  // High-contrast, color-distinct palette (16 unique colors for existing + new facilities)
+  // High-contrast, color-distinct non-violet palette (16 unique colors for existing + new facilities)
   const PALETTE = [
-    '#2563eb', // Royal Blue (Gymnasium)
-    '#7c3aed', // Violet (Chapel)
-    '#16a34a', // Emerald Green (Guest House / College H.E)
-    '#ea580c', // Deep Orange (Field / Oval)
-    '#dc2626', // Crimson Red (SDMC / SMDC Conference Room)
-    '#0d9488', // Teal (Laboratory)
-    '#d97706', // Amber (Student Center)
-    '#334155', // Dark Slate (Classroom)
-    '#0284c7', // Sky Blue (New facility #9)
-    '#9333ea', // Purple (New facility #10)
-    '#65a30d', // Lime Green (New facility #11)
-    '#b45309', // Copper (New facility #12)
+    '#1d4ed8', // Institutional Blue (Gymnasium)
+    '#854d0e', // Deep Bronze / Ochre (Chapel)
+    '#15803d', // Forest Green (Guest House / College H.E)
+    '#c2410c', // Burnt Terracotta (Field / Oval)
+    '#b91c1c', // Crimson Red (SDMC / SMDC Conference Room)
+    '#0f766e', // Deep Teal (Laboratory)
+    '#b45309', // Warm Amber (Student Center)
+    '#334155', // Charcoal Slate (Classroom)
+    '#0369a1', // Cerulean Blue (New facility #9)
+    '#1e3a5f', // Deep Harbor Blue (New facility #10)
+    '#4d7c0f', // Moss Green (New facility #11)
+    '#9a3412', // Rust Copper (New facility #12)
     '#be123c', // Rose Crimson (New facility #13)
-    '#0f766e', // Deep Pine (New facility #14)
-    '#4f46e5', // Indigo (New facility #15)
+    '#115e59', // Pine Teal (New facility #14)
+    '#3f6212', // Olive Pine (New facility #15)
     '#713f12'  // Espresso Brown (New facility #16)
   ];
 
   // Canonical default colors keyed by normalized facility name
   const CANONICAL_DEFAULTS = {
-    'gymnasium':               '#2563eb',
-    'chapel':                  '#7c3aed',
-    'guest house/college h.e': '#16a34a',
-    'field/oval':              '#ea580c',
-    'sdmc conference room':    '#dc2626',
-    'laboratory':              '#0d9488',
-    'student center':          '#d97706',
+    'gymnasium':               '#1d4ed8',
+    'chapel':                  '#854d0e',
+    'guest house/college h.e': '#15803d',
+    'field/oval':              '#c2410c',
+    'sdmc conference room':    '#b91c1c',
+    'laboratory':              '#0f766e',
+    'student center':          '#b45309',
     'classroom':               '#334155'
   };
 
@@ -181,7 +181,7 @@
     const style = document.createElement('style');
     style.textContent = `
       .fc .fc-daygrid-day { cursor: pointer; }
-      .fc .fc-daygrid-day:hover { background: rgba(212,168,67,0.08) !important; }
+      .fc .fc-daygrid-day:hover { background: rgba(14, 34, 68, 0.04) !important; }
     `;
     document.head.appendChild(style);
   }
@@ -346,7 +346,7 @@
       }
 
       const clickAttr = isClickable
-        ? `onclick="goToBooking('${dateStr}', '${encodeURIComponent(facility.name)}')" role="button" tabindex="0"`
+        ? `onclick="goToBooking('${dateStr}', '${encodeURIComponent(facility.name)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();goToBooking('${dateStr}', '${encodeURIComponent(facility.name)}');}" role="button" tabindex="0"`
         : '';
 
       html += `

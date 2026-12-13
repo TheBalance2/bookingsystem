@@ -15,6 +15,10 @@
 
   // ---- DOM References ----
   const toggleBtns             = document.querySelectorAll('#userTypeToggle .toggle-btn');
+  const toggleInternalBtn      = document.getElementById('toggleInternal');
+  const toggleExternalBtn      = document.getElementById('toggleExternal');
+  const toggleReceiptBtn       = document.getElementById('toggleReceipt');
+  const bookingRoleNoticeEl    = document.getElementById('bookingRoleNotice');
   const userTypeToggleEl       = document.getElementById('userTypeToggle');
   const internalForm           = document.getElementById('internalForm');
   const externalForm           = document.getElementById('externalForm');
@@ -100,30 +104,102 @@
   PdfService.initSignatoriesListener();
   AddressService.init(extForm);
 
+  // ---- Strict Account-Type Booking Lock (Internal vs External) ----
+  function getRequesterAccountType(requester) {
+    const rp = getProfileData(requester);
+    return rp && rp.requesterType === 'External' ? 'External' : 'Internal';
+  }
+
+  function getAllowedTabsForRequester(requester) {
+    if (!requester) return ['internal', 'external', 'receipt', 'myBookings'];
+    return getRequesterAccountType(requester) === 'External'
+      ? ['external', 'receipt', 'myBookings']
+      : ['internal', 'myBookings'];
+  }
+
+  function resolveAllowedTab(requestedType, requester) {
+    const allowed = getAllowedTabsForRequester(requester);
+    if (allowed.includes(requestedType)) return requestedType;
+    return allowed[0];
+  }
+
+  function showBookingRoleNotice(message) {
+    if (!bookingRoleNoticeEl) return;
+    if (!message) {
+      bookingRoleNoticeEl.style.display = 'none';
+      bookingRoleNoticeEl.textContent = '';
+      return;
+    }
+    bookingRoleNoticeEl.textContent = message;
+    bookingRoleNoticeEl.style.display = 'block';
+  }
+
+  function applyRequesterRoleLocks(requester) {
+    if (!requester) {
+      [toggleInternalBtn, toggleExternalBtn, toggleReceiptBtn].forEach(btn => {
+        if (!btn) return;
+        btn.style.display = '';
+        btn.hidden = false;
+        btn.disabled = false;
+      });
+      showBookingRoleNotice('');
+      return;
+    }
+
+    const isExternal = getRequesterAccountType(requester) === 'External';
+    if (toggleInternalBtn) {
+      toggleInternalBtn.style.display = isExternal ? 'none' : '';
+      toggleInternalBtn.hidden = isExternal;
+      toggleInternalBtn.disabled = isExternal;
+    }
+    if (toggleExternalBtn) {
+      toggleExternalBtn.style.display = isExternal ? '' : 'none';
+      toggleExternalBtn.hidden = !isExternal;
+      toggleExternalBtn.disabled = !isExternal;
+    }
+    if (toggleReceiptBtn) {
+      toggleReceiptBtn.style.display = isExternal ? '' : 'none';
+      toggleReceiptBtn.hidden = !isExternal;
+      toggleReceiptBtn.disabled = !isExternal;
+    }
+  }
+
   // ---- User Type Toggle ----
   function switchBookingTab(type, markManual = false) {
+    const targetType = currentRequester ? resolveAllowedTab(type, currentRequester) : type;
     if (markManual) userSelectedBookingTab = true;
-    activeBookingTab = type;
+    activeBookingTab = targetType;
 
     toggleBtns.forEach(b => {
-      const isMatch = b.dataset.type === type;
+      const isMatch = b.dataset.type === targetType;
       b.classList.toggle('active', isMatch);
       b.setAttribute('aria-selected', isMatch ? 'true' : 'false');
     });
 
-    if (internalForm) internalForm.style.display = type === 'internal' ? 'block' : 'none';
-    if (externalForm) externalForm.style.display = type === 'external' ? 'block' : 'none';
-    if (receiptUploadSection) receiptUploadSection.style.display = type === 'receipt' ? 'block' : 'none';
-    if (myBookingsSection) myBookingsSection.style.display = type === 'myBookings' ? 'block' : 'none';
+    if (internalForm) internalForm.style.display = targetType === 'internal' ? 'block' : 'none';
+    if (externalForm) externalForm.style.display = targetType === 'external' ? 'block' : 'none';
+    if (receiptUploadSection) receiptUploadSection.style.display = targetType === 'receipt' ? 'block' : 'none';
+    if (myBookingsSection) myBookingsSection.style.display = targetType === 'myBookings' ? 'block' : 'none';
 
-    if (type === 'myBookings' && currentRequester) {
+    if (targetType === 'myBookings' && currentRequester) {
       loadMyBookings();
     }
   }
 
   toggleBtns.forEach(btn => {
     btn.addEventListener('click', () => {
+      if (btn.disabled || btn.hidden) return;
       switchBookingTab(btn.dataset.type, true);
+    });
+  });
+
+  // Escape key dismissal for all booking modals
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    [successModal, extSuccessModal, receiptSuccessModal, document.getElementById('regSuccessModal')].forEach(m => {
+      if (m && m.classList.contains('visible')) {
+        m.classList.remove('visible');
+      }
     });
   });
 
@@ -298,14 +374,26 @@
     const vis = matchedFac ? Utils.normalizeFacilityVisibility(matchedFac.visibility) : 'both';
 
     if (currentRequester) {
-      if (vis === 'external') {
-        switchBookingTab('external');
-      } else if (vis === 'internal') {
+      const reqType = getRequesterAccountType(currentRequester);
+      const isVehicle = prefillFacility.toLowerCase() === 'vehicle';
+      if (reqType === 'Internal' && vis === 'external') {
+        showBookingRoleNotice(`${prefillFacility} is only available for External requester accounts. You are signed in with an Internal account.`);
         switchBookingTab('internal');
+        return;
+      }
+      if (reqType === 'External' && (vis === 'internal' || isVehicle)) {
+        showBookingRoleNotice(`${prefillFacility} is reserved for Internal SIC accounts. You are signed in with an External account.`);
+        switchBookingTab('external');
+        return;
       }
     }
 
-    [intFacility, extFacility].forEach(select => {
+    const targetSelect = currentRequester
+      ? (getRequesterAccountType(currentRequester) === 'External' ? extFacility : intFacility)
+      : null;
+    const selects = targetSelect ? [targetSelect] : [intFacility, extFacility];
+
+    selects.forEach(select => {
       if (!select) return;
       for (let i = 0; i < select.options.length; i++) {
         if (select.options[i].value === prefillFacility) {
@@ -2245,6 +2333,7 @@
 
   function applyAuthenticatedRequester(requester, options = {}) {
     const wasSignedOut = !currentRequester;
+    const accountChanged = Boolean(currentRequester && requester && String(currentRequester.uid) !== String(requester.uid));
     currentRequester = requester;
     broadcastRequesterAuthChanged(requester);
     if (isEmailPdfMode) return;
@@ -2253,8 +2342,7 @@
     if (requesterAccountBarWrap) requesterAccountBarWrap.style.display = 'block';
     if (userTypeToggleEl) userTypeToggleEl.style.display = 'flex';
 
-    const rp = getProfileData(requester);
-    const reqType = rp.requesterType === 'External' ? 'External' : 'Internal';
+    const reqType = getRequesterAccountType(requester);
     if (reqBarTypeBadge) {
       reqBarTypeBadge.textContent = reqType;
       reqBarTypeBadge.className = `user-badge ${reqType === 'External' ? 'external' : 'internal'}`;
@@ -2262,28 +2350,31 @@
     if (reqBarName) reqBarName.textContent = requester.fullName || requester.email || 'Requester';
     if (reqBarEmail) reqBarEmail.textContent = requester.email || '';
 
-    prefillRequesterFields(requester, Boolean(options.forcePrefill));
+    applyRequesterRoleLocks(requester);
+    prefillRequesterFields(requester, Boolean(options.forcePrefill || accountChanged));
 
+    const defaultTab = reqType === 'External' ? 'external' : 'internal';
     if (options.autoSwitchTab && !hasExplicitTab && !userSelectedBookingTab) {
-      let targetTab = reqType === 'External' ? 'external' : 'internal';
-      if (prefillFacility && loadedFacilities.length > 0) {
-        const matchedFac = loadedFacilities.find(f => f.name === prefillFacility);
-        const vis = matchedFac ? Utils.normalizeFacilityVisibility(matchedFac.visibility) : 'both';
-        if (vis === 'external') targetTab = 'external';
-        else if (vis === 'internal') targetTab = 'internal';
-      }
-      switchBookingTab(targetTab);
+      switchBookingTab(defaultTab);
     } else if (wasSignedOut || options.autoSwitchTab) {
-      switchBookingTab(activeBookingTab);
+      switchBookingTab(resolveAllowedTab(activeBookingTab, requester));
+    } else {
+      switchBookingTab(resolveAllowedTab(activeBookingTab, requester));
     }
 
     if (prefillFacility) applyPrefillFacilityIfNeeded();
-    if (prefillRef) applyPrefillReceiptRefIfNeeded();
+    if (prefillRef && reqType === 'External') applyPrefillReceiptRefIfNeeded();
   }
 
   function handleRequesterSignedOut(revoked = false, customMsg = '') {
     currentRequester = null;
+    userSelectedBookingTab = false;
     userExpandedProfile = { int: false, ext: false };
+    window._myRequesterBookings = [];
+    if (intForm) intForm.reset();
+    if (extForm) extForm.reset();
+    if (receiptForm) receiptForm.reset();
+    applyRequesterRoleLocks(null);
     if (window.AddressService && typeof AddressService.applySavedAddress === 'function') {
       AddressService.applySavedAddress(null, '', '');
     }
@@ -2313,10 +2404,11 @@
     try {
       const bookings = await RequesterAuthModel.getMyBookings();
       if (!bookings || bookings.length === 0) {
+        const formLabel = getRequesterAccountType(currentRequester) === 'External' ? 'External User' : 'Internal User';
         myBookingsBody.innerHTML = `
           <div class="my-bookings-empty">
-            <p style="margin-bottom:var(--space-sm); color:var(--gray-500); font-weight:600;">No reservations submitted under your account yet.</p>
-            <p style="font-size:0.86rem; color:var(--gray-400);">Switch to the Internal User or External User tab above to create your first reservation request.</p>
+            <p style="margin-bottom:var(--space-sm); color:var(--p-ink); font-weight:600;">No reservations submitted under your account yet.</p>
+            <p style="font-size:0.86rem; color:var(--p-muted);">Switch to the ${formLabel} tab above to create your first reservation request.</p>
           </div>
         `;
         return;

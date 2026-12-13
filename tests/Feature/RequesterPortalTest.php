@@ -50,15 +50,54 @@ class RequesterPortalTest extends TestCase
         }
     }
 
-    public function test_home_booking_and_portal_navbars_include_smart_login_button(): void
+    public function test_home_booking_and_portal_navbars_replace_book_now_with_smart_login_cta(): void
     {
         foreach (['/', '/booking', '/portal'] as $uri) {
             $html = $this->get($uri)->assertOk()->getContent();
             $this->assertIsString($html);
             $this->assertStringContainsString('id="navPortalBtn"', $html);
             $this->assertStringContainsString('/portal', $html);
-            $this->assertStringContainsString('nav-cta', $html);
+            $this->assertMatchesRegularExpression('/<a[^>]+class="[^"]*nav-cta[^"]*"[^>]+id="navPortalBtn"[^>]*>Login<\/a>/', $html);
+            $this->assertStringNotContainsString('>Book Now<', $html);
         }
+    }
+
+    public function test_portal_sidebar_shell_strict_booking_lock_and_semantic_accessibility_contracts(): void
+    {
+        $portalHtml = $this->get('/portal')->assertOk()->getContent();
+        $this->assertIsString($portalHtml);
+        $this->assertStringContainsString('class="dashboard-layout" id="portalDashboard"', $portalHtml);
+        $this->assertStringContainsString('id="portalSidebar"', $portalHtml);
+        $this->assertStringContainsString('id="portalSidebarBackdrop"', $portalHtml);
+        $this->assertStringContainsString('id="portalMobileMenuBtn"', $portalHtml);
+        $this->assertStringContainsString('id="portalSidebarReceiptLink"', $portalHtml);
+        $this->assertStringContainsString('id="portalTopbarTitle"', $portalHtml);
+
+        $dashboardHtml = $this->get('/dashboard')->assertOk()->getContent();
+        $this->assertIsString($dashboardHtml);
+        // Sidebar view/filter actions must be semantic buttons, never <a href="#">
+        $this->assertDoesNotMatchRegularExpression('/<a\s+href="#"[^>]*class="sidebar-link/', $dashboardHtml);
+        $this->assertStringContainsString('id="sidebarBackdrop"', $dashboardHtml);
+
+        $bookingHtml = $this->get('/booking')->assertOk()->getContent();
+        $bookingJs = file_get_contents(resource_path('js/controllers/booking-controller.js'));
+        $portalJs = file_get_contents(resource_path('js/controllers/portal-controller.js'));
+        $this->assertIsString($bookingHtml);
+        $this->assertIsString($bookingJs);
+        $this->assertIsString($portalJs);
+        $this->assertStringContainsString('id="bookingRoleNotice"', $bookingHtml);
+        $this->assertStringContainsString('applyRequesterRoleLocks', $bookingJs);
+        $this->assertStringContainsString('resolveAllowedTab', $bookingJs);
+        $this->assertStringContainsString("document.body.classList.add('portal-authenticated')", $portalJs);
+
+        // Zero purple/violet badge hexes & optimized SIC logo asset (< 200 KB)
+        $componentsCss = file_get_contents(resource_path('css/components.css'));
+        $calendarJs = file_get_contents(resource_path('js/views/calendar-view.js'));
+        $this->assertIsString($componentsCss);
+        $this->assertIsString($calendarJs);
+        $this->assertStringNotContainsString('#7e22ce', strtolower($componentsCss));
+        $this->assertStringNotContainsString('#7c3aed', strtolower($calendarJs));
+        $this->assertLessThan(200 * 1024, filesize(public_path('images/sic-header-logo.png')));
     }
 
     public function test_requester_me_returns_flat_profile_fields_and_controllers_read_flat_payload(): void

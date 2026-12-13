@@ -98,10 +98,18 @@
   const regPwdEl         = document.getElementById('portalRegPassword');
   const regPwdConfEl     = document.getElementById('portalRegPasswordConfirm');
 
-  const welcomeNameEl    = document.getElementById('portalWelcomeName');
-  const accountEmailEl   = document.getElementById('portalAccountEmail');
-  const typeBadgeEl      = document.getElementById('portalTypeBadge');
-  const signOutBtn       = document.getElementById('portalSignOutBtn');
+  const welcomeNameEl         = document.getElementById('portalWelcomeName');
+  const accountEmailEl        = document.getElementById('portalAccountEmail');
+  const typeBadgeEl           = document.getElementById('portalTypeBadge');
+  const signOutBtn            = document.getElementById('portalSignOutBtn');
+  const portalSidebarEl       = document.getElementById('portalSidebar');
+  const portalBackdropEl      = document.getElementById('portalSidebarBackdrop');
+  const portalMobileMenuBtn   = document.getElementById('portalMobileMenuBtn');
+  const portalSidebarReceipt  = document.getElementById('portalSidebarReceiptLink');
+  const portalTopbarTitle     = document.getElementById('portalTopbarTitle');
+  const portalTopbarSubtitle  = document.getElementById('portalTopbarSubtitle');
+  const kpiPaymentCard        = document.getElementById('kpiPaymentCard');
+  const externalOnlyFilters   = document.querySelectorAll('.portal-external-only');
 
   const kpiTotalEl       = document.getElementById('kpiTotal');
   const kpiPendingEl     = document.getElementById('kpiPending');
@@ -442,18 +450,59 @@
       .catch(err => Logger.warn(LAYER, 'Could not load departments:', err));
   }
 
-  // ---- Portal Tabs ----
+  // ---- Mobile Sidebar Drawer Controls ----
+  function setPortalSidebarOpen(open) {
+    if (!portalSidebarEl) return;
+    portalSidebarEl.classList.toggle('open', open);
+    if (portalBackdropEl) portalBackdropEl.classList.toggle('visible', open);
+    if (portalMobileMenuBtn) portalMobileMenuBtn.setAttribute('aria-expanded', String(open));
+  }
+
+  if (portalMobileMenuBtn && portalSidebarEl) {
+    portalMobileMenuBtn.addEventListener('click', () => {
+      setPortalSidebarOpen(!portalSidebarEl.classList.contains('open'));
+    });
+  }
+  if (portalBackdropEl) {
+    portalBackdropEl.addEventListener('click', () => setPortalSidebarOpen(false));
+  }
+
+  // ---- Portal Tabs (Sidebar Navigation) ----
+  const PORTAL_VIEW_META = {
+    reservations: {
+      title: 'My Reservations',
+      subtitle: 'Track your booking requests, status updates, and approved forms.'
+    },
+    calendar: {
+      title: 'Live Calendar',
+      subtitle: 'Browse campus availability and click any open date for an express reservation.'
+    },
+    profile: {
+      title: 'Profile & Security',
+      subtitle: 'Manage your saved requester profile for express booking and update your password.'
+    }
+  };
+
   function switchPortalTab(tab) {
     activePortalTab = tab;
     portalTabBtns.forEach(btn => {
       const match = btn.dataset.portalTab === tab;
       btn.classList.toggle('active', match);
-      btn.setAttribute('aria-selected', String(match));
+      if (match) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
     });
 
     if (panelReservations) panelReservations.style.display = tab === 'reservations' ? 'block' : 'none';
     if (panelCalendar) panelCalendar.style.display = tab === 'calendar' ? 'block' : 'none';
     if (panelProfile) panelProfile.style.display = tab === 'profile' ? 'block' : 'none';
+
+    const meta = PORTAL_VIEW_META[tab] || PORTAL_VIEW_META.reservations;
+    if (portalTopbarTitle) portalTopbarTitle.textContent = meta.title;
+    if (portalTopbarSubtitle) portalTopbarSubtitle.textContent = meta.subtitle;
+
+    if (window.innerWidth <= 1024) {
+      setPortalSidebarOpen(false);
+    }
 
     if (tab === 'calendar') {
       ensureCalendarInitialized();
@@ -696,6 +745,13 @@
     if (e.key === 'Escape') {
       closeEventModal();
       closeDateAvailModal();
+      if (regSuccessModal && regSuccessModal.classList.contains('visible')) {
+        regSuccessModal.classList.remove('visible');
+      }
+      if (portalSidebarEl && portalSidebarEl.classList.contains('open')) {
+        setPortalSidebarOpen(false);
+        if (portalMobileMenuBtn) portalMobileMenuBtn.focus();
+      }
     }
   });
 
@@ -983,11 +1039,25 @@
   function renderWelcomeHeader(user) {
     const rp = getProfileData(user);
     const isExternal = rp.requesterType === 'External';
-    if (welcomeNameEl) welcomeNameEl.textContent = `Welcome, ${user.fullName || user.email || 'Requester'}`;
+    if (welcomeNameEl) welcomeNameEl.textContent = user.fullName || user.email || 'Requester';
     if (accountEmailEl) accountEmailEl.textContent = user.email || '';
     if (typeBadgeEl) {
       typeBadgeEl.textContent = isExternal ? 'External' : 'Internal';
       typeBadgeEl.className = `user-badge ${isExternal ? 'external' : 'internal'}`;
+    }
+    // Show Upload Payment Receipt shortcut & payment filters only for External accounts
+    if (portalSidebarReceipt) portalSidebarReceipt.style.display = isExternal ? 'flex' : 'none';
+    if (kpiPaymentCard) kpiPaymentCard.style.display = isExternal ? 'flex' : 'none';
+    externalOnlyFilters.forEach(el => {
+      el.style.display = isExternal ? '' : 'none';
+    });
+    if (!isExternal && (activeStatusFilter === 'Pending Payment' || activeStatusFilter === 'Payment Under Review')) {
+      activeStatusFilter = 'all';
+      if (filterPillsWrap) {
+        filterPillsWrap.querySelectorAll('.portal-filter-pill').forEach(pill => {
+          pill.classList.toggle('active', pill.dataset.status === 'all');
+        });
+      }
     }
   }
 
@@ -995,8 +1065,9 @@
     currentRequester = user;
     broadcastAuthChanged(user);
 
+    document.body.classList.add('portal-authenticated');
     if (authGate) authGate.style.display = 'none';
-    if (dashboardEl) dashboardEl.style.display = 'block';
+    if (dashboardEl) dashboardEl.style.display = 'flex';
     if (headerActionsEl) headerActionsEl.style.display = 'flex';
     showAuthAlert('');
 
@@ -1010,6 +1081,8 @@
     myBookings = [];
     searchQuery = '';
     activeStatusFilter = 'all';
+    setPortalSidebarOpen(false);
+    document.body.classList.remove('portal-authenticated');
     if (searchInput) searchInput.value = '';
     if (filterPillsWrap) {
       filterPillsWrap.querySelectorAll('.portal-filter-pill').forEach(pill => {

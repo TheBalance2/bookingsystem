@@ -12,6 +12,7 @@
 /.env.backup
 /.env.production
 /.superpowers/
+/.taste-skill/
 /_laravel_tmp/
 /composer.phar
 .phpactor.json
