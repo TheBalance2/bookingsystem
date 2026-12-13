@@ -287,16 +287,24 @@ class RequesterPortalTest extends TestCase
         $this->assertStringContainsString('/portal?tab=newBooking', $homeHtml);
 
         $landingCss = file_get_contents(resource_path('css/landing.css'));
+        $layoutCss = file_get_contents(resource_path('css/layout.css'));
+        $portalCss = file_get_contents(resource_path('css/portal.css'));
         $this->assertIsString($landingCss);
+        $this->assertIsString($layoutCss);
+        $this->assertIsString($portalCss);
         $this->assertStringContainsString('body.page-home .navbar', $landingCss);
         $this->assertStringContainsString('#0a1628', strtolower($landingCss));
+        $this->assertStringContainsString('#0a1628', strtolower($layoutCss));
+        $this->assertStringContainsString('body.page-portal .navbar', $portalCss);
+        $this->assertStringContainsString('#0a1628', strtolower($portalCss));
 
-        // Ensure landing navy body class does NOT leak onto /portal or /booking
+        // Ensure landing navy body class does NOT leak onto /portal or /booking, while /portal carries page-portal
         $portalHtml = $this->get('/portal')->assertOk()->getContent();
         $bookingHtml = $this->get('/booking')->assertOk()->getContent();
         $this->assertIsString($portalHtml);
         $this->assertIsString($bookingHtml);
         $this->assertStringNotContainsString('class="page-home"', $portalHtml);
+        $this->assertStringContainsString('<body class="page-portal">', $portalHtml);
         $this->assertStringNotContainsString('class="page-home"', $bookingHtml);
 
         // Portal must embed reservation & receipt forms inside the dashboard shell without leaving /portal

@@ -1,18 +1,106 @@
 /* ============================================================
    REQUESTER PORTAL (resources/css/portal.css)
-   Signed-out Warm Paper Auth Stage + Signed-in Admin-Style
-   Sidebar Dashboard Shell (shares core .sidebar/.dashboard-layout)
+   Signed-out Original Deep SIC Navy (#0a1628) Auth Stage +
+   Signed-in Admin-Style Sidebar Dashboard Shell
    ============================================================ */
 
 body.portal-authenticated .portal-public-chrome {
   display: none !important;
 }
 
-/* Signed-out Auth Stage */
+/* Signed-out Original Deep SIC Navy Navbar (matches Landing Page) */
+body.page-portal .navbar,
+body.page-portal .navbar.scrolled {
+  background: #0a1628;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+body.page-portal .nav-brand-name {
+  color: #ffffff;
+}
+
+body.page-portal .nav-brand-sub {
+  color: var(--gold-light);
+}
+
+body.page-portal .nav-links a {
+  color: #cfd6e2;
+}
+
+body.page-portal .nav-links a::after {
+  background: var(--gold-light);
+}
+
+body.page-portal .nav-links a:hover,
+body.page-portal .nav-links a.active {
+  color: #ffffff;
+}
+
+body.page-portal .nav-links a.nav-cta,
+body.page-portal .nav-links a.nav-login-btn {
+  background: #f7f6f2;
+  color: #0a1628;
+  border-color: #f7f6f2;
+  font-weight: 600;
+}
+
+body.page-portal .nav-links a.nav-cta:hover,
+body.page-portal .nav-links a.nav-login-btn:hover,
+body.page-portal .nav-links a.nav-cta.active,
+body.page-portal .nav-links a.nav-login-btn.active {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #0a1628;
+}
+
+body.page-portal .nav-toggle {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+body.page-portal .nav-toggle:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+body.page-portal .nav-toggle span {
+  background: #ffffff;
+}
+
+body.page-portal .navbar a:focus-visible,
+body.page-portal .navbar button:focus-visible {
+  outline-color: var(--gold-light);
+}
+
+/* Signed-out Auth Stage — Original Deep SIC Navy Ground */
 .portal-auth-stage {
-  padding: 108px 0 var(--space-3xl);
+  padding: 112px 0 var(--space-3xl);
   min-height: calc(100vh - 220px);
-  background: var(--p-bg);
+  background: #0d1d36;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.portal-auth-stage .requester-auth-card {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-top: 3px solid var(--gold-light);
+  box-shadow: 0 22px 48px rgba(4, 10, 22, 0.34);
+}
+
+.portal-auth-stage .requester-auth-tabs .toggle-btn.active {
+  background: #0a1628;
+  color: #ffffff;
+}
+
+.portal-auth-stage .btn-primary {
+  background: #0a1628;
+  border-color: #0a1628;
+  color: #ffffff;
+}
+
+.portal-auth-stage .btn-primary:hover:not(:disabled) {
+  background: #132240;
+  border-color: #132240;
+  color: #ffffff;
 }
 
 .portal-auth-stage .requester-auth-header h1 {
@@ -387,9 +475,20 @@ body.portal-authenticated .portal-public-chrome {
   }
 }
 
+@media (max-width: 768px) {
+  body.page-portal .nav-links {
+    background: #0d1d35;
+    border-color: rgba(255, 255, 255, 0.16);
+  }
+
+  body.page-portal .nav-links a:hover:not(.nav-cta):not(.nav-login-btn) {
+    background: rgba(255, 255, 255, 0.08);
+  }
+}
+
 @media (max-width: 640px) {
   .portal-auth-stage {
-    padding: 80px 0 var(--space-2xl);
+    padding: 84px 0 var(--space-2xl);
   }
 
   .portal-user-meta {

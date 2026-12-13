@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <meta name="app-base-url" content="{{ rtrim(url('/'), '/') }}">
-  <meta name="theme-color" content="#f7f6f2">
+  <meta name="theme-color" content="#0a1628">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://psgc.gitlab.io https://cdn.jsdelivr.net; frame-src 'self' blob: data:; object-src 'self' blob: data:; base-uri 'self'; form-action 'self';">
   <meta name="description" content="San Isidro College Requester Portal — Sign in to track your reservations, view live campus availability, download approved forms, and manage your profile.">
@@ -18,9 +18,9 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-grid.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-utilities.min.css">
   <!-- Compiled Portal Styles -->
-  <link rel="stylesheet" href="{{ asset('dist/portal.min.css?v=6') }}">
+  <link rel="stylesheet" href="{{ asset('dist/portal.min.css?v=7') }}">
 </head>
-<body>
+<body class="page-portal">
   <a href="#portalContentRoot" class="skip-link">Skip to main content</a>
 
   <!-- ============================================================

@@ -194,13 +194,13 @@
 }
 
 /* ============================================================
-   INSTITUTIONAL FOOTER (WCAG AA+ Inverse Surface)
+   INSTITUTIONAL FOOTER (Original Deep SIC Navy #0a1628, WCAG AA+)
    ============================================================ */
 .footer {
-  background: var(--p-inv-bg);
-  color: var(--p-inv-muted);
+  background: #0a1628;
+  color: #cfd6e2;
   padding: clamp(44px, 5vw, 64px) 0 var(--space-lg);
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .footer-content {
@@ -218,19 +218,19 @@
   font-size: 1.15rem;
   font-weight: 600;
   letter-spacing: -0.02em;
-  color: var(--p-inv-ink);
+  color: #ffffff;
   margin-bottom: 0.4rem;
 }
 
 .footer-brand p {
   font-size: 0.88rem;
-  color: var(--p-inv-muted);
+  color: #cfd6e2;
   max-width: 34ch;
   line-height: 1.6;
 }
 
 .footer-links h4 {
-  color: var(--p-inv-ink);
+  color: #ffffff;
   font-size: 0.78rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -241,13 +241,13 @@
 .footer-links a {
   display: block;
   font-size: 0.88rem;
-  color: var(--p-inv-muted);
+  color: #cfd6e2;
   padding: 5px 0;
   transition: color var(--dur-fast) var(--ease-out);
 }
 
 .footer-links a:hover {
-  color: #ffffff;
+  color: var(--gold-light);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -255,7 +255,7 @@
 .footer-address {
   display: block;
   font-size: 0.86rem;
-  color: var(--p-inv-muted);
+  color: #cfd6e2;
   padding-top: 6px;
   line-height: 1.5;
 }
@@ -267,5 +267,5 @@
   flex-wrap: wrap;
   gap: var(--space-sm);
   font-size: 0.82rem;
-  color: var(--p-inv-muted);
+  color: #cfd6e2;
 }

@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-grid.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-utilities.min.css">
 
-  <link rel="stylesheet" href="{{ asset('dist/home.min.css?v=28') }}">
+  <link rel="stylesheet" href="{{ asset('dist/home.min.css?v=29') }}">
 </head>
 <body class="page-home">
   <a href="#main-content" class="skip-link">Skip to main content</a>
