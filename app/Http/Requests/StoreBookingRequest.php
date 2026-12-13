@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Http\Controllers\Concerns\HandlesBookingPayloads;
+use App\Models\Facility;
 use App\Models\Setting;
 use App\Services\ConflictDetectionService;
 use Illuminate\Foundation\Http\FormRequest;
@@ -272,6 +273,22 @@ class StoreBookingRequest extends FormRequest
             $errors = $v->errors();
             $data = $this->all();
 
+            // 0. Strict account-type lock: requesters may only submit bookings matching their account type (fail closed)
+            if (! $this->isSpecialBookingRequest() && ! $errors->has('userType')) {
+                $requester = Auth::guard('requester')->user();
+                $requester?->loadMissing('requesterProfile');
+                $accountType = $requester?->requesterProfile?->requester_type;
+                $submittedType = $data['userType'] ?? null;
+
+                if (! in_array($accountType, ['Internal', 'External'], true)) {
+                    $v->errors()->add('userType', 'Your requester account profile is incomplete. Please contact the administrator.');
+                } elseif ($accountType === 'Internal' && $submittedType !== 'Internal') {
+                    $v->errors()->add('userType', 'Internal requester accounts can only submit Internal reservations.');
+                } elseif ($accountType === 'External' && $submittedType !== 'External') {
+                    $v->errors()->add('userType', 'External requester accounts can only submit External reservations.');
+                }
+            }
+
             // 1. Same-day time ordering
             if (
                 ! $errors->has('startDate')
@@ -302,6 +319,27 @@ class StoreBookingRequest extends FormRequest
                     $hasClassroomId = isset($data['classroomId']) && $data['classroomId'] !== null;
                     if ($normalizedFac === 'classroom' && $classroomName === '' && ! $hasClassroomId) {
                         $v->errors()->add('classroom', 'Please select a classroom.');
+                    }
+                }
+
+                // 2b. Enforce vehicle & facility visibility restrictions for non-special requester bookings
+                $submittedType = $data['userType'] ?? null;
+                if (! $this->isSpecialBookingRequest() && ! $errors->has('userType')) {
+                    if ($submittedType === 'External' && ($isVehicleChoice || $hasVehicles)) {
+                        $v->errors()->add('facility', 'External requester accounts cannot reserve school vehicles.');
+                    } elseif ($hasFacilityId || ($facilityName !== '' && ! $isVehicleChoice)) {
+                        $matchedFacility = $hasFacilityId
+                            ? Facility::find((int) $data['facilityId'])
+                            : Facility::whereRaw('LOWER(name) = ?', [mb_strtolower($facilityName)])->first();
+
+                        if ($matchedFacility) {
+                            $vis = mb_strtolower(trim((string) ($matchedFacility->visibility ?? 'both')));
+                            if ($vis === 'internal' && $submittedType === 'External') {
+                                $v->errors()->add('facility', 'This facility is reserved for Internal SIC accounts only.');
+                            } elseif ($vis === 'external' && $submittedType === 'Internal') {
+                                $v->errors()->add('facility', 'This facility is reserved for External requester accounts only.');
+                            }
+                        }
                     }
                 }
             }

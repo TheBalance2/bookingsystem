@@ -5,51 +5,58 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <meta name="app-base-url" content="{{ rtrim(url('/'), '/') }}">
+  <meta name="theme-color" content="#f7f6f2">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://psgc.gitlab.io https://cdn.jsdelivr.net; frame-src 'self' blob: data:; object-src 'self' blob: data:; base-uri 'self'; form-action 'self';">
   <meta name="description" content="Book a facility or equipment at San Isidro College. Sign in or create a requester account to submit Internal and External reservation forms.">
   <title>Make a Reservation — San Isidro College</title>
   <link rel="icon" type="image/png" href="{{ asset('images/sic-header-logo.png') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- Bootstrap 5 Grid & Utilities -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-grid.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-utilities.min.css">
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="{{ asset('dist/booking.min.css?v=31') }}">
+  <link rel="stylesheet" href="{{ asset('dist/booking.min.css?v=32') }}">
 </head>
 <body>
+  <a href="#bookingMain" class="skip-link">Skip to reservation form</a>
 
   <!-- ============================================================
        NAVIGATION
        ============================================================ -->
-  <nav class="navbar scrolled" id="navbar">
-    <div class="nav-content d-flex align-items-center justify-content-between">
-      <a href="{{ url('/') }}" class="nav-brand d-flex align-items-center">
-        <img src="{{ asset('images/sic-header-logo.png') }}" alt="San Isidro College Seal" width="40" height="40" class="nav-logo" style="background: transparent; object-fit: contain;">
-        <div class="nav-brand-text">
-          <span class="nav-brand-name">San Isidro College</span>
-          <span class="nav-brand-sub">Reservation System</span>
+  <header>
+    <nav class="navbar" id="navbar" aria-label="Primary navigation">
+      <div class="nav-content d-flex align-items-center justify-content-between">
+        <a href="{{ url('/') }}" class="nav-brand d-flex align-items-center">
+          <img src="{{ asset('images/sic-header-logo.png') }}" alt="San Isidro College Seal" width="36" height="36" class="nav-logo">
+          <div class="nav-brand-text">
+            <span class="nav-brand-name">San Isidro College</span>
+            <span class="nav-brand-sub">Reservation System</span>
+          </div>
+        </a>
+        <div class="nav-links" id="navLinks">
+          <a href="{{ url('/') }}">Home</a>
+          <a href="{{ url('/') }}#facilities-section">Facilities</a>
+          <a href="{{ url('/') }}#calendar-section">Calendar</a>
+          <a href="{{ url('/portal') }}" class="nav-login-btn nav-cta" id="navPortalBtn">Login</a>
         </div>
-      </a>
-      <div class="nav-links" id="navLinks">
-        <a href="{{ url('/') }}">Home</a>
-        <a href="{{ url('/') }}#calendar-section">Calendar</a>
-        <a href="{{ url('/booking') }}" class="active">Book</a>
-        <a href="{{ url('/portal') }}" class="nav-login-btn" id="navPortalBtn">Login</a>
-        <a href="{{ url('/booking') }}" class="nav-cta">Book Now</a>
+        <button type="button" class="nav-toggle" id="navToggle" aria-label="Toggle navigation" aria-expanded="false" aria-controls="navLinks">
+          <span></span><span></span><span></span>
+        </button>
       </div>
-      <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation">
-        <span></span><span></span><span></span>
-      </button>
-    </div>
-  </nav>
+    </nav>
+  </header>
 
+  <main id="bookingMain">
   <!-- ============================================================
        PAGE HEADER
        ============================================================ -->
-  <div class="page-header text-center">
+  <div class="page-header">
     <div class="container">
+      <span class="section-eyebrow">Campus Reservations</span>
       <h1>Make a Reservation</h1>
-      <p>Sign in with your requester account to submit facility reservations, upload receipts, and track booking status.</p>
+      <p>Sign in with your requester account to submit facility or vehicle bookings, upload payment receipts, and track approvals.</p>
     </div>
   </div>
 
@@ -119,7 +126,7 @@
           <div class="form-grid" style="grid-template-columns:1fr; gap:var(--space-md);">
             <div class="form-group">
               <label for="reqLoginEmail">Email Address <span class="required">*</span></label>
-              <input type="email" id="reqLoginEmail" autocomplete="email" placeholder="e.g. jdelacruz@sic.edu.ph or contact@org.com" required>
+              <input type="email" id="reqLoginEmail" name="email" autocomplete="email" spellcheck="false" placeholder="e.g. jdelacruz@sic.edu.ph or contact@org.com" required>
             </div>
             <div class="form-group">
               <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -172,7 +179,7 @@
 
             <div class="form-group">
               <label for="reqRegEmail">Email Address <span class="required">*</span></label>
-              <input type="email" id="reqRegEmail" autocomplete="email" placeholder="e.g. jdelacruz@sic.edu.ph" required>
+              <input type="email" id="reqRegEmail" name="email" autocomplete="email" spellcheck="false" placeholder="e.g. jdelacruz@sic.edu.ph" required>
               <small id="reqRegEmailHint" style="display:block; margin-top:4px; font-size:0.76rem; color:var(--gray-400);">
                 Internal accounts typically use <strong>@sic.edu.ph</strong> or <strong>@gmail.com</strong>.
               </small>
@@ -261,9 +268,10 @@
   </div>
 
   <!-- ============================================================
-       USER TYPE TOGGLE (Authenticated Requesters Only)
+       USER TYPE TOGGLE (Authenticated Requesters Only — Role-Locked)
        ============================================================ -->
   <div class="container">
+    <div class="booking-role-notice" id="bookingRoleNotice" role="status" aria-live="polite" style="display:none;"></div>
     <div class="user-type-toggle justify-content-center" id="userTypeToggle" role="tablist" aria-label="Reservation Mode" style="display:none;">
       <button type="button" class="toggle-btn active" data-type="internal" id="toggleInternal" role="tab" aria-selected="true">
         Internal User
@@ -826,20 +834,20 @@
           <div class="form-grid">
             <div class="form-group">
               <label for="receiptRefId">Reference ID <span class="required">*</span></label>
-              <input type="text" id="receiptRefId" name="referenceId" class="input-uppercase" autocapitalize="characters" placeholder="e.g. SIC-2026-001" required>
+              <input type="text" id="receiptRefId" name="referenceId" spellcheck="false" class="input-uppercase" autocapitalize="characters" placeholder="e.g. SIC-2026-001" required>
               <span class="error-message" id="receiptRefIdError">Please enter your booking Reference ID</span>
             </div>
             <div class="form-group">
               <label for="receiptEmail">Email Address <span class="required">*</span></label>
-              <input type="email" id="receiptEmail" name="email" placeholder="e.g. contact@org.com" readonly style="background:var(--off-white); color:var(--gray-500); cursor:not-allowed;" required>
+              <input type="email" id="receiptEmail" name="email" spellcheck="false" placeholder="e.g. contact@org.com" readonly style="background:var(--off-white); color:var(--gray-500); cursor:not-allowed;" required>
               <span class="error-message" id="receiptEmailError">Please enter the email used during booking</span>
             </div>
             <div class="form-group full-width">
-              <label>Payment Receipt <span class="required">*</span></label>
-              <div class="receipt-file-upload" id="receiptDropZone" onclick="document.getElementById('receiptFileInput').click()">
-                <div class="upload-icon">&#128196;</div>
+              <label for="receiptFileInput">Payment Receipt <span class="required">*</span></label>
+              <div class="receipt-file-upload" id="receiptDropZone" role="button" tabindex="0" aria-label="Upload payment receipt image" onclick="document.getElementById('receiptFileInput').click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('receiptFileInput').click();}">
+                <div class="upload-icon" aria-hidden="true">&#128196;</div>
                 <p class="upload-text"><strong>Click to upload</strong> or drag &amp; drop your receipt</p>
-                <p style="font-size:0.78rem; color:var(--gray-300); margin-top:4px;">Supports: JPG, PNG, WebP (Max 5 MB)</p>
+                <p style="font-size:0.78rem; color:var(--p-muted); margin-top:4px;">Supports: JPG, PNG, WebP (Max 5 MB)</p>
                 <div class="receipt-file-name" id="receiptFileName" style="display:none;"></div>
               </div>
               <input type="file" id="receiptFileInput" accept="image/*" style="display:none;">
@@ -871,22 +879,23 @@
       </div>
 
       <div id="myBookingsBody" style="margin-top:var(--space-lg);">
-        <p style="color:var(--gray-400); text-align:center; padding:var(--space-lg) 0;">Loading your reservations...</p>
+        <p style="color:var(--p-muted); text-align:center; padding:var(--space-lg) 0;">Loading your reservations&hellip;</p>
       </div>
     </div>
   </div>
+  </main>
 
   <!-- ============================================================
        SUCCESS MODAL (Internal)
        ============================================================ -->
-  <div class="modal-overlay" id="successModal">
+  <div class="modal-overlay" id="successModal" role="dialog" aria-modal="true" aria-labelledby="successModalTitle">
     <div class="modal">
-      <h2>Reservation Submitted!</h2>
+      <h2 id="successModalTitle">Reservation Submitted</h2>
       <p>Your reservation request has been submitted and a confirmation email has been sent to your inbox.</p>
-      <div class="reference-id" id="bookingRefId">—</div>
-      <p style="font-size:0.82rem;color:var(--gray-300);margin-bottom:var(--space-md);">Save this reference ID for your records.</p>
+      <div class="reference-id" id="bookingRefId">&mdash;</div>
+      <p style="font-size:0.84rem;color:var(--p-muted);margin-bottom:var(--space-md);">Save this reference ID for your records.</p>
       <div class="ext-success-actions">
-        <p style="font-size:0.8rem; color:var(--gray-400); max-width:340px; text-align:center; line-height:1.5;">Your request is now pending review by the <strong>Facility-In-Charge</strong>. Once approved, you will receive another email with your downloadable <strong>Official Request Form (PDF)</strong>.</p>
+        <p style="font-size:0.82rem; color:var(--p-muted); max-width:340px; text-align:center; line-height:1.5;">Your request is now pending review by the <strong>Facility-In-Charge</strong>. Once approved, you will receive another email with your downloadable <strong>Official Request Form (PDF)</strong>.</p>
         <div style="display:flex; gap:var(--space-sm); flex-wrap:wrap; justify-content:center; margin-top:var(--space-sm);">
           <button type="button" class="btn btn-outline" id="goToMyBookingsFromIntBtn">View My Bookings</button>
           <a href="{{ url('/') }}" class="btn btn-primary">Back to Home</a>
@@ -898,15 +907,15 @@
   <!-- ============================================================
        SUCCESS MODAL (External — with PDF download)
        ============================================================ -->
-  <div class="modal-overlay" id="extSuccessModal">
+  <div class="modal-overlay" id="extSuccessModal" role="dialog" aria-modal="true" aria-labelledby="extSuccessModalTitle">
     <div class="modal">
-      <h2>Booking Submitted Successfully!</h2>
+      <h2 id="extSuccessModalTitle">Booking Submitted Successfully</h2>
       <p>Your booking request has been received. A PDF form has been generated for you.</p>
-      <div class="reference-id" id="extBookingRefId">—</div>
-      <p style="font-size:0.82rem;color:var(--gray-300);margin-bottom:var(--space-sm);">Save this reference ID for your records.</p>
+      <div class="reference-id" id="extBookingRefId">&mdash;</div>
+      <p style="font-size:0.84rem;color:var(--p-muted);margin-bottom:var(--space-sm);">Save this reference ID for your records.</p>
       <div class="ext-success-actions">
-        <button class="btn-download-pdf" id="downloadPdfBtn">Download Booking PDF</button>
-        <p style="font-size:0.8rem; color:var(--gray-400); max-width:340px; text-align:center; line-height:1.5;">Please print and accomplish <strong>FOUR (4) COPIES</strong> of this form, attach the <strong>ORIGINAL COPY of the Letter of Intent</strong>, and present it to the <strong>Business Office</strong> for payment assessment. Once paid, return here and select the <strong>Upload Receipt</strong> tab to submit your receipt.</p>
+        <button type="button" class="btn-download-pdf" id="downloadPdfBtn">Download Booking PDF</button>
+        <p style="font-size:0.82rem; color:var(--p-muted); max-width:340px; text-align:center; line-height:1.5;">Please print and accomplish <strong>FOUR (4) COPIES</strong> of this form, attach the <strong>ORIGINAL COPY of the Letter of Intent</strong>, and present it to the <strong>Business Office</strong> for payment assessment. Once paid, return here and select the <strong>Upload Receipt</strong> tab to submit your receipt.</p>
         <div style="display:flex; gap:var(--space-sm); flex-wrap:wrap; justify-content:center; margin-top:var(--space-sm);">
           <button type="button" class="btn btn-outline" id="goToReceiptTabBtn">Go to Upload Receipt Tab</button>
           <a href="{{ url('/') }}" class="btn btn-primary">Back to Home</a>
@@ -921,11 +930,11 @@
   <div class="modal-overlay" id="regSuccessModal" role="dialog" aria-modal="true" aria-labelledby="regSuccessTitle">
     <div class="modal reg-success-modal">
       <div class="reg-success-icon" aria-hidden="true">
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
       </div>
-      <h2 id="regSuccessTitle">Registration Successful!</h2>
+      <h2 id="regSuccessTitle">Registration Successful</h2>
       <p id="regSuccessMessage">We sent an email verification link to your inbox. Please verify your email address before signing in.</p>
-      <div class="reg-success-email" id="regSuccessEmail">—</div>
+      <div class="reg-success-email" id="regSuccessEmail">&mdash;</div>
       <p class="reg-success-hint">
         Open the email from <strong>San Isidro College Reservations</strong> (check your Spam/Junk folder too) and click <strong>Verify My Email Address</strong> within 60 minutes.
       </p>
@@ -940,11 +949,11 @@
   <!-- ============================================================
        RECEIPT UPLOAD SUCCESS MODAL
        ============================================================ -->
-  <div class="modal-overlay" id="receiptSuccessModal">
+  <div class="modal-overlay" id="receiptSuccessModal" role="dialog" aria-modal="true" aria-labelledby="receiptSuccessModalTitle">
     <div class="modal">
-      <h2>Receipt Uploaded!</h2>
-      <p>Your payment receipt has been submitted for review. The admin will verify your payment and approve your booking shortly.</p>
-      <p style="font-size:0.82rem;color:var(--gray-300);margin-bottom:var(--space-md);">You will receive an email notification once your booking is approved.</p>
+      <h2 id="receiptSuccessModalTitle">Receipt Uploaded</h2>
+      <p>Your payment receipt has been submitted for review. The Facility-In-Charge will verify your payment and approve your booking shortly.</p>
+      <p style="font-size:0.84rem;color:var(--p-muted);margin-bottom:var(--space-md);">You will receive an email notification once your booking is approved.</p>
       <div style="display:flex; gap:var(--space-sm); flex-wrap:wrap; justify-content:center;">
         <button type="button" class="btn btn-outline" id="goToMyBookingsFromReceiptBtn">View My Bookings</button>
         <a href="{{ url('/') }}" class="btn btn-primary">Back to Home</a>
@@ -960,17 +969,24 @@
       <div class="footer-content">
         <div class="footer-brand">
           <div class="brand-name">San Isidro College</div>
-          <p>Digital Reservation System for campus facilities and equipment management.</p>
+          <p>Digital Reservation System for campus facilities, classrooms, equipment, and school vehicles.</p>
         </div>
         <div class="footer-links">
           <h4>Quick Links</h4>
           <a href="{{ url('/') }}">Home</a>
+          <a href="{{ url('/portal') }}">Requester Portal</a>
           <a href="{{ url('/booking') }}">Make a Reservation</a>
           <a href="{{ url('/admin') }}">FIC and Admin Portal</a>
+        </div>
+        <div class="footer-links">
+          <h4>Office of Facility In-Charge</h4>
+          <a href="mailto:reservations@sicreservations.com">reservations@sicreservations.com</a>
+          <span class="footer-address">Impalambong, Malaybalay City, Bukidnon</span>
         </div>
       </div>
       <div class="footer-bottom">
         <p>&copy; 2026 San Isidro College. All rights reserved.</p>
+        <p>Malaybalay City, Bukidnon</p>
       </div>
     </div>
   </footer>
@@ -980,6 +996,6 @@
        ============================================================ -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
-  <script src="{{ asset('dist/booking.min.js?v=32') }}"></script>
+  <script src="{{ asset('dist/booking.min.js?v=33') }}"></script>
 </body>
 </html>

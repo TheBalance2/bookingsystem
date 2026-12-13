@@ -1,28 +1,41 @@
+/* ============================================================
+   RESPONSIVE ADJUSTMENTS (resources/css/responsive.css)
+   Mobile nav drawer (warm paper), compact spacing & tables
+   ============================================================ */
+
 @media (max-width: 768px) {
+  .navbar {
+    height: 58px;
+  }
+
+  .nav-brand-sub {
+    display: none;
+  }
+
   .nav-links {
-    /* Base setup for animation */
     display: flex;
     flex-direction: column;
     position: absolute;
-    top: calc(100% + 10px);
+    top: calc(100% + 6px);
     right: var(--space-md);
     left: auto;
-    width: 220px;
-    background: rgba(10,22,40,0.98);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    padding: var(--space-lg);
-    gap: var(--space-md);
-    border: 1px solid rgba(212,168,67,0.15);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-xl);
-    align-items: flex-start;
-    
-    /* Animation setup (compositor-safe properties only) */
+    width: 230px;
+    background: var(--p-card);
+    padding: 1rem 1.1rem;
+    gap: 6px;
+    border: 1px solid var(--p-line-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    align-items: stretch;
+    overscroll-behavior: contain;
+
     opacity: 0;
     visibility: hidden;
-    transform: translateY(-10px);
-    transition: opacity 0.22s cubic-bezier(0.4, 0, 0.2, 1), transform 0.22s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+    transform: translateY(-8px);
+    transition:
+      opacity 0.18s var(--ease-out),
+      transform 0.18s var(--ease-out),
+      visibility 0.18s var(--ease-out);
   }
 
   .nav-links.open {
@@ -31,53 +44,28 @@
     transform: translateY(0);
   }
 
-  /* Make links take full width for easier tapping */
   .nav-links a {
     width: 100%;
-    padding: var(--space-sm) 0;
+    padding: 9px 10px;
+    border-radius: var(--radius-sm);
   }
-  
-  .nav-links .nav-cta {
-    text-align: center;
-    margin-top: var(--space-sm);
+
+  .nav-links a:hover:not(.nav-cta):not(.nav-login-btn) {
+    background: var(--p-surface);
+  }
+
+  .nav-links a::after {
+    display: none;
+  }
+
+  .nav-links a.nav-cta,
+  .nav-links a.nav-login-btn {
+    margin-top: 6px;
+    justify-content: center;
   }
 
   .nav-toggle {
-    display: flex;
-  }
-
-  .hero {
-    min-height: auto;
-    padding: 104px 0 48px;
-  }
-
-  .hero-overlay {
-    background: linear-gradient(
-      to top,
-      rgba(8, 17, 33, 0.95) 0%,
-      rgba(10, 22, 40, 0.84) 55%,
-      rgba(10, 22, 40, 0.62) 100%
-    );
-  }
-
-  .hero-content {
-    max-width: 100%;
-  }
-
-  .hero-actions {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .hero-actions .btn {
-    width: 100%;
-  }
-
-  .hero-steps {
-    grid-template-columns: 1fr;
-    gap: 0.85rem;
-    margin-top: 1.75rem;
-    padding-top: 1.25rem;
+    display: inline-flex;
   }
 
   .form-grid {
@@ -89,14 +77,14 @@
   }
 
   .user-type-toggle {
-    margin-left: var(--space-md);
-    margin-right: var(--space-md);
+    margin-left: 0;
+    margin-right: 0;
   }
 
   .footer-content {
     flex-direction: column;
-    text-align: center;
-    align-items: center;
+    text-align: left;
+    align-items: flex-start;
   }
 
   .stats-grid {
@@ -109,7 +97,7 @@
   }
 
   .calendar-wrapper {
-    padding: var(--space-sm);
+    padding: var(--space-md);
   }
 
   .fc .fc-toolbar {
@@ -137,7 +125,8 @@
 
   .dashboard-topbar {
     flex-wrap: wrap;
-    gap: var(--space-md);
+    gap: var(--space-sm);
+    padding: 0.85rem 1rem;
   }
 
   .dashboard-topbar #adminEmail {
@@ -148,7 +137,7 @@
 @media (max-width: 540px) {
   .notif-dropdown {
     position: fixed;
-    top: 70px;
+    top: 64px;
     left: var(--space-md);
     right: var(--space-md);
     width: auto;
@@ -160,33 +149,25 @@
     grid-template-columns: 1fr;
   }
 
-  html {
-    font-size: 14px;
-  }
-
   .container {
     padding: 0 var(--space-md);
   }
 
   .page-header {
-    padding: 100px 0 40px;
+    padding: 84px 0 28px;
   }
 
   .login-card {
-    padding: var(--space-xl);
+    padding: 1.75rem 1.35rem;
   }
 }
 
-
 @keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(20px); }
+  from { opacity: 0; transform: translateY(12px); }
   to   { opacity: 1; transform: translateY(0); }
 }
-
 
 @keyframes fadeInDown {
-  from { opacity: 0; transform: translateY(-20px); }
+  from { opacity: 0; transform: translateY(-12px); }
   to   { opacity: 1; transform: translateY(0); }
 }
-
-

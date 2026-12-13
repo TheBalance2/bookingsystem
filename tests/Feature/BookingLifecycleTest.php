@@ -799,9 +799,29 @@ class BookingLifecycleTest extends TestCase
             'endDate' => '2026-12-13',
         ]))->assertStatus(201);
 
-        // Non-@sic.edu.ph/@gmail.com account attempting Internal booking fails 422
+        // Non-@sic.edu.ph/@gmail.com Internal requester attempting Internal booking fails 422 on email
+        $nonSicInternal = User::create([
+            'first_name' => 'OUTSIDE',
+            'last_name' => 'FACULTY',
+            'full_name' => 'FACULTY, OUTSIDE',
+            'position' => 'Faculty',
+            'contact_number' => '09170000099',
+            'email' => 'faculty@example.org',
+            'email_verified_at' => now(),
+            'password' => \Illuminate\Support\Facades\Hash::make('Requester@1234'),
+            'role' => 'requester',
+            'status' => 'Active',
+        ]);
+        \App\Models\RequesterProfile::create([
+            'user_id' => $nonSicInternal->id,
+            'requester_type' => 'Internal',
+            'department' => 'College',
+        ]);
         $this->postJson('/api/requester/logout')->assertOk();
-        $this->loginAsExternalRequester(); // requester.external@example.com
+        $this->postJson('/api/requester/login', [
+            'email' => 'faculty@example.org',
+            'password' => 'Requester@1234',
+        ])->assertOk();
         $this->postJson('/api/public/bookings', $this->internalBookingPayload([
             'startDate' => '2026-12-15',
             'endDate' => '2026-12-15',
@@ -1065,5 +1085,122 @@ class BookingLifecycleTest extends TestCase
         $this->assertNotNull($settingsLockIndex, 'Expected settings(bookingId) lock query during approval.');
         $this->assertNotNull($bookingLockIndex, 'Expected target booking lock query after settings lock.');
         $this->assertLessThan($bookingLockIndex, $settingsLockIndex);
+    }
+
+    public function test_requesters_are_strictly_locked_to_their_account_type_while_staff_special_bookings_allow_both(): void
+    {
+        // 1. Internal requester CANNOT submit External booking
+        $this->loginAsInternalRequester();
+        $this->postJson('/api/public/bookings', $this->externalBookingPayload([
+            'startDate' => '2026-12-27',
+            'endDate' => '2026-12-27',
+        ]))->assertStatus(422)
+            ->assertJsonValidationErrors(['userType']);
+
+        // Internal requester CAN still submit Internal booking
+        $intRes = $this->postJson('/api/public/bookings', $this->internalBookingPayload([
+            'startDate' => '2026-12-27',
+            'endDate' => '2026-12-27',
+        ]))->assertStatus(201);
+        $this->assertSame('Internal', Booking::findOrFail($intRes->json('id'))->user_type);
+
+        // 2. External requester CANNOT submit Internal booking
+        $this->postJson('/api/requester/logout')->assertOk();
+        $this->loginAsExternalRequester();
+        $this->postJson('/api/public/bookings', $this->internalBookingPayload([
+            'startDate' => '2026-12-28',
+            'endDate' => '2026-12-28',
+        ]))->assertStatus(422)
+            ->assertJsonValidationErrors(['userType']);
+
+        // External requester CAN still submit External booking
+        $extRes = $this->postJson('/api/public/bookings', $this->externalBookingPayload([
+            'startDate' => '2026-12-28',
+            'endDate' => '2026-12-28',
+        ]))->assertStatus(201);
+        $this->assertSame('External', Booking::findOrFail($extRes->json('id'))->user_type);
+
+        // 3. Staff (+ Special Booking) remains allowed to create BOTH Internal and External bookings
+        $this->loginAsAdmin();
+        $this->postJson('/api/bookings/special', $this->internalBookingPayload([
+            'email' => 'special.int@sic.edu.ph',
+            'startDate' => '2026-12-29',
+            'endDate' => '2026-12-29',
+        ]))->assertStatus(201)
+            ->assertJsonPath('booking.userType', 'Internal');
+
+        $this->postJson('/api/bookings/special', $this->externalBookingPayload([
+            'email' => 'special.ext@example.com',
+            'startDate' => '2026-12-30',
+            'endDate' => '2026-12-30',
+        ]))->assertStatus(201)
+            ->assertJsonPath('booking.userType', 'External');
+
+        // 4. External requester cannot bypass frontend to reserve Vehicles or internal-only facilities
+        $internalOnlyFac = Facility::create([
+            'name' => 'Faculty Lounge',
+            'capacity' => '20',
+            'visibility' => 'internal',
+            'status' => 'Active',
+        ]);
+        $externalOnlyFac = Facility::create([
+            'name' => 'Visitor Pavilion',
+            'capacity' => '60',
+            'visibility' => 'external',
+            'status' => 'Active',
+        ]);
+
+        $this->loginAsExternalRequester();
+        $this->postJson('/api/public/bookings', $this->externalBookingPayload([
+            'facility' => 'Vehicle',
+            'vehicle' => ['Toyota Grandia Van'],
+            'destination' => 'Cagayan de Oro',
+            'startDate' => '2026-12-31',
+            'endDate' => '2026-12-31',
+        ]))->assertStatus(422)
+            ->assertJsonValidationErrors(['facility']);
+
+        $this->postJson('/api/public/bookings', $this->externalBookingPayload([
+            'facilityId' => $internalOnlyFac->id,
+            'facility' => $internalOnlyFac->name,
+            'startDate' => '2026-12-31',
+            'endDate' => '2026-12-31',
+        ]))->assertStatus(422)
+            ->assertJsonValidationErrors(['facility']);
+
+        // Internal requester cannot bypass frontend to reserve external-only facilities
+        $this->postJson('/api/requester/logout')->assertOk();
+        $this->loginAsInternalRequester();
+        $this->postJson('/api/public/bookings', $this->internalBookingPayload([
+            'facilityId' => $externalOnlyFac->id,
+            'facility' => $externalOnlyFac->name,
+            'startDate' => '2026-12-31',
+            'endDate' => '2026-12-31',
+        ]))->assertStatus(422)
+            ->assertJsonValidationErrors(['facility']);
+
+        // 5. Missing requesterProfile fails closed with 422 instead of accepting arbitrary userType
+        $orphanRequester = User::create([
+            'first_name' => 'ORPHAN',
+            'last_name' => 'ACCOUNT',
+            'full_name' => 'ACCOUNT, ORPHAN',
+            'position' => 'Requester',
+            'contact_number' => '09170000088',
+            'email' => 'orphan.requester@sic.edu.ph',
+            'email_verified_at' => now(),
+            'password' => \Illuminate\Support\Facades\Hash::make('Requester@1234'),
+            'role' => 'requester',
+            'status' => 'Active',
+        ]);
+        $this->postJson('/api/requester/logout')->assertOk();
+        $this->postJson('/api/requester/login', [
+            'email' => $orphanRequester->email,
+            'password' => 'Requester@1234',
+        ])->assertOk();
+        $this->postJson('/api/public/bookings', $this->externalBookingPayload([
+            'startDate' => '2026-12-31',
+            'endDate' => '2026-12-31',
+        ]))->assertStatus(422)
+            ->assertJsonValidationErrors(['userType']);
     }
 }

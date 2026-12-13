@@ -18,8 +18,8 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1797139626.5613818,
-    "seen": 1797139661.389817,
+    "mtime": 1797140144.9386294,
+    "seen": 1797144208.085178,
     "ast_hash": "abbe59392309a7c1a580fcc6005b178f",
     "semantic_hash": ""
   },
@@ -36,8 +36,8 @@
     "semantic_hash": ""
   },
   "SYSTEM_TECHNICAL_GUIDE.md": {
-    "mtime": 1797139626.6125023,
-    "seen": 1797139661.3898194,
+    "mtime": 1797140144.9423907,
+    "seen": 1797144208.0851805,
     "ast_hash": "953f518cd4ef3f5175745679aa5279f3",
     "semantic_hash": ""
   },
@@ -66,8 +66,8 @@
     "semantic_hash": ""
   },
   "DEFENSE_STUDY_GUIDE.md": {
-    "mtime": 1797139626.6883514,
-    "seen": 1797139661.389527,
+    "mtime": 1797140144.9386294,
+    "seen": 1797144208.0848446,
     "ast_hash": "c822f7c106a0bee3cc0b1dee2a5f37c3",
     "semantic_hash": ""
   },
@@ -1848,8 +1848,8 @@
     "semantic_hash": ""
   },
   "app/Models/User.php": {
-    "mtime": 1797139291.2079115,
-    "seen": 1797139661.3134315,
+    "mtime": 1797140144.9485633,
+    "seen": 1797144208.016528,
     "ast_hash": "34343a92b9c35de2f23ad4b6642c1ae9",
     "semantic_hash": ""
   },
@@ -1884,9 +1884,9 @@
     "semantic_hash": ""
   },
   "composer.json": {
-    "mtime": 1797123137.494381,
-    "seen": 1797137385.7782638,
-    "ast_hash": "18423e0b1c154cf73b4e4c68bc6dda43",
+    "mtime": 1797140704.3046262,
+    "seen": 1797144208.018713,
+    "ast_hash": "e2db924dca182d64af07d90704af1ca0",
     "semantic_hash": ""
   },
   "config/app.php": {
@@ -1992,8 +1992,8 @@
     "semantic_hash": ""
   },
   "database/seeders/SicDefaultDataSeeder.php": {
-    "mtime": 1797139303.564221,
-    "seen": 1797139661.3215992,
+    "mtime": 1797140144.9485633,
+    "seen": 1797144208.024094,
     "ast_hash": "3da551985741f52f4ed40d74b58c27b1",
     "semantic_hash": ""
   },
@@ -2010,15 +2010,15 @@
     "semantic_hash": ""
   },
   "resources/js/controllers/activity-log-controller.js": {
-    "mtime": 1797139487.9405134,
-    "seen": 1797139661.322467,
+    "mtime": 1797140145.031157,
+    "seen": 1797144208.0249329,
     "ast_hash": "3fef82dd8718fdcff9d0540af09a57cf",
     "semantic_hash": ""
   },
   "resources/js/controllers/booking-controller.js": {
-    "mtime": 1797140055.6659932,
-    "seen": 1797140109.0295992,
-    "ast_hash": "8ff6b95ff010e1e17a29ca1557e3d8db",
+    "mtime": 1797145327.0461676,
+    "seen": 1797145424.2551131,
+    "ast_hash": "913289e379c47aabc6887271018fec16",
     "semantic_hash": ""
   },
   "resources/js/controllers/calendar-controller.js": {
@@ -2028,9 +2028,9 @@
     "semantic_hash": ""
   },
   "resources/js/controllers/dashboard-controller.js": {
-    "mtime": 1797123137.7773755,
-    "seen": 1797137385.778312,
-    "ast_hash": "a23301a27b51f7cff7b74de199350d06",
+    "mtime": 1797143838.9915135,
+    "seen": 1797144208.0252104,
+    "ast_hash": "77b66d07d349c3798da3ad3312c1bec9",
     "semantic_hash": ""
   },
   "resources/js/controllers/data-management-controller.js": {
@@ -2088,9 +2088,9 @@
     "semantic_hash": ""
   },
   "resources/js/core/navbar.js": {
-    "mtime": 1797139178.1735651,
-    "seen": 1797139661.3271215,
-    "ast_hash": "41c8b389c1736e9044278b621b47a48d",
+    "mtime": 1797143614.029805,
+    "seen": 1797144208.0279524,
+    "ast_hash": "4575015472a41887d9379e3b88f1eee5",
     "semantic_hash": ""
   },
   "resources/js/core/protect.js": {
@@ -2220,9 +2220,9 @@
     "semantic_hash": ""
   },
   "resources/js/views/calendar-view.js": {
-    "mtime": 1797123137.803424,
-    "seen": 1797137385.7783997,
-    "ast_hash": "dda2dee7f230753793a9816ef01590e5",
+    "mtime": 1797143716.6313188,
+    "seen": 1797144208.0337892,
+    "ast_hash": "9b2b2f9d90e08f065ec7fca2045c6dbe",
     "semantic_hash": ""
   },
   "resources/js/views/dashboard-view.js": {
@@ -2268,8 +2268,8 @@
     "semantic_hash": ""
   },
   "routes/web.php": {
-    "mtime": 1797139303.7382274,
-    "seen": 1797139661.335921,
+    "mtime": 1797140145.0383785,
+    "seen": 1797144208.0360005,
     "ast_hash": "5cab84abd7a7d81fbc5cecb6b6dfe06c",
     "semantic_hash": ""
   },
@@ -9912,9 +9912,9 @@
     "semantic_hash": ""
   },
   "public/images/sic-header-logo.png": {
-    "mtime": 1797123137.761758,
-    "seen": 1797137386.1514366,
-    "ast_hash": "ceda216fcebb1a1eb9101041a81bbc1c",
+    "mtime": 1797143512.1276379,
+    "seen": 1797144208.412536,
+    "ast_hash": "b3d4e9e2dbfed0499a9fbf5187642a5a",
     "semantic_hash": ""
   },
   "app/Support/SubdirectoryRequestNormalizer.php": {
@@ -9936,8 +9936,8 @@
     "semantic_hash": ""
   },
   "app/Http/Controllers/UserController.php": {
-    "mtime": 1797139291.4735916,
-    "seen": 1797139661.3076577,
+    "mtime": 1797140144.9450831,
+    "seen": 1797144208.0115921,
     "ast_hash": "0a30eac548a90b9c9454ada1577ab3e9",
     "semantic_hash": ""
   },
@@ -9954,8 +9954,8 @@
     "semantic_hash": ""
   },
   "app/Http/Resources/UserResource.php": {
-    "mtime": 1797139291.7601736,
-    "seen": 1797139661.309624,
+    "mtime": 1797140144.947083,
+    "seen": 1797144208.012977,
     "ast_hash": "53b8f7101cfa1f04e9b0ec98f4b22ab0",
     "semantic_hash": ""
   },
@@ -10032,20 +10032,20 @@
     "semantic_hash": ""
   },
   "app/Http/Controllers/RequesterAuthController.php": {
-    "mtime": 1797140055.2964776,
-    "seen": 1797140109.0104544,
+    "mtime": 1797140144.9440773,
+    "seen": 1797144208.0112743,
     "ast_hash": "cbe6704535208f67a187bfa62c11c796",
     "semantic_hash": ""
   },
   "app/Http/Middleware/EnsureActiveRequester.php": {
-    "mtime": 1797139291.8941503,
-    "seen": 1797139661.3081305,
+    "mtime": 1797140144.9450831,
+    "seen": 1797144208.0118673,
     "ast_hash": "b20d594a119dbda8e8c75594e1036bde",
     "semantic_hash": ""
   },
   "app/Http/Resources/RequesterResource.php": {
-    "mtime": 1797139291.6296394,
-    "seen": 1797139661.3096204,
+    "mtime": 1797140144.946083,
+    "seen": 1797144208.0129735,
     "ast_hash": "2b310df9ce280781738e7bab319eeca5",
     "semantic_hash": ""
   },
@@ -10068,15 +10068,15 @@
     "semantic_hash": ""
   },
   "tests/Feature/RequesterAuthTest.php": {
-    "mtime": 1797139379.4514365,
-    "seen": 1797139661.3385298,
+    "mtime": 1797140145.0383785,
+    "seen": 1797144208.0389712,
     "ast_hash": "4bdd0e093fd7d8f44cc3fde553cd9b2e",
     "semantic_hash": ""
   },
   "CAPSTONE_PAPER_REVISION_GUIDE.md": {
-    "mtime": 1797139626.7568567,
-    "seen": 1797139661.3895235,
-    "ast_hash": "299c35f09a430758c123a3d8dfdffe18",
+    "mtime": 1797140240.6159363,
+    "seen": 1797144208.084841,
+    "ast_hash": "5d27cad19b6f3dc952bde6401e6715b0",
     "semantic_hash": ""
   },
   "app/Http/Controllers/BookingController.php": {
@@ -10098,9 +10098,9 @@
     "semantic_hash": ""
   },
   "app/Http/Requests/StoreBookingRequest.php": {
-    "mtime": 1797123137.47421,
-    "seen": 1797137385.7782152,
-    "ast_hash": "f6eb443627040d6c1454c41e9f22ad10",
+    "mtime": 1797145326.716403,
+    "seen": 1797145424.2381358,
+    "ast_hash": "64becdbb90095a1bf28b41cd93d01a73",
     "semantic_hash": ""
   },
   "app/Http/Requests/UpdateBookingStatusRequest.php": {
@@ -10122,9 +10122,9 @@
     "semantic_hash": ""
   },
   "tests/Feature/BookingLifecycleTest.php": {
-    "mtime": 1797123137.8283398,
-    "seen": 1797137385.7799788,
-    "ast_hash": "7937642fc7cec247cf2c2ff3ad9d29eb",
+    "mtime": 1797145326.7564535,
+    "seen": 1797145424.2727966,
+    "ast_hash": "3a33b2bcd540ad26e186df726bf3dae1",
     "semantic_hash": ""
   },
   "app/Http/Controllers/EmailController.php": {
@@ -10170,33 +10170,33 @@
     "semantic_hash": ""
   },
   "resources/js/models/requester-auth-model.js": {
-    "mtime": 1797139481.785456,
-    "seen": 1797139661.3305402,
+    "mtime": 1797140145.0346677,
+    "seen": 1797144208.0310469,
     "ast_hash": "bba36b2b5e97acd321840b5d5e28c367",
     "semantic_hash": ""
   },
   "resources/views/admin.blade.php": {
-    "mtime": 1797139572.519088,
-    "seen": 1797139661.3350244,
-    "ast_hash": "a226b5e073d4afcdff336002c0e8803d",
+    "mtime": 1797143717.068873,
+    "seen": 1797144208.0351713,
+    "ast_hash": "a7c68f9aed4582c07225017ec1eb6bcb",
     "semantic_hash": ""
   },
   "resources/views/booking.blade.php": {
-    "mtime": 1797140055.889817,
-    "seen": 1797140109.041845,
-    "ast_hash": "76e7e1de38e0d7086e5bc18706d08ab6",
+    "mtime": 1797144039.1751957,
+    "seen": 1797144208.0351746,
+    "ast_hash": "334e5a230df947a5e00447d12aea9f15",
     "semantic_hash": ""
   },
   "resources/views/dashboard.blade.php": {
-    "mtime": 1797139572.5668821,
-    "seen": 1797139661.3350308,
-    "ast_hash": "e44b45a3b5f40aac29d91a86d5d3c0e8",
+    "mtime": 1797143838.9350193,
+    "seen": 1797144208.0351768,
+    "ast_hash": "a52e56ce8baade69e03a90f7d819860e",
     "semantic_hash": ""
   },
   "resources/views/home.blade.php": {
-    "mtime": 1797139571.9885807,
-    "seen": 1797139661.3353517,
-    "ast_hash": "bc9b3a9dc99abb40f169004c93120acd",
+    "mtime": 1797143715.854958,
+    "seen": 1797144208.0354588,
+    "ast_hash": "c65eabe99381787344cd519980fd77fc",
     "semantic_hash": ""
   },
   "tests/Feature/BladePagesAndZeroFirebaseTest.php": {
@@ -10212,21 +10212,21 @@
     "semantic_hash": ""
   },
   "resources/js/controllers/portal-controller.js": {
-    "mtime": 1797140055.4790921,
-    "seen": 1797140109.0312746,
-    "ast_hash": "bd7b5633494dff84c919fa3aadfd5fd9",
+    "mtime": 1797145326.9929776,
+    "seen": 1797145424.256923,
+    "ast_hash": "363b1c6c0060cc2536504c9f9d746c09",
     "semantic_hash": ""
   },
   "resources/views/portal.blade.php": {
-    "mtime": 1797140055.848626,
-    "seen": 1797140109.0429578,
-    "ast_hash": "24c505540928bbb26ca10110cf248551",
+    "mtime": 1797145326.9426544,
+    "seen": 1797145424.2694528,
+    "ast_hash": "37fa0eacaabe621d2585d9e123cfea6c",
     "semantic_hash": ""
   },
   "tests/Feature/RequesterPortalTest.php": {
-    "mtime": 1797140027.036605,
-    "seen": 1797140109.0473897,
-    "ast_hash": "93c111b36b4fbd6f9266a5f6714e7654",
+    "mtime": 1797144076.3916175,
+    "seen": 1797144208.038976,
+    "ast_hash": "9023eae93de35a4eff49e27802b762be",
     "semantic_hash": ""
   },
   "docs/superpowers/plans/2026-12-13-requester-portal.md": {
@@ -10242,45 +10242,57 @@
     "semantic_hash": ""
   },
   "tests/js/requester-portal-runtime.test.mjs": {
-    "mtime": 1797139435.2138758,
-    "seen": 1797139661.340565,
+    "mtime": 1797140145.0451393,
+    "seen": 1797144208.0403383,
     "ast_hash": "9c84fb592d29542c9cf7aa5dee3abc12",
     "semantic_hash": ""
   },
   "app/Mail/RequesterVerificationMail.php": {
-    "mtime": 1797139276.5863934,
-    "seen": 1797139661.3096268,
+    "mtime": 1797140144.9480846,
+    "seen": 1797144208.0129797,
     "ast_hash": "291df854a3fa51240b53498acaed2eef",
     "semantic_hash": ""
   },
   "database/migrations/2026_12_13_000001_add_email_verified_at_to_users_table.php": {
-    "mtime": 1797139276.450878,
-    "seen": 1797139661.3213167,
+    "mtime": 1797140144.9485633,
+    "seen": 1797144208.0238166,
     "ast_hash": "b49530361a3735aff0f851e4ac873308",
     "semantic_hash": ""
   },
   "resources/views/emails/requester-verification.blade.php": {
-    "mtime": 1797139276.7403848,
-    "seen": 1797139661.3350334,
+    "mtime": 1797140145.0383785,
+    "seen": 1797144208.0351794,
     "ast_hash": "b51042138beec2e4692a42c4472bedf7",
     "semantic_hash": ""
   },
   "tests/Feature/RequesterEmailVerificationTest.php": {
-    "mtime": 1797140026.9760334,
-    "seen": 1797140109.047387,
-    "ast_hash": "c84f7fd5b0ea0d2593573d1820d3929a",
+    "mtime": 1797140145.043453,
+    "seen": 1797144208.0389743,
+    "ast_hash": "086f041b1db10c19c28edea6ccbcb3a9",
     "semantic_hash": ""
   },
   "docs/superpowers/plans/2026-12-13-requester-email-verification.md": {
-    "mtime": 1797139201.823898,
-    "seen": 1797139661.3904564,
+    "mtime": 1797140144.9485633,
+    "seen": 1797144208.0857503,
     "ast_hash": "b9de420df29eaae7fd257e1a2a41ca7c",
     "semantic_hash": ""
   },
   "docs/superpowers/specs/2026-12-13-requester-email-verification-design.md": {
-    "mtime": 1797139201.7820349,
-    "seen": 1797139661.3907824,
+    "mtime": 1797140144.9532993,
+    "seen": 1797144208.0863118,
     "ast_hash": "138bdab804fea0847085446cf539deeb",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/plans/2026-12-13-anti-slop-redesign-and-portal-sidebar.md": {
+    "mtime": 1797143319.9995158,
+    "seen": 1797144208.085747,
+    "ast_hash": "d21222ffd46277c567fb50a90cfbac94",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/specs/2026-12-13-anti-slop-redesign-and-portal-sidebar-design.md": {
+    "mtime": 1797143291.9369073,
+    "seen": 1797144208.0863092,
+    "ast_hash": "455086b574f2ee79570e9ae1e34e39a3",
     "semantic_hash": ""
   },
   "package-lock.json": {

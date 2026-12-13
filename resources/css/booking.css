@@ -1,115 +1,104 @@
 /* ============================================================
-   BOOKING PAGE
+   BOOKING PAGE (resources/css/booking.css)
+   Editorial warm-paper header, role-locked mode tabs, flat
+   hairline form cards, LOI & Receipt upload, Express Profile
    ============================================================ */
+
 .page-header {
-  background: linear-gradient(135deg, var(--navy) 0%, var(--navy-light) 100%);
-  padding: 120px 0 60px;
-  text-align: center;
+  background: var(--p-surface);
+  border-bottom: 1px solid var(--p-line);
+  padding: 108px 0 36px;
+  text-align: left;
 }
 
 .page-header h1 {
   font-family: var(--font-heading);
-  font-size: clamp(1.8rem, 3.5vw, 2.8rem);
-  color: var(--white);
-  margin-bottom: var(--space-sm);
+  font-size: clamp(1.9rem, 3.4vw, 2.65rem);
+  font-weight: 400;
+  letter-spacing: -0.032em;
+  color: var(--p-ink);
+  line-height: 1.1;
+  margin-bottom: 0.5rem;
 }
 
 .page-header p {
-  color: rgba(255,255,255,0.6);
-  font-size: 1.05rem;
-  max-width: 500px;
-  margin: 0 auto;
+  color: var(--p-muted);
+  font-size: 1rem;
+  max-width: 56ch;
+  margin: 0;
+  line-height: 1.55;
 }
 
-/* User type toggle */
+/* Account Role-Lock Notice */
+.booking-role-notice {
+  max-width: 820px;
+  margin: 0 auto var(--space-md);
+  padding: 11px 16px;
+  border-radius: var(--radius-md);
+  background: var(--warning-light);
+  border: 1px solid rgba(180, 83, 9, 0.3);
+  border-left: 3px solid var(--warning);
+  color: #7c3f05;
+  font-size: 0.88rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+/* Segmented Mode Toggle (Role-Locked per Account Type) */
 .user-type-toggle {
   display: flex;
   justify-content: center;
-  gap: var(--space-sm);
-  margin: calc(-24px) auto var(--space-2xl);
-  background: var(--white);
+  gap: 6px;
+  margin: 0 auto var(--space-xl);
+  background: var(--p-card);
+  border: 1px solid var(--p-line);
   border-radius: var(--radius-lg);
-  padding: var(--space-xs);
-  box-shadow: var(--shadow-lg);
-  max-width: 600px;
-  position: relative;
-  z-index: 10;
+  padding: 6px;
+  max-width: 820px;
 }
 
 @media (max-width: 576px) {
   .user-type-toggle {
     flex-direction: column;
-    max-width: 340px;
   }
 }
 
 .toggle-btn {
   flex: 1;
-  padding: var(--space-md) var(--space-lg);
+  min-height: 42px;
+  padding: 0.55rem 1rem;
   border-radius: var(--radius-md);
-  font-weight: 600;
+  font-weight: 500;
   font-size: 0.9rem;
-  color: var(--gray-400);
+  color: var(--p-muted);
   background: transparent;
-  transition: var(--transition);
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
   text-align: center;
 }
 
 .toggle-btn.active {
-  background: linear-gradient(135deg, var(--navy), var(--navy-light));
-  color: var(--white);
-  box-shadow: var(--shadow-md);
+  background: var(--p-action);
+  color: var(--p-action-ink);
 }
 
 .toggle-btn:hover:not(.active) {
-  color: var(--navy);
-  background: var(--gray-100);
-}
-
-/* Equipment checkboxes */
-.equipment-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: var(--space-sm);
-}
-
-.equipment-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  padding: var(--space-sm) var(--space-md);
-  border: 2px solid var(--gray-100);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition: var(--transition);
-  font-size: 0.9rem;
-  color: var(--gray-500);
-}
-
-.equipment-item:hover {
-  border-color: var(--gold);
-  background: rgba(212,168,67,0.04);
-}
-
-.equipment-item input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--gold);
+  color: var(--p-ink);
+  background: var(--p-surface);
 }
 
 /* Conflict warning */
 .conflict-warning {
   background: var(--warning-light);
-  border: 1px solid rgba(243,156,18,0.3);
+  border: 1px solid rgba(180, 83, 9, 0.3);
+  border-left: 3px solid var(--warning);
   border-radius: var(--radius-md);
-  padding: var(--space-md) var(--space-lg);
+  padding: 0.85rem 1.1rem;
   margin-top: var(--space-md);
   display: none;
   align-items: center;
   gap: var(--space-sm);
-  font-size: 0.9rem;
-  color: #7d6608;
-  animation: fadeInUp 0.3s ease;
+  font-size: 0.88rem;
+  color: #7c3f05;
 }
 
 .conflict-warning.visible {
@@ -117,377 +106,122 @@
 }
 
 .conflict-warning.blocked {
-  background: #fef2f2;
-  border-color: rgba(220, 38, 38, 0.45);
+  background: var(--danger-light);
+  border-color: rgba(185, 28, 28, 0.35);
+  border-left-color: var(--danger);
   color: #991b1b;
   font-weight: 600;
-}
-
-.conflict-warning .icon {
-  font-size: 1.3rem;
-  flex-shrink: 0;
 }
 
 .form-actions {
   margin-top: var(--space-xl);
   padding-top: var(--space-lg);
-  border-top: 1px solid var(--gray-100);
+  border-top: 1px solid var(--p-line);
   display: flex;
   justify-content: flex-end;
-  gap: var(--space-md);
+  gap: 10px;
+  flex-wrap: wrap;
 }
-
 
 /* ============================================================
-   GCASH PAYMENT SECTION
-   ============================================================ */
-.gcash-payment-section {
-  background: linear-gradient(135deg, #f0f7ff 0%, #e8f1fd 100%);
-  border: 2px solid rgba(0, 125, 254, 0.15);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  transition: var(--transition);
-}
-
-.gcash-payment-section:hover {
-  border-color: rgba(0, 125, 254, 0.3);
-  box-shadow: 0 4px 20px rgba(0, 125, 254, 0.08);
-}
-
-.gcash-header {
-  background: linear-gradient(135deg, #007DFE 0%, #0060c7 100%);
-  padding: var(--space-md) var(--space-lg);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.gcash-logo-badge {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  color: var(--white);
-  font-weight: 700;
-  font-size: 1.05rem;
-  letter-spacing: 0.3px;
-}
-
-.gcash-required-badge {
-  font-size: 0.78rem;
-  color: rgba(255, 255, 255, 0.85);
-  font-weight: 500;
-  background: rgba(255, 255, 255, 0.15);
-  padding: 2px 10px;
-  border-radius: var(--radius-xl);
-}
-
-.gcash-body {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-lg);
-  padding: var(--space-lg);
-}
-
-.gcash-instruction {
-  font-size: 0.85rem;
-  color: var(--gray-500);
-  margin-bottom: var(--space-md);
-  line-height: 1.5;
-}
-
-/* QR Code Side */
-.gcash-qr-side {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-}
-
-.gcash-qr-wrapper {
-  background: var(--white);
-  border-radius: var(--radius-md);
-  padding: var(--space-md);
-  box-shadow: var(--shadow-sm);
-  border: 1px solid rgba(0, 125, 254, 0.1);
-  margin-bottom: var(--space-sm);
-  transition: var(--transition);
-  max-width: 240px;
-  width: 100%;
-}
-
-.gcash-qr-wrapper:hover {
-  box-shadow: var(--shadow-md);
-  transform: scale(1.02);
-}
-
-.gcash-qr-image {
-  width: 100%;
-  height: auto;
-  border-radius: var(--radius-sm);
-}
-
-.gcash-account-name {
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: #007DFE;
-  margin-top: var(--space-xs);
-}
-
-/* Receipt Upload Side */
-.gcash-upload-side {
-  display: flex;
-  flex-direction: column;
-}
-
-.gcash-dropzone {
-  position: relative;
-  border: 2px dashed rgba(0, 125, 254, 0.3);
-  border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.7);
-  min-height: 200px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: var(--transition);
-  overflow: hidden;
-}
-
-.gcash-dropzone:hover,
-.gcash-dropzone.dragover {
-  border-color: #007DFE;
-  background: rgba(0, 125, 254, 0.04);
-  box-shadow: 0 0 0 4px rgba(0, 125, 254, 0.08);
-}
-
-.gcash-file-input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  cursor: pointer;
-  z-index: 2;
-}
-
-.gcash-dropzone-content {
-  text-align: center;
-  padding: var(--space-lg);
-  pointer-events: none;
-}
-
-.gcash-upload-icon {
-  color: #007DFE;
-  margin-bottom: var(--space-sm);
-  opacity: 0.6;
-}
-
-.gcash-dropzone-text {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--navy);
-  margin-bottom: var(--space-xs);
-}
-
-.gcash-dropzone-hint {
-  font-size: 0.85rem;
-  color: var(--gray-400);
-}
-
-.gcash-browse-link {
-  color: #007DFE;
-  font-weight: 600;
-  text-decoration: underline;
-}
-
-.gcash-dropzone-formats {
-  font-size: 0.75rem;
-  color: var(--gray-300);
-  margin-top: var(--space-sm);
-}
-
-/* Receipt Preview */
-.gcash-preview {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  min-height: 200px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-sm);
-}
-
-.gcash-preview img {
-  max-width: 100%;
-  max-height: 260px;
-  border-radius: var(--radius-sm);
-  object-fit: contain;
-  box-shadow: var(--shadow-sm);
-}
-
-.gcash-remove-btn {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--radius-full);
-  background: var(--danger);
-  color: var(--white);
-  font-size: 0.85rem;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: var(--shadow-md);
-  transition: var(--transition);
-  z-index: 5;
-  border: 2px solid var(--white);
-}
-
-.gcash-remove-btn:hover {
-  background: #c0392b;
-  transform: scale(1.1);
-}
-
-/* GCash section error state */
-.gcash-dropzone.error {
-  border-color: var(--danger);
-  background: rgba(231, 76, 60, 0.03);
-}
-
-@media (max-width: 640px) {
-  .gcash-body {
-    grid-template-columns: 1fr;
-  }
-}
-
-
-/* ============================================================
-   UPLOAD RECEIPT SECTION (Booking Page)
+   UPLOAD RECEIPT SECTION (External Requesters Only)
    ============================================================ */
 .receipt-upload-section {
-  max-width: 800px;
+  max-width: 820px;
   margin: 0 auto var(--space-2xl);
 }
 
-.receipt-upload-section .section-divider {
-  display: flex;
-  align-items: center;
-  gap: var(--space-md);
-  margin-bottom: var(--space-xl);
-}
-
-.receipt-upload-section .section-divider::before,
-.receipt-upload-section .section-divider::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: var(--gray-200);
-}
-
-.receipt-upload-section .section-divider span {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--gray-400);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  white-space: nowrap;
-}
-
 .receipt-upload-card {
-  background: var(--white);
+  background: var(--p-card);
   border-radius: var(--radius-lg);
-  padding: var(--space-xl) var(--space-2xl);
-  box-shadow: var(--shadow-md);
-  border: 1px solid var(--gray-100);
+  padding: clamp(24px, 3vw, 36px);
+  border: 1px solid var(--p-line);
+  border-top: 3px solid var(--terracotta);
+  box-shadow: var(--shadow-sm);
   position: relative;
-  overflow: hidden;
-}
-
-.receipt-upload-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 4px;
-  background: linear-gradient(90deg, #e65100, #ff9800);
 }
 
 .receipt-upload-card h2 {
   font-family: var(--font-heading);
-  font-size: 1.35rem;
-  color: var(--navy);
-  margin-bottom: var(--space-xs);
+  font-size: clamp(1.35rem, 2.2vw, 1.65rem);
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  color: var(--p-ink);
+  margin-bottom: 0.35rem;
 }
 
 .receipt-upload-card .form-subtitle {
-  color: var(--gray-400);
-  font-size: 0.88rem;
+  color: var(--p-muted);
+  font-size: 0.9rem;
   margin-bottom: var(--space-lg);
   padding-bottom: var(--space-md);
-  border-bottom: 1px solid var(--gray-100);
+  border-bottom: 1px solid var(--p-line);
 }
 
 .receipt-steps {
-  display: flex;
-  gap: var(--space-md);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
   margin-bottom: var(--space-xl);
-  flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .receipt-steps {
+    grid-template-columns: 1fr;
+  }
 }
 
 .receipt-step {
-  flex: 1;
-  min-width: 140px;
   display: flex;
   align-items: flex-start;
-  gap: var(--space-sm);
-  padding: var(--space-md);
-  background: var(--gray-50);
+  gap: 10px;
+  padding: 0.9rem 1rem;
+  background: var(--p-bg);
   border-radius: var(--radius-md);
-  border: 1px solid var(--gray-100);
+  border: 1px solid var(--p-line);
 }
 
 .receipt-step .step-number {
-  width: 28px;
-  height: 28px;
-  min-width: 28px;
-  border-radius: 50%;
-  background: var(--navy);
-  color: white;
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  border-radius: var(--radius-full);
+  background: var(--p-action);
+  color: var(--p-action-ink);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.75rem;
-  font-weight: 700;
+  font-size: 0.76rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .receipt-step .step-text {
-  font-size: 0.82rem;
-  color: var(--gray-500);
-  line-height: 1.4;
+  font-size: 0.84rem;
+  color: var(--p-muted);
+  line-height: 1.45;
 }
 
 .receipt-step .step-text strong {
   display: block;
-  color: var(--navy);
-  font-size: 0.85rem;
+  color: var(--p-ink);
+  font-size: 0.86rem;
   margin-bottom: 2px;
 }
 
 .receipt-file-upload {
-  border: 2px dashed var(--gray-200);
+  border: 1.5px dashed var(--p-line-strong);
   border-radius: var(--radius-md);
-  padding: var(--space-xl);
+  padding: var(--space-xl) var(--space-lg);
   text-align: center;
   cursor: pointer;
-  transition: all 0.2s ease;
-  background: var(--gray-50);
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+  background: var(--p-bg);
 }
 
 .receipt-file-upload:hover {
-  border-color: var(--navy);
-  background: rgba(10, 36, 99, 0.02);
+  border-color: var(--p-action);
+  background: var(--p-surface);
 }
 
 .receipt-file-upload.has-file {
@@ -496,40 +230,40 @@
 }
 
 .receipt-file-upload .upload-icon {
-  font-size: 2rem;
-  margin-bottom: var(--space-sm);
+  font-size: 1.85rem;
+  margin-bottom: 6px;
 }
 
 .receipt-file-upload .upload-text {
   font-size: 0.9rem;
-  color: var(--gray-400);
+  color: var(--p-muted);
 }
 
 .receipt-file-upload .upload-text strong {
-  color: var(--navy);
+  color: var(--p-ink);
 }
 
 .receipt-file-name {
   margin-top: var(--space-sm);
-  font-size: 0.82rem;
-  color: var(--success);
+  font-size: 0.84rem;
+  color: #166534;
   font-weight: 600;
 }
 
 .receipt-file-upload.error {
   border-color: var(--danger);
-  background: rgba(231, 76, 60, 0.04);
+  background: var(--danger-light);
 }
 
 /* ============================================================
    LETTER OF INTENT (PDF) SECTION — External Booking Form
    ============================================================ */
 .loi-section {
-  margin-top: var(--space-md);
+  margin-top: var(--space-sm);
   padding: var(--space-lg);
-  background: linear-gradient(135deg, #f8fafd 0%, #f1f5fb 100%);
-  border: 1px solid rgba(10, 36, 99, 0.14);
-  border-left: 4px solid var(--navy);
+  background: var(--p-bg);
+  border: 1px solid var(--p-line);
+  border-left: 3px solid var(--p-action);
   border-radius: var(--radius-md);
 }
 
@@ -543,47 +277,47 @@
 }
 
 .loi-section-title {
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--navy);
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--p-ink);
   margin-bottom: 2px !important;
   display: block;
 }
 
 .loi-section-subtitle {
-  font-size: 0.82rem;
-  color: var(--gray-400);
+  font-size: 0.84rem;
+  color: var(--p-muted);
   margin: 0;
 }
 
 .loi-pdf-badge {
   display: inline-flex;
   align-items: center;
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: rgba(192, 57, 43, 0.1);
-  color: #b02a1e;
-  border: 1px solid rgba(192, 57, 43, 0.25);
-  font-size: 0.75rem;
-  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--danger-light);
+  color: #991b1b;
+  border: 1px solid rgba(185, 28, 28, 0.25);
+  font-size: 0.74rem;
+  font-weight: 600;
   letter-spacing: 0.04em;
 }
 
 .loi-note-box {
-  background: #fffdf6;
-  border: 1px solid rgba(212, 168, 67, 0.45);
-  border-left: 4px solid var(--gold);
+  background: var(--p-card);
+  border: 1px solid var(--p-line);
+  border-left: 3px solid var(--gold);
   border-radius: var(--radius-sm);
-  padding: var(--space-md);
+  padding: 0.9rem 1rem;
   margin-bottom: var(--space-md);
-  font-size: 0.84rem;
-  color: var(--gray-600, #334155);
+  font-size: 0.85rem;
+  color: var(--p-ink);
   line-height: 1.55;
 }
 
 .loi-note-title {
-  font-weight: 700;
-  color: var(--navy);
+  font-weight: 600;
+  color: var(--p-ink);
   margin-bottom: 6px;
   font-size: 0.86rem;
 }
@@ -591,10 +325,11 @@
 .loi-note-list {
   margin: 0;
   padding-left: 1.2rem;
+  list-style: disc;
 }
 
 .loi-note-list li {
-  margin-bottom: 4px;
+  margin-bottom: 5px;
 }
 
 .loi-note-list li:last-child {
@@ -602,7 +337,7 @@
 }
 
 .loi-file-upload {
-  background: var(--white);
+  background: var(--p-card);
 }
 
 .loi-file-selected {
@@ -619,23 +354,22 @@
 }
 
 .loi-remove-btn {
-  padding: 3px 10px;
+  padding: 4px 10px;
   border-radius: var(--radius-sm);
-  background: rgba(231, 76, 60, 0.1);
-  color: var(--danger);
-  border: 1px solid rgba(231, 76, 60, 0.3);
-  font-size: 0.76rem;
+  background: var(--danger-light);
+  color: #991b1b;
+  border: 1px solid rgba(185, 28, 28, 0.28);
+  font-size: 0.78rem;
   font-weight: 600;
   cursor: pointer;
-  transition: var(--transition);
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
 
 .loi-remove-btn:hover {
   background: var(--danger);
-  color: var(--white);
+  color: #ffffff;
 }
 
-/* External Success Modal extras */
 .ext-success-actions {
   display: flex;
   flex-direction: column;
@@ -647,23 +381,24 @@
 .btn-download-pdf {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-xs);
-  padding: 10px 24px;
-  background: linear-gradient(135deg, #e65100, #ff9800);
-  color: white;
-  border: none;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 22px;
+  background: var(--p-action);
+  color: var(--p-action-ink);
+  border: 1px solid var(--p-action);
   border-radius: var(--radius-md);
-  font-weight: 600;
-  font-size: 0.9rem;
+  font-weight: 500;
+  font-size: 0.92rem;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
 }
 
 .btn-download-pdf:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(230, 81, 0, 0.3);
+  background: var(--p-action-hover);
+  border-color: var(--p-action-hover);
 }
-
 
 /* ============================================================
    RATE LIMIT ALERT BANNER (NFR-02)
@@ -673,11 +408,11 @@
   flex-direction: column;
   gap: 4px;
   margin-top: var(--space-md);
-  padding: 14px 16px;
+  padding: 12px 16px;
   border-radius: var(--radius-md);
   background: var(--danger-light);
-  border: 1.5px solid rgba(220, 38, 38, 0.35);
-  border-left: 4px solid var(--danger);
+  border: 1px solid rgba(185, 28, 28, 0.3);
+  border-left: 3px solid var(--danger);
   color: #991b1b;
   font-size: 0.88rem;
   line-height: 1.5;
@@ -688,7 +423,7 @@
 }
 
 .rate-limit-title {
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -699,39 +434,26 @@
    REQUESTER AUTH GATE, ACCOUNT BAR & MY BOOKINGS
    ============================================================ */
 .requester-auth-card {
-  max-width: 680px;
+  max-width: 660px;
   position: relative;
-}
-
-.requester-auth-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 4px;
-  background: linear-gradient(90deg, var(--navy) 0%, var(--gold) 50%, var(--navy) 100%);
+  border-top: 3px solid var(--p-action);
 }
 
 .requester-portal-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: rgba(212, 168, 67, 0.14);
-  border: 1px solid rgba(212, 168, 67, 0.35);
-  color: #8a640f;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
+  display: inline-block;
+  color: var(--gold-dark);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  margin-bottom: var(--space-xs);
+  margin-bottom: 6px;
 }
 
 .requester-auth-tabs {
   display: flex;
-  gap: var(--space-xs);
-  background: var(--gray-100);
+  gap: 6px;
+  background: var(--p-bg);
+  border: 1px solid var(--p-line);
   padding: 4px;
   border-radius: var(--radius-md);
   margin-bottom: var(--space-lg);
@@ -740,8 +462,8 @@
 .requester-auth-alert {
   background: var(--danger-light);
   color: #991b1b;
-  border: 1px solid rgba(220, 38, 38, 0.3);
-  border-left: 4px solid var(--danger);
+  border: 1px solid rgba(185, 28, 28, 0.28);
+  border-left: 3px solid var(--danger);
   border-radius: var(--radius-sm);
   padding: 10px 14px;
   font-size: 0.86rem;
@@ -751,43 +473,43 @@
 
 .requester-auth-alert.info,
 .requester-auth-alert.is-info {
-  background: #eff6ff;
+  background: var(--info-light);
   color: #1e40af;
-  border-color: rgba(37, 99, 235, 0.3);
-  border-left-color: #2563eb;
+  border-color: rgba(29, 78, 216, 0.25);
+  border-left-color: var(--info);
 }
 
 .requester-auth-alert.is-warning {
-  background: #fffbeb;
-  color: #92400e;
-  border-color: rgba(217, 119, 6, 0.35);
-  border-left-color: #d97706;
+  background: var(--warning-light);
+  color: #7c3f05;
+  border-color: rgba(180, 83, 9, 0.3);
+  border-left-color: var(--warning);
 }
 
 .requester-staff-note {
   margin-top: var(--space-lg);
   padding-top: var(--space-md);
-  border-top: 1px solid var(--gray-100);
+  border-top: 1px solid var(--p-line);
   text-align: center;
-  font-size: 0.84rem;
-  color: var(--gray-400);
+  font-size: 0.86rem;
+  color: var(--p-muted);
 }
 
 .requester-staff-note a {
-  color: var(--navy);
+  color: var(--p-action);
   font-weight: 600;
   text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .requester-account-bar {
-  max-width: 800px;
-  margin: var(--space-lg) auto var(--space-2xl);
-  background: var(--white);
-  border: 1px solid var(--gray-200);
-  border-left: 4px solid var(--gold);
+  max-width: 820px;
+  margin: var(--space-lg) auto var(--space-md);
+  background: var(--p-card);
+  border: 1px solid var(--p-line);
+  border-left: 3px solid var(--p-action);
   border-radius: var(--radius-md);
-  padding: 14px 20px;
-  box-shadow: var(--shadow-sm);
+  padding: 14px 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -803,17 +525,20 @@
 }
 
 .requester-account-info strong {
-  color: var(--navy);
-  font-size: 0.95rem;
+  color: var(--p-ink);
+  font-size: 0.94rem;
 }
 
 .requester-account-email {
-  font-size: 0.8rem;
-  color: var(--gray-400);
+  font-size: 0.82rem;
+  color: var(--p-muted);
 }
 
-.user-type-toggle {
-  max-width: 720px;
+.requester-account-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .my-bookings-header {
@@ -823,26 +548,26 @@
   gap: var(--space-md);
   flex-wrap: wrap;
   padding-bottom: var(--space-md);
-  border-bottom: 1px solid var(--gray-100);
+  border-bottom: 1px solid var(--p-line);
 }
 
 .my-bookings-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
+  gap: 12px;
 }
 
 .my-booking-card {
-  border: 1px solid var(--gray-200);
+  border: 1px solid var(--p-line);
   border-radius: var(--radius-md);
-  padding: var(--space-md) var(--space-lg);
-  background: var(--gray-50);
-  transition: var(--transition);
+  padding: 1rem 1.2rem;
+  background: var(--p-bg);
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
 }
 
 .my-booking-card:hover {
-  border-color: var(--gold);
-  background: var(--white);
+  border-color: var(--p-line-strong);
+  background: var(--p-card);
 }
 
 .my-booking-top {
@@ -851,26 +576,28 @@
   justify-content: space-between;
   gap: var(--space-sm);
   flex-wrap: wrap;
-  margin-bottom: var(--space-sm);
+  margin-bottom: 8px;
 }
 
 .my-booking-ref {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
-  font-size: 0.96rem;
-  color: var(--navy);
+  font-size: 0.95rem;
+  color: var(--p-action);
 }
 
 .my-booking-meta {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 8px 16px;
-  font-size: 0.85rem;
-  color: var(--gray-500);
+  gap: 6px 16px;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--p-muted);
 }
 
 .my-booking-meta strong {
-  color: var(--navy);
+  color: var(--p-ink);
 }
 
 .my-booking-denial,
@@ -878,19 +605,19 @@
   margin-top: var(--space-sm);
   padding: 8px 12px;
   border-radius: var(--radius-sm);
-  font-size: 0.82rem;
+  font-size: 0.84rem;
 }
 
 .my-booking-denial,
 .my-booking-note.is-rejected {
-  background: #fef2f2;
-  border: 1px solid rgba(220, 38, 38, 0.25);
+  background: var(--danger-light);
+  border: 1px solid rgba(185, 28, 28, 0.25);
   color: #991b1b;
 }
 
 .my-booking-note.is-approved {
-  background: #f0fdf4;
-  border: 1px solid rgba(22, 163, 74, 0.25);
+  background: var(--success-light);
+  border: 1px solid rgba(21, 128, 61, 0.25);
   color: #166534;
 }
 
@@ -902,7 +629,7 @@
 .my-booking-actions {
   margin-top: var(--space-md);
   padding-top: var(--space-sm);
-  border-top: 1px solid var(--gray-200);
+  border-top: 1px solid var(--p-line);
   display: flex;
   gap: var(--space-sm);
   flex-wrap: wrap;
@@ -911,12 +638,13 @@
 .id-inline-link-btn {
   background: none;
   border: none;
-  color: var(--navy);
-  font-size: 0.78rem;
+  color: var(--p-action);
+  font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
   text-decoration: underline;
-  padding: 0;
+  text-underline-offset: 2px;
+  padding: 2px 4px;
 }
 
 /* ============================================================
@@ -928,8 +656,9 @@
   justify-content: space-between;
   gap: var(--space-md);
   flex-wrap: wrap;
-  background: linear-gradient(135deg, rgba(10, 22, 40, 0.03), rgba(212, 168, 67, 0.08));
-  border: 1.5px solid rgba(212, 168, 67, 0.45);
+  background: var(--p-bg);
+  border: 1px solid var(--p-line-strong);
+  border-left: 3px solid var(--success);
   border-radius: var(--radius-md);
   padding: 14px 18px;
   margin-bottom: var(--space-lg);
@@ -949,27 +678,27 @@
   align-self: flex-start;
   gap: 5px;
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: #166534;
-  background: rgba(22, 163, 74, 0.12);
-  border: 1px solid rgba(22, 163, 74, 0.3);
-  border-radius: 999px;
-  padding: 2px 10px;
+  background: var(--success-light);
+  border: 1px solid rgba(21, 128, 61, 0.25);
+  border-radius: var(--radius-sm);
+  padding: 2px 8px;
 }
 
 .saved-profile-summary {
   font-size: 0.92rem;
   font-weight: 600;
-  color: var(--navy);
+  color: var(--p-ink);
   line-height: 1.45;
   word-break: break-word;
 }
 
 .saved-profile-hint {
-  font-size: 0.78rem;
-  color: var(--gray-400);
+  font-size: 0.8rem;
+  color: var(--p-muted);
 }
 
 .profile-fields-wrap {
