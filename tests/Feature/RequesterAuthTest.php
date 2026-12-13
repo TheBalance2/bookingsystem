@@ -557,6 +557,67 @@ class RequesterAuthTest extends TestCase
         ])->assertOk();
     }
 
+    public function test_requester_profile_update_clears_stale_college_school_and_recomputes_or_clears_organization(): void
+    {
+        $collegeDept = Department::where('name', 'School of Information Technology')->firstOrFail();
+        $adminDept = Department::create([
+            'category' => 'Office',
+            'name' => 'Registrar Office',
+            'head_name' => 'MRS. SANTOS',
+            'status' => 'Active',
+            'sort_order' => 25,
+        ]);
+
+        // 1. Switching internal requester from College to non-College department clears stale college_school
+        $this->postJson('/api/requester/login', [
+            'email' => 'requester.internal@sic.edu.ph',
+            'password' => 'Requester@1234',
+        ])->assertOk()
+            ->assertJsonPath('user.collegeSchool', $collegeDept->name);
+
+        $this->patchJson('/api/requester/profile', [
+            'departmentId' => (string) $adminDept->id,
+        ])->assertOk()
+            ->assertJsonPath('user.departmentId', (string) $adminDept->id)
+            ->assertJsonPath('user.department', 'Registrar Office')
+            ->assertJsonPath('user.parentDepartment', 'Office')
+            ->assertJsonPath('user.officeHead', 'MRS. SANTOS')
+            ->assertJsonPath('user.collegeSchool', '');
+
+        $internal = User::where('email', 'requester.internal@sic.edu.ph')->firstOrFail();
+        $this->assertNull($internal->requesterProfile->college_school);
+
+        $this->postJson('/api/requester/logout')->assertOk();
+
+        // 2. Clearing agencyName / officeName recomputes or clears organization instead of retaining stale values
+        $this->postJson('/api/requester/login', [
+            'email' => 'requester.external@example.com',
+            'password' => 'Requester@1234',
+        ])->assertOk()
+            ->assertJsonPath('user.organization', 'CITY GOVERNMENT OF MALAYBALAY - CITY YOUTH OFFICE');
+
+        $this->patchJson('/api/requester/profile', [
+            'agencyName' => null,
+        ])->assertOk()
+            ->assertJsonPath('user.agencyName', '')
+            ->assertJsonPath('user.officeName', 'CITY YOUTH OFFICE')
+            ->assertJsonPath('user.organization', 'CITY YOUTH OFFICE');
+
+        $external = User::where('email', 'requester.external@example.com')->firstOrFail();
+        $this->assertNull($external->requesterProfile->agency_name);
+        $this->assertSame('CITY YOUTH OFFICE', $external->requesterProfile->organization);
+
+        $this->patchJson('/api/requester/profile', [
+            'officeName' => null,
+        ])->assertOk()
+            ->assertJsonPath('user.officeName', '')
+            ->assertJsonPath('user.organization', '');
+
+        $external->refresh();
+        $this->assertNull($external->requesterProfile->office_name);
+        $this->assertNull($external->requesterProfile->organization);
+    }
+
     public function test_admin_user_management_supports_role_filter_and_requester_lifecycle_without_escalation(): void
     {
         $fic = User::where('email', 'fic@sic.edu.ph')->firstOrFail();

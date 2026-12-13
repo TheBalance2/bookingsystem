@@ -5,8 +5,8 @@ namespace App\Http\Controllers;
 use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Validator;
 
 class RateLimitController extends Controller
 {
@@ -27,26 +27,24 @@ class RateLimitController extends Controller
     }
 
     /**
-     * Enforce per-email (3 / 5 min) and per-IP (5 / 5 min) submission rate limits and mint a single-use emailToken.
+     * Enforce per-requester-email (3 / 5 min) and per-IP (5 / 5 min) submission rate limits and mint a bound emailToken.
      */
     public function check(Request $request): JsonResponse
     {
-        $rawEmail = $this->trimIfString($request->input('email'));
-        $normalizedEmail = is_string($rawEmail) ? strtolower($rawEmail) : $rawEmail;
+        $requester = Auth::guard('requester')->user();
+        if (! $requester || ! $requester->isRequester() || ! $requester->isActive()) {
+            return response()->json(['message' => 'Unauthenticated.'], 401);
+        }
 
-        $validated = Validator::make(
-            ['email' => $normalizedEmail],
-            ['email' => ['required', 'string', 'email', 'max:191']]
-        )->validate();
-
-        $email = $validated['email'];
+        $email = strtolower(trim((string) $requester->email));
+        $requesterId = (int) $requester->id;
         $clientIp = (string) ($request->ip() ?: 'unknown');
         $nowTs = now()->getTimestamp();
 
         $emailKey = 'booking_rl:email:' . hash('sha256', $email);
         $ipKey = 'booking_rl:ip:' . hash('sha256', $clientIp);
 
-        return $this->withRateLimitLocks($email, $clientIp, function () use ($email, $emailKey, $ipKey, $nowTs): JsonResponse {
+        return $this->withRateLimitLocks($email, $clientIp, function () use ($email, $requesterId, $emailKey, $ipKey, $nowTs): JsonResponse {
             $emailHits = $this->pruneHits(Cache::get($emailKey, []), $nowTs);
             if (count($emailHits) >= self::MAX_PER_EMAIL) {
                 $retryAfter = max(1, self::WINDOW_SECONDS - ($nowTs - $emailHits[0]));
@@ -90,6 +88,7 @@ class RateLimitController extends Controller
                 self::tokenCacheKey($emailToken),
                 [
                     'email' => $email,
+                    'requester_id' => $requesterId,
                     'issued_at' => $nowTs,
                 ],
                 now()->addMinutes(self::TOKEN_TTL_MINUTES)

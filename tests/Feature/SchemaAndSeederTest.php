@@ -333,4 +333,28 @@ class SchemaAndSeederTest extends TestCase
         $this->assertNull($log->actor_user_id);
         $this->assertNull($savedSetting->updated_by_user_id);
     }
+
+    public function test_seeder_reads_defaults_from_sic_config_instead_of_env_directly(): void
+    {
+        config()->set('sic.default_admin_email', 'custom.admin@sic.edu.ph');
+        config()->set('sic.default_admin_password', 'CustomAdmin9');
+        config()->set('sic.default_fic_email', 'custom.fic@sic.edu.ph');
+        config()->set('sic.default_fic_password', 'CustomFic9');
+        config()->set('sic.default_requester_internal_email', 'custom.int@sic.edu.ph');
+        config()->set('sic.default_requester_external_email', 'custom.ext@example.com');
+        config()->set('sic.default_requester_internal_password', 'CustomReq9');
+        config()->set('sic.default_requester_external_password', 'CustomReq9');
+
+        $this->seed(DatabaseSeeder::class);
+
+        $admin = User::where('email', 'custom.admin@sic.edu.ph')->firstOrFail();
+        $fic = User::where('email', 'custom.fic@sic.edu.ph')->firstOrFail();
+        $intReq = User::where('email', 'custom.int@sic.edu.ph')->firstOrFail();
+        $extReq = User::where('email', 'custom.ext@example.com')->firstOrFail();
+
+        $this->assertTrue(Hash::check('CustomAdmin9', $admin->password));
+        $this->assertTrue(Hash::check('CustomFic9', $fic->password));
+        $this->assertTrue(Hash::check('CustomReq9', $intReq->password));
+        $this->assertTrue(Hash::check('CustomReq9', $extReq->password));
+    }
 }

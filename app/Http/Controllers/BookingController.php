@@ -564,7 +564,7 @@ class BookingController extends Controller
                         $existingLegacyIds[$row->legacy_doc_id] = true;
                     }
                     if (is_string($row->reference_id) && $row->reference_id !== '') {
-                        $existingUpperRefs[strtoupper($row->reference_id)] = true;
+                        $existingUpperRefs[strtoupper(trim($row->reference_id))] = true;
                     }
                 });
 
@@ -606,7 +606,14 @@ class BookingController extends Controller
         array &$existingLegacyIds,
         array &$existingUpperRefs
     ): bool {
-        $legacyDocId = $this->extractSafeString($raw['_docId'] ?? ($raw['id'] ?? null), 100);
+        $rawLegacyId = $this->extractSafeString(
+            $raw['_docId'] ?? ($raw['legacyDocId'] ?? ($raw['id'] ?? null)),
+            100
+        );
+        // Ignore pure numeric IDs from legacy MySQL exports so destination auto-increment rows never collide.
+        $legacyDocId = ($rawLegacyId !== '' && preg_match('/^\d+\z/', $rawLegacyId) !== 1)
+            ? $rawLegacyId
+            : '';
         $clean = [];
         foreach ($raw as $key => $value) {
             if (is_string($key) && isset(self::ALLOWED_RESTORE_FIELDS[$key])) {

@@ -119,6 +119,9 @@
           return { allowed: true, emailToken: String(data.emailToken || '') };
         }
       } catch (err) {
+        if (err && (err.status === 401 || err.code === 'account-inactive' || err.code === 'requester-role-required')) {
+          throw err;
+        }
         if (err && (err.status === 429 || (err.data && err.data.blocked))) {
           const data = err.data || {};
           const retrySec = Number(data.retryAfterSeconds) || 60;

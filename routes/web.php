@@ -51,6 +51,8 @@ Route::middleware('requester.active')->group(function () {
     Route::post('/api/public/bookings/{booking}/receipt', [PublicBookingController::class, 'uploadReceipt'])
         ->whereNumber('booking')
         ->middleware('throttle:10,1,upload-receipt');
+    Route::post('/api/rate-limit', [RateLimitController::class, 'check']);
+    Route::post('/api/rate-limit.php', [RateLimitController::class, 'check']);
 });
 
 // Public catalog, schedule, approved PDF payload, symlink-free facility media, and settings read routes
@@ -67,9 +69,7 @@ Route::get('/api/equipments', [EquipmentController::class, 'index']);
 Route::get('/api/settings/{key}', [SettingController::class, 'show'])
     ->whereIn('key', ['bookingId', 'signatories', 'system']);
 
-// Public rate limiter & guarded notification email endpoints (including legacy .php aliases)
-Route::post('/api/rate-limit', [RateLimitController::class, 'check']);
-Route::post('/api/rate-limit.php', [RateLimitController::class, 'check']);
+// Guarded notification email endpoints (staff web guard or authenticated requester with single-use emailToken)
 Route::post('/api/send-email', [EmailController::class, 'send']);
 Route::post('/api/send-email.php', [EmailController::class, 'send']);
 

@@ -195,12 +195,18 @@
   function exportBookingsToJson(items, periodLabel, scopeDescription) {
     const serialized = items.map(b => {
       const copy = { ...b };
-      const docId = copy.id;
       delete copy.id;
+      delete copy.approvedPdfSig;
       // Exclude any embedded base64 receipt data to keep JSON lightweight
       delete copy.gcashReceipt;
       delete copy.receiptUrl;
-      copy._docId = docId;
+      const legacyDocId = typeof b.legacyDocId === 'string' ? b.legacyDocId.trim() : '';
+      if (legacyDocId) {
+        copy._docId = legacyDocId;
+      } else {
+        delete copy._docId;
+      }
+      delete copy.legacyDocId;
       copy._createdAtIso = toIsoStringSafe(b.createdAt);
       if (b.receiptUploadedAt) {
         copy._receiptUploadedAtIso = toIsoStringSafe(b.receiptUploadedAt);
@@ -320,16 +326,33 @@
 
           parsedRestoreItems = items;
           const existing = window._allBookings || [];
-          const existingIds  = new Set(existing.map(b => b.id));
-          const existingRefs = new Set(existing.map(b => b.referenceId));
+          const seenLegacyIds = new Set(
+            existing
+              .map(b => (b && typeof b.legacyDocId === 'string' ? b.legacyDocId.trim() : ''))
+              .filter(Boolean)
+          );
+          const seenRefs = new Set(
+            existing
+              .map(b => (b && b.referenceId ? String(b.referenceId).trim().toUpperCase() : ''))
+              .filter(Boolean)
+          );
+          const isPureNumericId = (val) => /^\d+$/.test(val);
 
           let duplicateCount = 0;
           items.forEach(item => {
-            const id  = item._docId || item.id;
-            const ref = item.referenceId;
-            if ((id && existingIds.has(id)) || (ref && existingRefs.has(ref))) {
+            if (!item || typeof item !== 'object') {
               duplicateCount++;
+              return;
             }
+            const rawLegacyId = String(item._docId || item.legacyDocId || '').trim();
+            const legacyId = (rawLegacyId && !isPureNumericId(rawLegacyId)) ? rawLegacyId : '';
+            const ref = item.referenceId ? String(item.referenceId).trim().toUpperCase() : '';
+            if ((legacyId && seenLegacyIds.has(legacyId)) || (ref && seenRefs.has(ref))) {
+              duplicateCount++;
+              return;
+            }
+            if (legacyId) seenLegacyIds.add(legacyId);
+            if (ref) seenRefs.add(ref);
           });
 
           const newCount = items.length - duplicateCount;

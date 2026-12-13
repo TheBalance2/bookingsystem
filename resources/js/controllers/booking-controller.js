@@ -1431,6 +1431,7 @@
     try {
       const params = new URLSearchParams(window.location.search);
       const formDocId = params.get('form');
+      const formSig   = params.get('sig') || '';
       const pdfToken  = params.get('pdf');
       if (!formDocId && !pdfToken) return;
 
@@ -1461,7 +1462,7 @@
         decodedBooking = PdfService.decodeBookingPdfLinkPayload(pdfToken);
       }
       if (!decodedBooking && formDocId && window.BookingModel && typeof BookingModel.getApprovedPdfPayload === 'function') {
-        decodedBooking = await BookingModel.getApprovedPdfPayload(formDocId);
+        decodedBooking = await BookingModel.getApprovedPdfPayload(formDocId, formSig);
       }
 
       if (!decodedBooking) {

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\HandlesBookingPayloads;
+use App\Http\Middleware\EnsureActiveRequester;
+use App\Http\Middleware\EnsureActiveStaff;
 use App\Http\Requests\StoreBookingRequest;
 use App\Http\Resources\BookingResource;
 use App\Models\Booking;
@@ -267,11 +269,47 @@ class PublicBookingController extends Controller
     }
 
     /**
-     * Return booking payload for the public approved-form download page (?form={id}).
+     * Return booking payload for the approved-form download page (?form={id}&sig={sig}).
      */
-    public function approvedPdf(Booking $booking): JsonResponse
+    public function approvedPdf(Request $request, Booking $booking): JsonResponse
     {
         if ($booking->archived || $booking->status !== 'Approved') {
+            abort(404);
+        }
+
+        $sig = $request->query('sig');
+        $authorized = is_string($sig) && $booking->hasValidApprovedPdfSignature($sig);
+
+        if (! $authorized) {
+            $staff = Auth::guard('web')->user();
+            $freshStaff = ($staff && $staff->exists) ? $staff->fresh() : null;
+            if ($freshStaff !== null && $freshStaff->isStaff() && $freshStaff->isActive()) {
+                $authorized = true;
+            } elseif (EnsureActiveStaff::hasSessionUserMarker($request)) {
+                EnsureActiveStaff::revokeSession($request, $freshStaff !== null);
+            }
+        }
+
+        if (! $authorized) {
+            $requester = Auth::guard('requester')->user();
+            $freshRequester = ($requester && $requester->exists) ? $requester->fresh() : null;
+            if (
+                $freshRequester !== null
+                && $freshRequester->isRequester()
+                && $freshRequester->isActive()
+                && $booking->requester_user_id !== null
+                && (int) $booking->requester_user_id === (int) $freshRequester->id
+            ) {
+                $authorized = true;
+            } elseif (
+                ($requester !== null || EnsureActiveRequester::hasSessionUserMarker($request))
+                && ($freshRequester === null || ! $freshRequester->isRequester() || ! $freshRequester->isActive())
+            ) {
+                EnsureActiveRequester::revokeSession($request, $freshRequester !== null);
+            }
+        }
+
+        if (! $authorized) {
             abort(404);
         }
 

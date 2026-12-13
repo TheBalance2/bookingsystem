@@ -534,10 +534,12 @@
       }
     },
 
-    async getApprovedPdfPayload(docId) {
+    async getApprovedPdfPayload(docId, sig = '') {
       if (!docId) return null;
       try {
-        const res = await ApiClient.get(`/api/public/bookings/${encodeURIComponent(docId)}/approved-pdf`, {
+        const cleanSig = typeof sig === 'string' ? sig.trim() : '';
+        const query = cleanSig ? `?sig=${encodeURIComponent(cleanSig)}` : '';
+        const res = await ApiClient.get(`/api/public/bookings/${encodeURIComponent(docId)}/approved-pdf${query}`, {
           skipStaffRedirect: true
         });
         return res && res.booking ? res.booking : null;

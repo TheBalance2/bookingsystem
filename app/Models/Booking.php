@@ -127,4 +127,33 @@ class Booking extends Model
     {
         return $this->hasMany(BookingEquipment::class);
     }
+
+    /**
+     * Compute a deterministic HMAC-SHA256 signature for approved-PDF download links.
+     */
+    public function approvedPdfSignature(): string
+    {
+        return hash_hmac(
+            'sha256',
+            "approved-pdf|{$this->id}|{$this->reference_id}",
+            (string) config('app.key')
+        );
+    }
+
+    /**
+     * Verify an approved-PDF signature query parameter in constant time.
+     */
+    public function hasValidApprovedPdfSignature(?string $sig): bool
+    {
+        if (! is_string($sig)) {
+            return false;
+        }
+
+        $trimmed = trim($sig);
+        if ($trimmed === '') {
+            return false;
+        }
+
+        return hash_equals($this->approvedPdfSignature(), $trimmed);
+    }
 }

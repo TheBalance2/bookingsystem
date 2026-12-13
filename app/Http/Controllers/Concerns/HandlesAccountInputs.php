@@ -167,11 +167,10 @@ trait HandlesAccountInputs
                 if (! array_key_exists('officeHead', $validated) || trim((string) ($validated['officeHead'] ?? '')) === '') {
                     $attributes['office_head'] = $department->head_name ?? '';
                 }
-                if (
-                    (! array_key_exists('collegeSchool', $validated) || trim((string) ($validated['collegeSchool'] ?? '')) === '')
-                    && $department->category === 'College'
-                ) {
-                    $attributes['college_school'] = $department->name;
+                if (! array_key_exists('collegeSchool', $validated) || trim((string) ($validated['collegeSchool'] ?? '')) === '') {
+                    $attributes['college_school'] = $department->category === 'College'
+                        ? $department->name
+                        : null;
                 }
             }
         }
@@ -180,12 +179,14 @@ trait HandlesAccountInputs
             && trim((string) ($validated['organization'] ?? '')) !== '';
 
         if (! $hasExplicitOrganization && (array_key_exists('agencyName', $validated) || array_key_exists('officeName', $validated))) {
-            $agencyName = (string) ($attributes['agency_name'] ?? $existing?->agency_name ?? '');
-            $officeName = (string) ($attributes['office_name'] ?? $existing?->office_name ?? '');
+            $agencyName = array_key_exists('agency_name', $attributes)
+                ? (string) ($attributes['agency_name'] ?? '')
+                : (string) ($existing?->agency_name ?? '');
+            $officeName = array_key_exists('office_name', $attributes)
+                ? (string) ($attributes['office_name'] ?? '')
+                : (string) ($existing?->office_name ?? '');
             $computedOrg = $this->formatExternalOrganization($agencyName, $officeName);
-            if ($computedOrg !== '') {
-                $attributes['organization'] = $computedOrg;
-            }
+            $attributes['organization'] = $computedOrg !== '' ? $computedOrg : null;
         }
 
         return $attributes;

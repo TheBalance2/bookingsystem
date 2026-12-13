@@ -1038,8 +1038,8 @@
     }
     if (!base.endsWith('/')) base += '/';
 
-    if (bookingData && bookingData.id) {
-      return `${base}booking.html?form=${encodeURIComponent(bookingData.id)}`;
+    if (bookingData && bookingData.id && bookingData.approvedPdfSig) {
+      return `${base}booking.html?form=${encodeURIComponent(bookingData.id)}&sig=${encodeURIComponent(bookingData.approvedPdfSig)}`;
     }
     const token = encodeBookingPdfLinkPayload(bookingData);
     if (!token) return '';

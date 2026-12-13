@@ -21,10 +21,10 @@ class SicDefaultDataSeeder extends Seeder
      */
     public function run(): void
     {
-        $adminEmail = strtolower(trim((string) env('SIC_DEFAULT_ADMIN_EMAIL', 'admin@sic.edu.ph')));
-        $adminPassword = (string) env('SIC_DEFAULT_ADMIN_PASSWORD', 'Admin@1234');
-        $ficEmail = strtolower(trim((string) env('SIC_DEFAULT_FIC_EMAIL', 'fic@sic.edu.ph')));
-        $ficPassword = (string) env('SIC_DEFAULT_FIC_PASSWORD', 'Fic@1234');
+        $adminEmail = strtolower(trim((string) config('sic.default_admin_email', 'admin@sic.edu.ph')));
+        $adminPassword = (string) config('sic.default_admin_password', 'Admin@1234');
+        $ficEmail = strtolower(trim((string) config('sic.default_fic_email', 'fic@sic.edu.ph')));
+        $ficPassword = (string) config('sic.default_fic_password', 'Fic@1234');
 
         $admin = User::firstOrCreate(
             ['email' => $adminEmail],
@@ -233,8 +233,11 @@ class SicDefaultDataSeeder extends Seeder
 
         $itDepartment = Department::where('name', 'School of Information Technology')->first();
 
-        $internalEmail = strtolower(trim((string) env('SIC_DEFAULT_INTERNAL_REQUESTER_EMAIL', 'requester.internal@sic.edu.ph')));
-        $internalPassword = (string) env('SIC_DEFAULT_INTERNAL_REQUESTER_PASSWORD', 'Requester@1234');
+        $internalEmail = strtolower(trim((string) config('sic.default_requester_internal_email', 'requester.internal@sic.edu.ph')));
+        $internalPassword = (string) config(
+            'sic.default_requester_internal_password',
+            config('sic.default_requester_password', 'Requester@1234')
+        );
         $internalRequester = User::firstOrCreate(
             ['email' => $internalEmail],
             [
@@ -265,8 +268,11 @@ class SicDefaultDataSeeder extends Seeder
             ]
         );
 
-        $externalEmail = strtolower(trim((string) env('SIC_DEFAULT_EXTERNAL_REQUESTER_EMAIL', 'requester.external@example.com')));
-        $externalPassword = (string) env('SIC_DEFAULT_EXTERNAL_REQUESTER_PASSWORD', 'Requester@1234');
+        $externalEmail = strtolower(trim((string) config('sic.default_requester_external_email', 'requester.external@example.com')));
+        $externalPassword = (string) config(
+            'sic.default_requester_external_password',
+            config('sic.default_requester_password', 'Requester@1234')
+        );
         $externalRequester = User::firstOrCreate(
             ['email' => $externalEmail],
             [

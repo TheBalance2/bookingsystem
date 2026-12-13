@@ -22,6 +22,8 @@ class BookingResource extends JsonResource
 
         return [
             'id' => (string) $this->id,
+            'legacyDocId' => $this->legacy_doc_id,
+            'approvedPdfSig' => $this->approvedPdfSignature(),
             'referenceId' => $this->reference_id,
             'requesterUserId' => $this->requester_user_id !== null ? (string) $this->requester_user_id : null,
             'userType' => $this->user_type,

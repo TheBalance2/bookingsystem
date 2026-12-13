@@ -173,8 +173,11 @@ class BookingLifecycleTest extends TestCase
 
     public function test_guest_is_rejected_from_protected_booking_endpoints_while_public_schedule_is_pii_free(): void
     {
+        $internalOwner = User::where('email', 'requester.internal@sic.edu.ph')->firstOrFail();
+
         $approved = Booking::create([
             'reference_id' => 'SIC-2026-901',
+            'requester_user_id' => $internalOwner->id,
             'user_type' => 'Internal',
             'first_name' => 'PRIVATE',
             'last_name' => 'USER',
@@ -284,6 +287,7 @@ class BookingLifecycleTest extends TestCase
         $this->assertStringNotContainsString('Confidential Meeting', $rawJson);
         $this->assertStringNotContainsString('09179999999', $rawJson);
         $this->assertStringNotContainsString('SIC-2026-901', $rawJson);
+        $this->assertStringNotContainsString($approved->approvedPdfSignature(), $rawJson);
 
         foreach ($scheduleBookings as $entry) {
             $this->assertEqualsCanonicalizing([
@@ -301,14 +305,42 @@ class BookingLifecycleTest extends TestCase
             ], array_keys($entry));
         }
 
-        // Approved PDF payload endpoint returns 200 only for active Approved bookings
+        // Approved PDF endpoint denies unauthenticated callers without valid HMAC ?sig= (returns 404 to prevent ID enumeration)
+        $this->getJson("/api/public/bookings/{$approved->id}/approved-pdf")->assertStatus(404);
+        $this->getJson("/api/public/bookings/{$approved->id}/approved-pdf?sig=bogus-signature")->assertStatus(404);
+        $this->getJson("/api/public/bookings/{$approved->id}/approved-pdf?sig[]=array")->assertStatus(404);
+
+        // Valid HMAC ?sig= permits login-free download link access for active Approved bookings only
+        $validSig = $approved->approvedPdfSignature();
+        $this->getJson("/api/public/bookings/{$approved->id}/approved-pdf?sig=" . urlencode($validSig))
+            ->assertOk()
+            ->assertJsonPath('booking.id', (string) $approved->id)
+            ->assertJsonPath('booking.referenceId', 'SIC-2026-901')
+            ->assertJsonPath('booking.approvedPdfSig', $validSig);
+
+        $this->getJson("/api/public/bookings/{$pending->id}/approved-pdf?sig=" . urlencode($pending->approvedPdfSignature()))
+            ->assertStatus(404);
+        $this->getJson("/api/public/bookings/{$archivedApproved->id}/approved-pdf?sig=" . urlencode($archivedApproved->approvedPdfSignature()))
+            ->assertStatus(404);
+
+        // Different authenticated requester without ?sig= gets 404; owning requester gets 200
+        $this->loginAsExternalRequester();
+        $this->getJson("/api/public/bookings/{$approved->id}/approved-pdf")->assertStatus(404);
+        $this->postJson('/api/requester/logout')->assertOk();
+
+        $this->loginAsInternalRequester();
+        $this->getJson("/api/public/bookings/{$approved->id}/approved-pdf")
+            ->assertOk()
+            ->assertJsonPath('booking.id', (string) $approved->id)
+            ->assertJsonPath('booking.approvedPdfSig', $validSig);
+        $this->postJson('/api/requester/logout')->assertOk();
+
+        // Active staff on web guard can retrieve without ?sig=
+        $this->loginAsFic();
         $this->getJson("/api/public/bookings/{$approved->id}/approved-pdf")
             ->assertOk()
             ->assertJsonPath('booking.id', (string) $approved->id)
             ->assertJsonPath('booking.referenceId', 'SIC-2026-901');
-
-        $this->getJson("/api/public/bookings/{$pending->id}/approved-pdf")->assertStatus(404);
-        $this->getJson("/api/public/bookings/{$archivedApproved->id}/approved-pdf")->assertStatus(404);
     }
 
     public function test_authenticated_internal_requester_booking_allocates_sequence_binds_account_email_resolves_catalog_and_scopes_my_bookings(): void
@@ -831,9 +863,9 @@ class BookingLifecycleTest extends TestCase
         $this->assertCount(1, $listRes->json('bookings'));
         $this->assertSame($bookingId, $listRes->json('bookings.0.id'));
 
-        // Verify full 58-key BookingResource camelCase contract
+        // Verify full 60-key BookingResource camelCase contract
         $this->assertEqualsCanonicalizing([
-            'id', 'referenceId', 'requesterUserId', 'userType',
+            'id', 'legacyDocId', 'approvedPdfSig', 'referenceId', 'requesterUserId', 'userType',
             'firstName', 'lastName', 'middleInitial', 'name', 'contactPerson',
             'department', 'parentDepartment', 'collegeSchool', 'officeHead', 'position', 'employeeId',
             'agencyType', 'agencyName', 'officeName', 'organization', 'agency',

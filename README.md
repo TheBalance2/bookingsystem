@@ -121,7 +121,7 @@ bookingsystem/
 │   └── Support/
 │       ├── GuardSessionAuthorizer.php              # Dual-guard session resolution & isolated guard logout/revocation
 │       └── SubdirectoryRequestNormalizer.php       # Normalizes SCRIPT_NAME/PHP_SELF when hosted in `/bookingsystem`
-├── config/                                         # Laravel configuration (`auth.php` defines `web` & `requester` guards)
+├── config/                                         # Laravel configuration (`auth.php` dual guards, `sic.php` seeder defaults)
 ├── database/
 │   ├── migrations/                                 # 6 migrations creating all 19 InnoDB tables + 16 foreign keys
 │   ├── seeders/SicDefaultDataSeeder.php            # Idempotent default Staff, Requester accounts, Catalogs & Settings
@@ -169,12 +169,14 @@ bookingsystem/
 ## Hostinger / SIC Laravel Domain Deployment
 
 1. **Upload Project & Install PHP Dependencies:** Deploy the repository (including `public/dist/`) to Hostinger or SIC's Laravel server and run `composer install --no-dev --optimize-autoloader`.
-2. **Import Database (`database/sic_bookingsystem_hostinger.sql`):**
+2. **Configure Production `.env`:** Copy `.env.production.example` to `.env`, set `APP_URL`, database credentials (`DB_*`), optional `SIC_DEFAULT_*` initial account overrides, and Hostinger SMTP credentials (`MAIL_MAILER=smtp`, `MAIL_HOST=smtp.hostinger.com`, `MAIL_PORT=465`, `MAIL_USERNAME`, `MAIL_PASSWORD`), then run `php artisan key:generate --force`.
+3. **Import or Seed Database BEFORE Caching Config:**
    - Open Hostinger **hPanel → Databases → phpMyAdmin**, select the provisioned database, and import `database/sic_bookingsystem_hostinger.sql` (contains all 19 `InnoDB` tables, 16 foreign keys, and seeded SIC defaults with zero `DEFINER` clauses).
-   - *Alternative via SSH:* Configure `.env` and run `php artisan migrate --force && php artisan db:seed --force`.
-3. **Configure Production `.env`:** Copy `.env.production.example` to `.env`, set `APP_URL`, database credentials (`DB_*`), and Hostinger SMTP credentials (`MAIL_MAILER=smtp`, `MAIL_HOST=smtp.hostinger.com`, `MAIL_PORT=465`, `MAIL_USERNAME`, `MAIL_PASSWORD`), then run `php artisan key:generate --force`.
+   - *Alternative via SSH:* Run `php artisan migrate --force && php artisan db:seed --force` **before** running `php artisan config:cache` (or ensure `config/sic.php` is updated/cached with your `.env` values first, since `SicDefaultDataSeeder` reads `config('sic.*')`).
 4. **Cache Config & Verify Writable Directories:** Ensure `storage/` and `bootstrap/cache/` are writable by PHP, then run `php artisan config:cache && php artisan view:cache` (note: `route:cache` requires moving closure routes in `routes/web.php`, such as `GET /api/csrf-token`, to a controller method before enabling route caching). Facility photos stream via `/media/facilities/{filename}` (`MediaController`), so `storage:link` is optional even on restricted shared hosts.
-5. **Rotate Seeded Passwords:** Sign in as Admin and immediately update default passwords for production use.
+5. **Post-Deploy Production Hardening (Mandatory):**
+   - **Rotate Seeded Passwords:** Sign in as Admin (`/admin` → `/dashboard`) and immediately rotate default passwords for `admin@sic.edu.ph`, `fic@sic.edu.ph`, and any seeded requester accounts.
+   - **Disable Testing / Backdate Mode (`testingMode: false`):** Open **Dashboard → Data Management → System Security Controls** and switch **Testing / Backdate Mode OFF** (`Production Mode: ON`). Because `database/sic_bookingsystem_hostinger.sql` and `SicDefaultDataSeeder` initialize `testingMode: true` for initial setup/testing, toggling it OFF is required for live production so Laravel strictly enforces **8:00 AM–5:00 PM PHT** submission hours, **3-day advance notice**, **past-date rejection**, and **`@sic.edu.ph` / `@gmail.com` Internal email domain validation**.
 
 ---
 

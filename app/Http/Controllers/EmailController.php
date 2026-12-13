@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\EnsureActiveRequester;
 use App\Http\Middleware\EnsureActiveStaff;
 use App\Mail\ReservationNotificationMail;
 use Illuminate\Http\JsonResponse;
@@ -34,14 +35,36 @@ class EmailController extends Controller
             EnsureActiveStaff::revokeSession($request, $freshStaff !== null);
         }
 
-        $rawToken = $request->input('email_token');
-        if (! $isActiveStaff && ($rawToken === null || (is_string($rawToken) && trim($rawToken) === ''))) {
-            return response()->json([
-                'ok' => false,
-                'blocked' => true,
-                'error' => 'Missing or invalid single-use submission email token.',
-                'message' => 'Missing or invalid single-use submission email token.',
-            ], 403);
+        $freshRequester = null;
+        if (! $isActiveStaff) {
+            $requester = Auth::guard('requester')->user();
+            $freshRequester = ($requester && $requester->exists) ? $requester->fresh() : null;
+            $isActiveRequester = $freshRequester !== null
+                && $freshRequester->isRequester()
+                && $freshRequester->isActive();
+
+            if (! $isActiveRequester) {
+                if ($requester !== null || EnsureActiveRequester::hasSessionUserMarker($request)) {
+                    EnsureActiveRequester::revokeSession($request, $freshRequester !== null);
+                }
+
+                return response()->json([
+                    'ok' => false,
+                    'blocked' => true,
+                    'error' => 'Authenticated active requester or staff session is required.',
+                    'message' => 'Authenticated active requester or staff session is required.',
+                ], 403);
+            }
+
+            $rawToken = $request->input('email_token');
+            if ($rawToken === null || (is_string($rawToken) && trim($rawToken) === '')) {
+                return response()->json([
+                    'ok' => false,
+                    'blocked' => true,
+                    'error' => 'Missing or invalid single-use submission email token.',
+                    'message' => 'Missing or invalid single-use submission email token.',
+                ], 403);
+            }
         }
 
         $input = $this->extractSanitizedInput($request);
@@ -69,18 +92,27 @@ class EmailController extends Controller
             'pdf_filename' => ['sometimes', 'nullable', 'string', 'max:255'],
         ])->validate();
 
-        $pdfBinary = $this->decodeOptionalPdfAttachment($validated['pdf_base64'] ?? null);
-
         $toEmail = $validated['to_email'];
 
         if (! $isActiveStaff) {
+            $requesterEmail = strtolower(trim((string) $freshRequester->email));
             $emailToken = trim((string) ($validated['email_token'] ?? ''));
             $tokenData = $emailToken !== ''
                 ? Cache::pull(RateLimitController::tokenCacheKey($emailToken))
                 : null;
 
             $tokenEmail = is_array($tokenData) ? strtolower(trim((string) ($tokenData['email'] ?? ''))) : '';
-            if ($tokenEmail === '' || ! hash_equals($tokenEmail, $toEmail)) {
+            $tokenRequesterId = is_array($tokenData) ? ($tokenData['requester_id'] ?? null) : null;
+
+            if (
+                $tokenEmail === ''
+                || $requesterEmail === ''
+                || ! is_int($tokenRequesterId)
+                || $tokenRequesterId !== (int) $freshRequester->id
+                || ! hash_equals($tokenEmail, $requesterEmail)
+                || ! hash_equals($tokenEmail, $toEmail)
+                || ! hash_equals($requesterEmail, $toEmail)
+            ) {
                 return response()->json([
                     'ok' => false,
                     'blocked' => true,
@@ -89,6 +121,8 @@ class EmailController extends Controller
                 ], 403);
             }
         }
+
+        $pdfBinary = $this->decodeOptionalPdfAttachment($validated['pdf_base64'] ?? null);
 
         $status = $this->cleanHeaderString((string) ($validated['status'] ?? 'Notification')) ?: 'Notification';
         $referenceId = $this->cleanHeaderString((string) $validated['reference_id']);

@@ -60,6 +60,17 @@ class BookingAdminAndMailTest extends TestCase
         return $requester;
     }
 
+    private function loginAsExternalRequester(): User
+    {
+        $requester = User::where('email', 'requester.external@example.com')->firstOrFail();
+        $this->postJson('/api/requester/login', [
+            'email' => $requester->email,
+            'password' => 'Requester@1234',
+        ])->assertOk();
+
+        return $requester;
+    }
+
     private function createBookingRecord(array $overrides = []): Booking
     {
         static $counter = 1;
@@ -485,37 +496,162 @@ class BookingAdminAndMailTest extends TestCase
         $this->assertSame('09175556677', $restoredBadDate->contact_number);
     }
 
+    public function test_native_mysql_json_backup_restores_without_id_collision_and_deduplicates_reference_case_insensitively(): void
+    {
+        $existing1 = $this->createBookingRecord([
+            'reference_id' => 'SIC-2026-601',
+            'status' => 'Approved',
+        ]);
+        $existing2 = $this->createBookingRecord([
+            'reference_id' => 'SIC-2026-602',
+            'status' => 'Pending',
+        ]);
+        $this->assertSame(1, $existing1->id);
+        $this->assertSame(2, $existing2->id);
+
+        $this->loginAsAdmin();
+
+        // Native BookingResource exposes legacyDocId = null and approvedPdfSig
+        $list = $this->getJson('/api/bookings')->assertOk()->json('bookings');
+        $this->assertNull($list[0]['legacyDocId']);
+        $this->assertNotEmpty($list[0]['approvedPdfSig']);
+
+        $payload = [
+            'items' => [
+                // 1. Native export without _docId -> restores cleanly alongside existing id=1,2
+                [
+                    'referenceId' => 'SIC-2025-701',
+                    'userType' => 'Internal',
+                    'firstName' => 'MARIO',
+                    'lastName' => 'LOPEZ',
+                    'contactNumber' => '09171110001',
+                    'email' => 'mario@sic.edu.ph',
+                    'facility' => 'Gymnasium',
+                    'startDate' => '2025-11-10',
+                    'endDate' => '2025-11-10',
+                    'startTime' => '08:00',
+                    'endTime' => '10:00',
+                    'purpose' => 'Native Export Without _docId',
+                    'status' => 'Approved',
+                ],
+                // 2. Legacy pre-fix native export carrying numeric _docId="1" -> ignored, no id=1 collision
+                [
+                    '_docId' => '1',
+                    'referenceId' => 'SIC-2025-702',
+                    'userType' => 'Internal',
+                    'firstName' => 'LUISA',
+                    'lastName' => 'RAMOS',
+                    'contactNumber' => '09171110002',
+                    'email' => 'luisa@sic.edu.ph',
+                    'facility' => 'Chapel',
+                    'startDate' => '2025-11-11',
+                    'endDate' => '2025-11-11',
+                    'startTime' => '10:00',
+                    'endTime' => '12:00',
+                    'purpose' => 'Legacy Numeric _docId Ignored',
+                    'status' => 'Pending',
+                ],
+                // 3. Raw BookingResource item with numeric id="2" -> ignored, no collision
+                [
+                    'id' => '2',
+                    'referenceId' => 'SIC-2025-703',
+                    'userType' => 'External',
+                    'firstName' => 'ROSA',
+                    'lastName' => 'GOMEZ',
+                    'contactNumber' => '09171110003',
+                    'email' => 'rosa@example.com',
+                    'facility' => 'Field/Oval',
+                    'startDate' => '2025-11-12',
+                    'endDate' => '2025-11-12',
+                    'startTime' => '13:00',
+                    'endTime' => '15:00',
+                    'purpose' => 'Numeric id Ignored',
+                    'status' => 'Approved',
+                ],
+                // 4. Case-insensitive referenceId match against existing SIC-2026-601 -> skipped
+                [
+                    'referenceId' => 'sic-2026-601',
+                    'userType' => 'Internal',
+                    'firstName' => 'DUP',
+                    'lastName' => 'CASE',
+                    'contactNumber' => '09171110004',
+                    'email' => 'dup@sic.edu.ph',
+                    'facility' => 'Gymnasium',
+                    'startDate' => '2026-12-20',
+                    'endDate' => '2026-12-20',
+                    'startTime' => '08:00',
+                    'endTime' => '12:00',
+                    'purpose' => 'Duplicate Ref Different Case',
+                    'status' => 'Approved',
+                ],
+            ],
+        ];
+
+        $this->postJson('/api/bookings/restore-backup', $payload)
+            ->assertOk()
+            ->assertExactJson([
+                'restoredCount' => 3,
+                'skippedCount' => 1,
+            ]);
+
+        foreach (['SIC-2025-701', 'SIC-2025-702', 'SIC-2025-703'] as $ref) {
+            $restored = Booking::where('reference_id', $ref)->firstOrFail();
+            $this->assertNull($restored->legacy_doc_id);
+        }
+
+        // Re-importing the exact same native backup skips all 4 by case-insensitive referenceId
+        $this->postJson('/api/bookings/restore-backup', $payload)
+            ->assertOk()
+            ->assertExactJson([
+                'restoredCount' => 0,
+                'skippedCount' => 4,
+            ]);
+    }
+
     public function test_rate_limiter_enforces_email_and_ip_limits_across_aliases_and_mints_tokens(): void
     {
         $this->travelTo(Carbon::create(2026, 12, 12, 9, 0, 0, 'Asia/Manila'));
 
-        // Reject invalid / array email with 422
-        $this->postJson('/api/rate-limit', ['email' => 'not-an-email'])->assertStatus(422);
-        $this->postJson('/api/rate-limit.php', ['email' => ['bad']])->assertStatus(422);
+        // Unauthenticated guests and staff-only callers receive 401
+        $this->postJson('/api/rate-limit', ['email' => 'victim@sic.edu.ph'])->assertStatus(401);
+        $this->postJson('/api/rate-limit.php', ['email' => 'victim@sic.edu.ph'])->assertStatus(401);
 
-        // 3 requests for same email succeed (across both /api/rate-limit and /api/rate-limit.php)
+        $this->loginAsFic();
+        $this->postJson('/api/rate-limit', ['email' => 'victim@sic.edu.ph'])->assertStatus(401);
+        $this->postJson('/api/auth/logout')->assertOk();
+
+        // Authenticated requester: 3 requests succeed and bind strictly to authenticated requester email
+        $internal = $this->loginAsInternalRequester();
         for ($i = 1; $i <= 3; $i++) {
             $endpoint = $i % 2 === 1 ? '/api/rate-limit' : '/api/rate-limit.php';
-            $res = $this->postJson($endpoint, ['email' => 'Requester.One@sic.edu.ph'])->assertOk();
+            // Even when body attempts to spoof another email, server keys strictly to $requester->email
+            $res = $this->postJson($endpoint, ['email' => 'victim@sic.edu.ph'])->assertOk();
             $res->assertJsonPath('ok', true);
-            $this->assertIsString($res->json('emailToken'));
-            $this->assertNotEmpty($res->json('emailToken'));
+            $token = $res->json('emailToken');
+            $this->assertIsString($token);
+            $this->assertNotEmpty($token);
+
+            $cached = Cache::get(\App\Http\Controllers\RateLimitController::tokenCacheKey($token));
+            $this->assertSame('requester.internal@sic.edu.ph', $cached['email'] ?? null);
+            $this->assertSame((int) $internal->id, $cached['requester_id'] ?? null);
         }
 
-        // 4th request for same email within 5 minutes is blocked with reason: 'email'
-        $blockedEmail = $this->postJson('/api/rate-limit', ['email' => 'requester.one@sic.edu.ph'])
+        // 4th request for same requester within 5 minutes is blocked with reason: 'email'
+        $blockedEmail = $this->postJson('/api/rate-limit', ['email' => 'requester.internal@sic.edu.ph'])
             ->assertStatus(429)
             ->assertJsonPath('ok', false)
             ->assertJsonPath('blocked', true)
             ->assertJsonPath('reason', 'email');
         $this->assertGreaterThan(0, $blockedEmail->json('retryAfterSeconds'));
 
-        // 2 more requests with different emails from same IP hit IP cap (5 total per 5 min)
-        $this->postJson('/api/rate-limit', ['email' => 'requester.two@sic.edu.ph'])->assertOk();
-        $this->postJson('/api/rate-limit.php', ['email' => 'requester.three@sic.edu.ph'])->assertOk();
+        // Different requester from same IP gets 2 slots (bringing IP hits to 5), then 6th hits IP cap
+        $this->postJson('/api/requester/logout')->assertOk();
+        $this->loginAsExternalRequester();
 
-        // 6th successful IP slot attempt is blocked with reason: 'ip'
-        $this->postJson('/api/rate-limit', ['email' => 'requester.four@sic.edu.ph'])
+        $this->postJson('/api/rate-limit')->assertOk();
+        $this->postJson('/api/rate-limit.php')->assertOk();
+
+        $this->postJson('/api/rate-limit')
             ->assertStatus(429)
             ->assertJsonPath('ok', false)
             ->assertJsonPath('blocked', true)
@@ -523,7 +659,7 @@ class BookingAdminAndMailTest extends TestCase
 
         // After 5+ minutes, limits reset
         $this->travel(301)->seconds();
-        $this->postJson('/api/rate-limit', ['email' => 'requester.one@sic.edu.ph'])
+        $this->postJson('/api/rate-limit')
             ->assertOk()
             ->assertJsonPath('ok', true);
     }
@@ -534,7 +670,7 @@ class BookingAdminAndMailTest extends TestCase
         $this->travelTo(Carbon::create(2026, 12, 12, 10, 0, 0, 'Asia/Manila'));
 
         $basePayload = [
-            'to_email' => 'requester@sic.edu.ph',
+            'to_email' => 'requester.internal@sic.edu.ph',
             'to_name' => 'Juan Dela Cruz',
             'facility' => 'Gymnasium',
             'vehicle' => '—',
@@ -551,29 +687,48 @@ class BookingAdminAndMailTest extends TestCase
             'contact_email' => 'rgantalao@sic.edu.ph',
         ];
 
-        // 1. Guest without email_token -> 403
+        // 1. Unauthenticated guest gets 403 (even with a token string and before decoding PDF)
         $this->postJson('/api/send-email', $basePayload)->assertStatus(403);
-        $this->postJson('/api/send-email.php', $basePayload)->assertStatus(403);
+        $this->postJson('/api/send-email.php', array_merge($basePayload, [
+            'email_token' => 'bogus-token',
+            'pdf_base64' => 'NOT_A_PDF',
+        ]))->assertStatus(403);
         Mail::assertNothingSent();
 
-        // 2. Requester guard alone NEVER bypasses email_token -> 403
-        $this->loginAsInternalRequester();
+        // 2. Logged-in requester WITHOUT email_token -> 403
+        $internal = $this->loginAsInternalRequester();
         $this->postJson('/api/send-email', $basePayload)->assertStatus(403);
         Mail::assertNothingSent();
+
+        // 3. Token minted for External requester cannot be used by Internal requester (and is consumed)
         $this->postJson('/api/requester/logout')->assertOk();
+        $this->loginAsExternalRequester();
+        $externalToken = $this->postJson('/api/rate-limit')
+            ->assertOk()
+            ->json('emailToken');
 
-        // 3. Token bound to a different email fails 403 and cannot be reused
-        $mismatchToken = $this->postJson('/api/rate-limit', ['email' => 'someone.else@sic.edu.ph'])
+        $this->postJson('/api/requester/logout')->assertOk();
+        $this->loginAsInternalRequester();
+
+        $this->postJson('/api/send-email', array_merge($basePayload, [
+            'email_token' => $externalToken,
+        ]))->assertStatus(403);
+        Mail::assertNothingSent();
+
+        // 4. Token bound to Internal requester rejects mismatched to_email BEFORE decoding pdf_base64 (403, not 422)
+        $mismatchEmailToken = $this->postJson('/api/rate-limit')
             ->assertOk()
             ->json('emailToken');
 
         $this->postJson('/api/send-email', array_merge($basePayload, [
-            'email_token' => $mismatchToken,
+            'to_email' => 'victim@example.com',
+            'email_token' => $mismatchEmailToken,
+            'pdf_base64' => 'data:application/pdf;base64,' . base64_encode('NOT_A_PDF'),
         ]))->assertStatus(403);
         Mail::assertNothingSent();
 
-        // 4. Valid email_token works ONCE for matching to_email, then replay fails 403
-        $validToken = $this->postJson('/api/rate-limit', ['email' => 'requester@sic.edu.ph'])
+        // 5. Valid email_token works ONCE for matching requester email, then replay fails 403
+        $validToken = $this->postJson('/api/rate-limit')
             ->assertOk()
             ->json('emailToken');
 
@@ -591,8 +746,8 @@ class BookingAdminAndMailTest extends TestCase
         ]))->assertStatus(403);
         Mail::assertSentCount(1);
 
-        // 5. Expired email_token (> 10 minutes) fails 403
-        $expiringToken = $this->postJson('/api/rate-limit', ['email' => 'requester@sic.edu.ph'])
+        // 6. Expired email_token (> 10 minutes) fails 403
+        $expiringToken = $this->postJson('/api/rate-limit')
             ->assertOk()
             ->json('emailToken');
         $this->travel(11)->minutes();
@@ -603,7 +758,20 @@ class BookingAdminAndMailTest extends TestCase
         ]))->assertStatus(403);
         Mail::assertSentCount(1);
 
-        // 6. Active staff on web guard sends WITHOUT email_token, attaches valid %PDF-,
+        // 7. Deactivated requester mid-session fails 403 and revokes stale requester session
+        $freshTokenForRevoked = $this->postJson('/api/rate-limit')
+            ->assertOk()
+            ->json('emailToken');
+        $internal->forceFill(['status' => 'Inactive'])->save();
+        $this->postJson('/api/send-email', array_merge($basePayload, [
+            'reference_id' => 'SIC-2026-002-REV',
+            'email_token' => $freshTokenForRevoked,
+        ]))->assertStatus(403);
+        $this->assertGuest('requester');
+        $internal->forceFill(['status' => 'Active'])->save();
+        Mail::assertSentCount(1);
+
+        // 8. Active staff on web guard sends WITHOUT email_token, attaches valid %PDF-,
         // strips header injection CR/LF, escapes HTML in Blade, and suppresses 60s identical replay
         $fic = $this->loginAsFic();
 
