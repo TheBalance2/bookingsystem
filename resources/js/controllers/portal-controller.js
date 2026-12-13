@@ -500,8 +500,8 @@
       if (action === 'download-pdf') {
         const bookingId = btn.dataset.bookingId || '';
         const match = (myBookings || []).find(item => String(item.id) === String(bookingId));
-        if (match && window.PdfService && typeof PdfService.generateBookingPdf === 'function') {
-          PdfService.generateBookingPdf(match);
+        if (match && window.PdfService && typeof PdfService.downloadBookingPdf === 'function') {
+          PdfService.downloadBookingPdf(match);
         }
       }
     });

@@ -16,6 +16,8 @@
   let addr = null;
   let addressManualMode = false;
   let regionCities = [];
+  let savedAddressSnapshot = null;
+  let userEditedPsgc = false;
 
   function resolveDom() {
     addr = {
@@ -138,6 +140,8 @@
       .catch(enableManualAddress);
 
     addr.region.addEventListener('change', () => {
+      userEditedPsgc = true;
+      savedAddressSnapshot = null;
       const code = addr.region.value;
       resetAddressBelow('region');
       if (!code) return;
@@ -166,6 +170,8 @@
     });
 
     addr.province.addEventListener('change', () => {
+      userEditedPsgc = true;
+      savedAddressSnapshot = null;
       const code = addr.province.value;
       resetAddressBelow('province');
       if (!code) return;
@@ -176,6 +182,8 @@
     });
 
     addr.city.addEventListener('change', () => {
+      userEditedPsgc = true;
+      savedAddressSnapshot = null;
       const code = addr.city.value;
       resetAddressBelow('city');
       if (!code) return;
@@ -199,16 +207,83 @@
         });
     });
 
-    if (extFormEl) {
-      extFormEl.addEventListener('reset', () => {
-        setTimeout(() => { if (!addressManualMode) resetAddressBelow('region'); }, 0);
+    if (addr.street) {
+      addr.street.addEventListener('input', () => {
+        if (addr.street.value.trim()) {
+          userEditedPsgc = true;
+          savedAddressSnapshot = null;
+        }
       });
     }
+
+    if (addr.manual) {
+      addr.manual.addEventListener('input', () => {
+        const val = addr.manual.value.trim();
+        if (val) {
+          savedAddressSnapshot = { address: val, shortAddress: val, parts: null };
+        }
+      });
+    }
+
+    if (extFormEl) {
+      extFormEl.addEventListener('reset', () => {
+        userEditedPsgc = false;
+        setTimeout(() => {
+          if (!addressManualMode && !savedAddressSnapshot) resetAddressBelow('region');
+        }, 0);
+      });
+    }
+  }
+
+  function applySavedAddress(addressDetails, fallbackAddress, fallbackShortAddress) {
+    if (!addr) resolveDom();
+    const cleanAddr = String(fallbackAddress || '').trim();
+    const cleanShort = String(fallbackShortAddress || cleanAddr).trim();
+    const cleanParts = (addressDetails && typeof addressDetails === 'object') ? addressDetails : null;
+
+    if (!cleanAddr) {
+      savedAddressSnapshot = null;
+      return false;
+    }
+
+    savedAddressSnapshot = {
+      address: cleanAddr,
+      shortAddress: cleanShort || cleanAddr,
+      parts: cleanParts
+    };
+    userEditedPsgc = false;
+
+    if (addr && addr.manual) {
+      addr.manual.value = cleanAddr;
+    }
+    if (addr && addr.street && cleanParts && cleanParts.street && !addr.street.value.trim()) {
+      addr.street.value = String(cleanParts.street);
+    }
+    return true;
+  }
+
+  function hasSavedAddress() {
+    return Boolean(savedAddressSnapshot && savedAddressSnapshot.address);
   }
 
   function collect(showErrorFn) {
     if (!addr) resolveDom();
     const showError = typeof showErrorFn === 'function' ? showErrorFn : () => {};
+
+    if (!userEditedPsgc && savedAddressSnapshot && savedAddressSnapshot.address) {
+      const manualVal = (addr && addr.manual && addressManualMode) ? addr.manual.value.trim() : '';
+      if (addressManualMode && manualVal) {
+        return { valid: true, address: manualVal, shortAddress: manualVal, parts: null };
+      }
+      if (!addr || !addr.region || !addr.region.value) {
+        return {
+          valid: true,
+          address: savedAddressSnapshot.address,
+          shortAddress: savedAddressSnapshot.shortAddress || savedAddressSnapshot.address,
+          parts: savedAddressSnapshot.parts || null
+        };
+      }
+    }
 
     if (addressManualMode) {
       const value = addr.manual.value.trim();
@@ -255,7 +330,9 @@
 
   window.AddressService = {
     init,
-    collect
+    collect,
+    applySavedAddress,
+    hasSavedAddress
   };
 })();
 

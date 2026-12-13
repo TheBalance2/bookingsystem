@@ -250,6 +250,7 @@
         </div>
       </div>
       <div class="requester-account-actions">
+        <a href="{{ url('/portal') }}" class="btn btn-outline btn-sm" id="reqPortalLinkBtn">My Portal</a>
         <button type="button" class="btn btn-outline btn-sm" id="reqSignOutBtn">Sign Out</button>
       </div>
     </div>
@@ -284,7 +285,18 @@
       <p class="form-subtitle">For Faculty, Staff, and Department Heads of San Isidro College</p>
 
       <form id="internalBookingForm" novalidate>
+        <!-- Express Repeat-Booking Saved Profile Summary (Internal) -->
+        <div class="saved-profile-card" id="intSavedProfileCard" style="display:none;">
+          <div class="saved-profile-copy">
+            <span class="saved-profile-badge">&#10003; Using Your Saved Profile</span>
+            <div class="saved-profile-summary" id="intSavedProfileSummary">&mdash;</div>
+            <small class="saved-profile-hint">Jump straight to Facility / Vehicle, Schedule, and Purpose below — no need to re-type your personal details.</small>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" id="intToggleProfileEditBtn" aria-expanded="false" aria-controls="intProfileFieldsWrap">Edit Details</button>
+        </div>
+
         <div class="form-grid">
+          <div class="form-grid full-width profile-fields-wrap" id="intProfileFieldsWrap">
           <!-- I & II.1 Name of Requesting Personnel -->
           <div class="form-group full-width">
             <label class="form-section-title">Name of Requesting Personnel</label>
@@ -356,6 +368,7 @@
             <label for="intAddress">Office / Organization Address</label>
             <input type="text" id="intAddress" name="address" value="San Isidro College Impalambong Malaybalay City Bukidnon" readonly style="background:var(--off-white); color:var(--gray-500); cursor:not-allowed;">
           </div>
+          </div><!-- /#intProfileFieldsWrap -->
 
           <!-- III.1 & III.2 Facility / Vehicle Requested -->
           <div class="form-group">
@@ -479,7 +492,18 @@
       <p class="form-subtitle">For organizations, visitors, and external clients outside of San Isidro College</p>
 
       <form id="externalBookingForm" novalidate>
+        <!-- Express Repeat-Booking Saved Profile Summary (External) -->
+        <div class="saved-profile-card" id="extSavedProfileCard" style="display:none;">
+          <div class="saved-profile-copy">
+            <span class="saved-profile-badge">&#10003; Using Your Saved Profile</span>
+            <div class="saved-profile-summary" id="extSavedProfileSummary">&mdash;</div>
+            <small class="saved-profile-hint">Your saved identity, organization, and address are ready — just select a facility, date, time, purpose, and Letter of Intent PDF below.</small>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" id="extToggleProfileEditBtn" aria-expanded="false" aria-controls="extProfileFieldsWrap">Edit Details</button>
+        </div>
+
         <div class="form-grid">
+          <div class="form-grid full-width profile-fields-wrap" id="extProfileFieldsWrap">
           <!-- II.1 Name of Requesting Personnel -->
           <div class="form-group full-width">
             <label class="form-section-title">Name of Requesting Personnel</label>
@@ -625,6 +649,7 @@
               <span class="error-message" id="extAddressError">Please enter your address</span>
             </div>
           </div>
+          </div><!-- /#extProfileFieldsWrap -->
 
           <!-- III.1 Facility Requested -->
           <div class="form-group">

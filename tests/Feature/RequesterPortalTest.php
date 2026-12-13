@@ -77,5 +77,33 @@ class RequesterPortalTest extends TestCase
         $this->assertStringContainsString('sic:requester-revoked', $portalJs);
         $this->assertStringContainsString('sic:requester-auth-changed', $portalJs);
         $this->assertStringContainsString('RequesterAuthModel.updateProfile', $portalJs);
+        $this->assertStringContainsString('PdfService.downloadBookingPdf', $portalJs);
+    }
+
+    public function test_booking_page_includes_express_saved_profile_mode_portal_link_and_receipt_deep_links(): void
+    {
+        $bookingHtml = $this->get('/booking')->assertOk()->getContent();
+        $this->assertIsString($bookingHtml);
+        $this->assertStringContainsString('id="reqPortalLinkBtn"', $bookingHtml);
+        $this->assertStringContainsString('id="intSavedProfileCard"', $bookingHtml);
+        $this->assertStringContainsString('id="intToggleProfileEditBtn"', $bookingHtml);
+        $this->assertStringContainsString('id="intProfileFieldsWrap"', $bookingHtml);
+        $this->assertStringContainsString('id="extSavedProfileCard"', $bookingHtml);
+        $this->assertStringContainsString('id="extToggleProfileEditBtn"', $bookingHtml);
+        $this->assertStringContainsString('id="extProfileFieldsWrap"', $bookingHtml);
+
+        $addressJs = file_get_contents(resource_path('js/services/address-service.js'));
+        $this->assertIsString($addressJs);
+        $this->assertStringContainsString('applySavedAddress', $addressJs);
+        $this->assertStringContainsString('hasSavedAddress', $addressJs);
+
+        $bookingJs = file_get_contents(resource_path('js/controllers/booking-controller.js'));
+        $this->assertIsString($bookingJs);
+        $this->assertStringContainsString("urlParams.get('ref')", $bookingJs);
+        $this->assertStringContainsString('intSavedProfileCard', $bookingJs);
+        $this->assertStringContainsString('extSavedProfileCard', $bookingJs);
+        $this->assertStringContainsString('expandProfileFields', $bookingJs);
+        $this->assertStringContainsString('sic:requester-auth-changed', $bookingJs);
+        $this->assertStringContainsString('syncMissingRequesterProfile', $bookingJs);
     }
 }

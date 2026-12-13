@@ -71,10 +71,27 @@
   const reqBarEmail            = document.getElementById('reqBarEmail');
   const reqSignOutBtn          = document.getElementById('reqSignOutBtn');
 
+  // Express Repeat-Booking Saved Profile DOM
+  const intSavedProfileCard      = document.getElementById('intSavedProfileCard');
+  const intSavedProfileSummary   = document.getElementById('intSavedProfileSummary');
+  const intToggleProfileEditBtn  = document.getElementById('intToggleProfileEditBtn');
+  const intProfileFieldsWrap     = document.getElementById('intProfileFieldsWrap');
+  const extSavedProfileCard      = document.getElementById('extSavedProfileCard');
+  const extSavedProfileSummary   = document.getElementById('extSavedProfileSummary');
+  const extToggleProfileEditBtn  = document.getElementById('extToggleProfileEditBtn');
+  const extProfileFieldsWrap     = document.getElementById('extProfileFieldsWrap');
+
   let currentRequester = null;
   let loadedDepartments = [];
   let activeBookingTab = 'internal';
   let userSelectedBookingTab = false;
+  let userExpandedProfile = { int: false, ext: false };
+
+  function broadcastRequesterAuthChanged(user) {
+    try {
+      window.dispatchEvent(new CustomEvent('sic:requester-auth-changed', { detail: { user } }));
+    } catch (_) {}
+  }
 
   // Mobile nav toggle is handled centrally by js/core/navbar.js
 
@@ -250,10 +267,11 @@
     });
   }
 
-  // ---- Pre-fill from URL Query Params (?date=...&facility=...&tab=...) ----
+  // ---- Pre-fill from URL Query Params (?date=...&facility=...&tab=...&ref=...) ----
   const urlParams       = new URLSearchParams(window.location.search);
   const prefillDate     = urlParams.get('date');
   const prefillFacility = urlParams.get('facility');
+  const prefillRef      = (urlParams.get('ref') || '').trim().toUpperCase();
   const prefillTabRaw   = (urlParams.get('tab') || urlParams.get('type') || '').toLowerCase();
   const isEmailPdfMode  = Boolean(urlParams.get('form') || urlParams.get('pdf'));
   const hasExplicitTab  = prefillTabRaw === 'receipt' || prefillTabRaw === 'external' || prefillTabRaw === 'internal' || prefillTabRaw === 'mybookings';
@@ -261,6 +279,14 @@
   if (hasExplicitTab) {
     activeBookingTab = prefillTabRaw === 'mybookings' ? 'myBookings' : prefillTabRaw;
     userSelectedBookingTab = true;
+  }
+
+  function applyPrefillReceiptRefIfNeeded() {
+    if (!prefillRef) return;
+    const receiptRefEl = document.getElementById('receiptRefId');
+    if (receiptRefEl && !receiptRefEl.value.trim()) {
+      receiptRefEl.value = prefillRef;
+    }
   }
 
   function applyPrefillFacilityIfNeeded() {
@@ -1050,6 +1076,9 @@
       if (!purpose)                           { BookingFormView.showError('intPurposeError');   valid = false; }
 
       if (!valid) {
+        if (intProfileFieldsWrap && intProfileFieldsWrap.querySelector('.error-message.visible')) {
+          expandProfileFields('int');
+        }
         BookingFormView.focusFirstError(intForm);
         return;
       }
@@ -1153,6 +1182,17 @@
         };
 
         EmailService.sendSubmissionConfirmation(internalBookingData);
+        syncMissingRequesterProfile('Internal', {
+          firstName,
+          lastName,
+          middleInitial,
+          contactNumber: contact,
+          position,
+          parentDepartment: departmentRaw,
+          department: finalDepartment,
+          collegeSchool: collegeSchool || '',
+          officeHead: officeHead || ''
+        });
 
         bookingRefId.textContent = refId;
         successModal.classList.add('visible');
@@ -1253,6 +1293,9 @@
       }
 
       if (!valid) {
+        if (extProfileFieldsWrap && extProfileFieldsWrap.querySelector('.error-message.visible')) {
+          expandProfileFields('ext');
+        }
         BookingFormView.focusFirstError(extForm);
         return;
       }
@@ -1386,6 +1429,19 @@
 
         PdfService.generateExternalBookingPDF(bookingData);
         EmailService.sendSubmissionConfirmation(bookingData);
+        syncMissingRequesterProfile('External', {
+          firstName,
+          lastName,
+          middleInitial,
+          contactNumber: contact,
+          position,
+          agencyType,
+          agencyName,
+          officeName,
+          address,
+          shortAddress,
+          addressDetails: addressInfo.parts
+        });
 
         if (extBookingRefId) extBookingRefId.textContent = refId;
         if (extSuccessModal) extSuccessModal.classList.add('visible');
@@ -1800,6 +1856,174 @@
         intCollegeSchoolEl.value = rp.collegeSchool;
       }
     }
+    updateExpressSavedProfileState(requester);
+  }
+
+  function expandProfileFields(prefix) {
+    const isExt = prefix === 'ext';
+    userExpandedProfile[isExt ? 'ext' : 'int'] = true;
+    const wrap = isExt ? extProfileFieldsWrap : intProfileFieldsWrap;
+    const btn = isExt ? extToggleProfileEditBtn : intToggleProfileEditBtn;
+    if (wrap) wrap.classList.remove('is-collapsed');
+    if (btn) {
+      btn.textContent = 'Hide Details';
+      btn.setAttribute('aria-expanded', 'true');
+    }
+  }
+
+  function collapseProfileFields(prefix) {
+    const isExt = prefix === 'ext';
+    userExpandedProfile[isExt ? 'ext' : 'int'] = false;
+    const wrap = isExt ? extProfileFieldsWrap : intProfileFieldsWrap;
+    const btn = isExt ? extToggleProfileEditBtn : intToggleProfileEditBtn;
+    if (wrap) wrap.classList.add('is-collapsed');
+    if (btn) {
+      btn.textContent = 'Edit Details';
+      btn.setAttribute('aria-expanded', 'false');
+    }
+  }
+
+  function updateExpressSavedProfileState(requester) {
+    if (!requester) {
+      if (intSavedProfileCard) intSavedProfileCard.style.display = 'none';
+      if (extSavedProfileCard) extSavedProfileCard.style.display = 'none';
+      if (intProfileFieldsWrap) intProfileFieldsWrap.classList.remove('is-collapsed');
+      if (extProfileFieldsWrap) extProfileFieldsWrap.classList.remove('is-collapsed');
+      return;
+    }
+
+    // Internal Express Readiness
+    const intFirst = (document.getElementById('intFirstName')?.value || '').trim();
+    const intLast = (document.getElementById('intLastName')?.value || '').trim();
+    const intDept = (document.getElementById('intDepartment')?.value || '').trim();
+    const intHasOffices = intCollegeSchoolEl && intCollegeSchoolEl.dataset.hasOffices === '1';
+    const intSchool = (intCollegeSchoolEl?.value || '').trim();
+    const intPos = (document.getElementById('intPosition')?.value || '').trim();
+    const intContact = (document.getElementById('intContact')?.value || '').trim();
+    const intEmail = (document.getElementById('intEmail')?.value || '').trim();
+
+    const intReady = Boolean(
+      intFirst && intLast && intDept && (!intHasOffices || intSchool) &&
+      intPos && Utils.isValidPhMobile(intContact) && Utils.isValidEmail(intEmail)
+    );
+
+    if (intSavedProfileCard) {
+      if (intReady) {
+        const parts = [
+          requester.fullName || `${intLast}, ${intFirst}`,
+          intSchool ? `${intDept} (${intSchool})` : intDept,
+          intPos,
+          intContact,
+          intEmail
+        ].filter(Boolean);
+        if (intSavedProfileSummary) intSavedProfileSummary.textContent = parts.join(' · ');
+        intSavedProfileCard.style.display = 'flex';
+        if (!userExpandedProfile.int) {
+          collapseProfileFields('int');
+        }
+      } else {
+        intSavedProfileCard.style.display = 'none';
+        if (intProfileFieldsWrap) intProfileFieldsWrap.classList.remove('is-collapsed');
+      }
+    }
+
+    // External Express Readiness
+    const extFirst = (document.getElementById('extFirstName')?.value || '').trim();
+    const extLast = (document.getElementById('extLastName')?.value || '').trim();
+    const extType = (document.getElementById('extAgencyType')?.value || '').trim();
+    const extTypeOther = (document.getElementById('extAgencyTypeOther')?.value || '').trim();
+    const extAgency = (document.getElementById('extAgencyName')?.value || '').trim();
+    const extContact = (document.getElementById('extContact')?.value || '').trim();
+    const extEmail = (document.getElementById('extEmail')?.value || '').trim();
+    const hasSavedExtAddr = Boolean(window.AddressService && typeof AddressService.hasSavedAddress === 'function' && AddressService.hasSavedAddress());
+
+    const extReady = Boolean(
+      extFirst && extLast && extType && (!extType.startsWith('Other') || extTypeOther) &&
+      Utils.isValidPhMobile(extContact) && Utils.isValidEmail(extEmail) && hasSavedExtAddr
+    );
+
+    if (extSavedProfileCard) {
+      if (extReady) {
+        const rp = requester.requesterProfile || {};
+        const parts = [
+          requester.fullName || `${extLast}, ${extFirst}`,
+          extAgency && extAgency !== 'N/A' ? extAgency : (extType.startsWith('Other') ? extTypeOther : extType),
+          extContact,
+          extEmail,
+          rp.shortAddress || rp.address || ''
+        ].filter(Boolean);
+        if (extSavedProfileSummary) extSavedProfileSummary.textContent = parts.join(' · ');
+        extSavedProfileCard.style.display = 'flex';
+        if (!userExpandedProfile.ext) {
+          collapseProfileFields('ext');
+        }
+      } else {
+        extSavedProfileCard.style.display = 'none';
+        if (extProfileFieldsWrap) extProfileFieldsWrap.classList.remove('is-collapsed');
+      }
+    }
+  }
+
+  if (intToggleProfileEditBtn && intProfileFieldsWrap) {
+    intToggleProfileEditBtn.addEventListener('click', () => {
+      if (intProfileFieldsWrap.classList.contains('is-collapsed')) {
+        expandProfileFields('int');
+      } else {
+        collapseProfileFields('int');
+      }
+    });
+  }
+
+  if (extToggleProfileEditBtn && extProfileFieldsWrap) {
+    extToggleProfileEditBtn.addEventListener('click', () => {
+      if (extProfileFieldsWrap.classList.contains('is-collapsed')) {
+        expandProfileFields('ext');
+      } else {
+        collapseProfileFields('ext');
+      }
+    });
+  }
+
+  function syncMissingRequesterProfile(kind, submitted) {
+    if (!currentRequester || !window.RequesterAuthModel || typeof RequesterAuthModel.updateProfile !== 'function') return;
+    const rp = currentRequester.requesterProfile || {};
+    const expectedType = rp.requesterType === 'External' ? 'External' : 'Internal';
+    if (expectedType !== kind) return;
+
+    const patch = {};
+    const curPos = String(currentRequester.position || '').trim();
+    const isDefaultPos = !curPos || curPos === 'Internal Requester' || curPos === 'External Requester';
+    if (isDefaultPos && submitted.position && submitted.position !== 'N/A') {
+      patch.position = submitted.position;
+    }
+
+    if (kind === 'Internal') {
+      if (!rp.parentDepartment && submitted.parentDepartment) patch.parentDepartment = submitted.parentDepartment;
+      if (!rp.department && submitted.department) patch.department = submitted.department;
+      if (!rp.collegeSchool && submitted.collegeSchool) patch.collegeSchool = submitted.collegeSchool;
+      if (!rp.officeHead && submitted.officeHead) patch.officeHead = submitted.officeHead;
+    } else {
+      if (!rp.agencyType && submitted.agencyType) patch.agencyType = submitted.agencyType;
+      if (!rp.agencyName && submitted.agencyName && submitted.agencyName !== 'N/A') patch.agencyName = submitted.agencyName;
+      if (!rp.officeName && submitted.officeName && submitted.officeName !== 'N/A') patch.officeName = submitted.officeName;
+      if (!rp.address && submitted.address) {
+        patch.address = submitted.address;
+        patch.shortAddress = submitted.shortAddress || submitted.address;
+        if (submitted.addressDetails) patch.addressDetails = submitted.addressDetails;
+      }
+    }
+
+    if (Object.keys(patch).length === 0) return;
+
+    RequesterAuthModel.updateProfile(patch)
+      .then(updated => {
+        if (updated) {
+          currentRequester = updated;
+          broadcastRequesterAuthChanged(updated);
+          prefillRequesterFields(updated, true);
+        }
+      })
+      .catch(err => Logger.warn(LAYER, 'Non-blocking profile default sync skipped:', err));
   }
 
   function prefillRequesterFields(requester, forceResetDefaults = false) {
@@ -1843,15 +2067,33 @@
     setField('extLastName', (requester.lastName || '').toUpperCase(), forceResetDefaults);
     setField('extMiddleInitial', mi, forceResetDefaults);
     setField('extContact', requester.contactNumber || '', forceResetDefaults);
+    if (rp.agencyType) {
+      const extAgencyTypeEl = document.getElementById('extAgencyType');
+      if (extAgencyTypeEl && (forceResetDefaults || !extAgencyTypeEl.value)) {
+        const hasOpt = Array.from(extAgencyTypeEl.options).some(o => o.value === rp.agencyType);
+        if (hasOpt) {
+          extAgencyTypeEl.value = rp.agencyType;
+        } else {
+          extAgencyTypeEl.value = 'Other Private Organization';
+          setField('extAgencyTypeOther', rp.agencyType, true);
+        }
+        BookingFormView.updateExtAgencyOtherVisibility();
+      }
+    }
     if (rp.agencyName) setField('extAgencyName', String(rp.agencyName).toUpperCase(), forceResetDefaults);
     if (rp.officeName) setField('extOfficeName', String(rp.officeName).toUpperCase(), forceResetDefaults);
+    if (rp.address && window.AddressService && typeof AddressService.applySavedAddress === 'function') {
+      AddressService.applySavedAddress(rp.addressDetails || null, rp.address, rp.shortAddress || rp.address);
+    }
 
     applyRequesterDepartmentDefaults(requester);
+    updateExpressSavedProfileState(requester);
   }
 
   function applyAuthenticatedRequester(requester, options = {}) {
     const wasSignedOut = !currentRequester;
     currentRequester = requester;
+    broadcastRequesterAuthChanged(requester);
     if (isEmailPdfMode) return;
 
     if (requesterAuthGate) requesterAuthGate.style.display = 'none';
@@ -1883,10 +2125,14 @@
     }
 
     if (prefillFacility) applyPrefillFacilityIfNeeded();
+    if (prefillRef) applyPrefillReceiptRefIfNeeded();
   }
 
   function handleRequesterSignedOut(revoked = false, customMsg = '') {
     currentRequester = null;
+    userExpandedProfile = { int: false, ext: false };
+    broadcastRequesterAuthChanged(null);
+    updateExpressSavedProfileState(null);
     if (isEmailPdfMode) return;
 
     if (requesterAccountBarWrap) requesterAccountBarWrap.style.display = 'none';
