@@ -34,6 +34,7 @@
         <a href="{{ url('/') }}">Home</a>
         <a href="{{ url('/') }}#calendar-section">Calendar</a>
         <a href="{{ url('/booking') }}" class="active">Book</a>
+        <a href="{{ url('/portal') }}" class="nav-login-btn" id="navPortalBtn">Login</a>
         <a href="{{ url('/booking') }}" class="nav-cta">Book Now</a>
       </div>
       <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation">

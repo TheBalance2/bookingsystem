@@ -23,6 +23,8 @@ Route::get('/', [PageController::class, 'home']);
 Route::get('/index.html', [PageController::class, 'home']);
 Route::get('/booking', [PageController::class, 'booking']);
 Route::get('/booking.html', [PageController::class, 'booking']);
+Route::get('/portal', [PageController::class, 'portal']);
+Route::get('/portal.html', [PageController::class, 'portal']);
 Route::get('/admin', [PageController::class, 'admin']);
 Route::get('/admin.html', [PageController::class, 'admin']);
 Route::get('/dashboard', [PageController::class, 'dashboard']);

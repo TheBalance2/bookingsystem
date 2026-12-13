@@ -1,8 +1,9 @@
 /* ============================================================
    Shared Navbar Controller — San Isidro College Reservation System
-   Core Layer (js/core/navbar.js)
-   Guarantees a single mobile hamburger menu listener and scroll
-   state handler across index.html and booking.html.
+   Core Layer (resources/js/core/navbar.js)
+   Guarantees a single mobile hamburger menu listener, scroll
+   state handler, and session-aware Login / My Portal button
+   across home, booking, and portal pages.
    ============================================================ */
 
 (function () {
@@ -10,6 +11,26 @@
 
   if (window.__sicNavInit) return;
   window.__sicNavInit = true;
+
+  function syncPortalNavButton(user) {
+    const btn = document.getElementById('navPortalBtn');
+    if (!btn) return;
+
+    if (user && user.uid) {
+      btn.classList.add('is-authenticated');
+      const firstName = String(user.firstName || '').trim();
+      btn.textContent = firstName ? `My Portal` : 'My Portal';
+      btn.setAttribute('title', `Signed in as ${String(user.fullName || user.email || 'Requester')}`);
+      btn.setAttribute('aria-label', `Open Requester Portal (${String(user.fullName || user.email || 'Signed in')})`);
+    } else {
+      btn.classList.remove('is-authenticated');
+      btn.textContent = 'Login';
+      btn.setAttribute('title', 'Sign in to Requester Portal');
+      btn.setAttribute('aria-label', 'Sign in to Requester Portal');
+    }
+  }
+
+  window.syncPortalNavButton = syncPortalNavButton;
 
   function initNavbar() {
     const navbar    = document.getElementById('navbar');
@@ -47,6 +68,20 @@
           navToggle.setAttribute('aria-expanded', 'false');
         }
       });
+    }
+
+    window.addEventListener('sic:requester-auth-changed', (ev) => {
+      syncPortalNavButton(ev && ev.detail ? ev.detail.user : null);
+    });
+
+    window.addEventListener('sic:requester-revoked', () => {
+      syncPortalNavButton(null);
+    });
+
+    if (document.getElementById('navPortalBtn') && window.RequesterAuthModel && typeof RequesterAuthModel.me === 'function') {
+      RequesterAuthModel.me()
+        .then(state => syncPortalNavButton(state && state.user ? state.user : null))
+        .catch(() => syncPortalNavButton(null));
     }
   }
 

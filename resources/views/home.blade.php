@@ -39,6 +39,7 @@
           <a href="{{ url('/') }}" class="active" aria-current="page">Home</a>
           <a href="#facilities-section">Facilities</a>
           <a href="#calendar-section">Calendar</a>
+          <a href="{{ url('/portal') }}" class="nav-login-btn" id="navPortalBtn">Login</a>
           <a href="{{ url('/booking') }}" class="nav-cta">Book Now</a>
         </div>
 
@@ -320,6 +321,7 @@
         <div class="footer-links">
           <h4>Quick Links</h4>
           <a href="{{ url('/') }}">Home</a>
+          <a href="{{ url('/portal') }}">Requester Portal</a>
           <a href="{{ url('/booking') }}">Make a Reservation</a>
           <a href="{{ url('/admin') }}">FIC and Admin Portal</a>
         </div>

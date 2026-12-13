@@ -1,0 +1,396 @@
+/* ============================================================
+   REQUESTER PORTAL PAGE
+   resources/css/portal.css
+   Dedicated portal styling matching SIC navy/gold visual system.
+   ============================================================ */
+
+.portal-header {
+  background: linear-gradient(135deg, var(--navy) 0%, var(--navy-light) 100%);
+  padding: 112px 0 48px;
+  color: var(--white);
+}
+
+.portal-header-inner {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-lg);
+  flex-wrap: wrap;
+}
+
+.portal-header-copy h1 {
+  font-family: var(--font-heading);
+  font-size: clamp(1.75rem, 3.2vw, 2.5rem);
+  color: var(--white);
+  margin: 0.35rem 0 0.35rem;
+}
+
+.portal-header-copy p {
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.98rem;
+  margin: 0;
+  max-width: 580px;
+}
+
+.portal-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.portal-header-actions .btn-outline-light {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0.62rem 1.1rem;
+  border-radius: var(--radius-md);
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--white);
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.portal-header-actions .btn-outline-light:hover {
+  border-color: var(--gold);
+  background: rgba(212, 168, 67, 0.16);
+  color: var(--gold-light);
+}
+
+.portal-main {
+  padding: var(--space-xl) 0 var(--space-3xl);
+  min-height: 60vh;
+}
+
+/* Welcome & Account Strip */
+.portal-welcome-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+  background: var(--white);
+  border: 1px solid var(--gray-100);
+  border-left: 4px solid var(--gold);
+  border-radius: var(--radius-lg);
+  padding: 16px 20px;
+  box-shadow: var(--shadow-sm);
+  margin-bottom: var(--space-lg);
+}
+
+.portal-welcome-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.portal-welcome-name {
+  font-family: var(--font-heading);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.portal-welcome-email {
+  font-size: 0.86rem;
+  color: var(--gray-400);
+}
+
+/* KPI Summary Strip */
+.portal-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: var(--space-lg);
+}
+
+.portal-kpi-card {
+  background: var(--white);
+  border: 1px solid var(--gray-100);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.portal-kpi-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--gray-400);
+}
+
+.portal-kpi-value {
+  font-family: var(--font-heading);
+  font-size: 1.7rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--navy);
+  line-height: 1.1;
+}
+
+.portal-kpi-card.kpi-pending .portal-kpi-value { color: #b45309; }
+.portal-kpi-card.kpi-payment .portal-kpi-value { color: #0369a1; }
+.portal-kpi-card.kpi-approved .portal-kpi-value { color: #15803d; }
+.portal-kpi-card.kpi-rejected .portal-kpi-value { color: #b91c1c; }
+
+/* Portal Tab Navigation */
+.portal-tabs {
+  display: flex;
+  gap: 8px;
+  background: var(--white);
+  border: 1px solid var(--gray-100);
+  border-radius: var(--radius-lg);
+  padding: 6px;
+  box-shadow: var(--shadow-sm);
+  margin-bottom: var(--space-lg);
+  max-width: 680px;
+}
+
+.portal-tab-btn {
+  flex: 1;
+  padding: 0.7rem 1rem;
+  border-radius: var(--radius-md);
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--gray-400);
+  background: transparent;
+  cursor: pointer;
+  transition: var(--transition);
+  text-align: center;
+}
+
+.portal-tab-btn.active {
+  background: linear-gradient(135deg, var(--navy), var(--navy-light));
+  color: var(--white);
+  box-shadow: var(--shadow-sm);
+}
+
+.portal-tab-btn:hover:not(.active) {
+  color: var(--navy);
+  background: var(--gray-100);
+}
+
+/* Filter Toolbar inside My Reservations */
+.portal-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: var(--space-md);
+}
+
+.portal-search-wrap {
+  flex: 1;
+  min-width: 220px;
+  max-width: 380px;
+}
+
+.portal-search-wrap input {
+  width: 100%;
+  padding: 0.58rem 0.9rem;
+  border: 1.5px solid var(--gray-200);
+  border-radius: var(--radius-md);
+  font-size: 0.9rem;
+  background: var(--white);
+  color: var(--navy);
+}
+
+.portal-filter-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.portal-filter-pill {
+  padding: 0.42rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid var(--gray-200);
+  background: var(--white);
+  color: var(--gray-500);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition-fast);
+}
+
+.portal-filter-pill:hover {
+  border-color: var(--gold);
+  color: var(--navy);
+}
+
+.portal-filter-pill.active {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: var(--white);
+}
+
+/* Portal Reservation Cards */
+.portal-bookings-list {
+  display: grid;
+  gap: 14px;
+}
+
+.portal-booking-card {
+  background: var(--white);
+  border: 1px solid var(--gray-100);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+  box-shadow: var(--shadow-sm);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.portal-booking-card:hover {
+  border-color: rgba(212, 168, 67, 0.45);
+  box-shadow: var(--shadow-md);
+}
+
+.portal-booking-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.portal-booking-ref {
+  font-family: var(--font-heading);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.portal-booking-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: 0.88rem;
+  color: var(--gray-500);
+  margin-bottom: 10px;
+}
+
+.portal-booking-purpose {
+  font-size: 0.88rem;
+  color: var(--navy);
+  margin: 0 0 10px;
+  line-height: 1.5;
+}
+
+.portal-booking-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 10px;
+  border-top: 1px solid var(--gray-100);
+}
+
+.portal-empty-state {
+  text-align: center;
+  padding: var(--space-2xl) var(--space-lg);
+  background: var(--off-white);
+  border: 1px dashed var(--gray-200);
+  border-radius: var(--radius-lg);
+  color: var(--gray-400);
+}
+
+.portal-empty-state h3 {
+  font-family: var(--font-heading);
+  color: var(--navy);
+  margin-bottom: 6px;
+}
+
+/* Calendar Toolbar inside Portal */
+.portal-cal-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: var(--space-md);
+}
+
+.portal-cal-scope {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-md);
+  background: var(--off-white);
+  border: 1px solid var(--gray-200);
+}
+
+.portal-cal-scope-btn {
+  padding: 0.45rem 0.9rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--gray-500);
+  background: transparent;
+  cursor: pointer;
+  transition: var(--transition-fast);
+}
+
+.portal-cal-scope-btn.active {
+  background: var(--navy);
+  color: var(--white);
+}
+
+/* Profile & Password Grid */
+.portal-profile-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: var(--space-lg);
+  align-items: start;
+}
+
+.portal-feedback-banner {
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  font-size: 0.86rem;
+  font-weight: 600;
+  margin-bottom: var(--space-md);
+  display: none;
+}
+
+.portal-feedback-banner.is-success {
+  display: block;
+  background: #ecfdf5;
+  border: 1px solid rgba(22, 163, 74, 0.35);
+  color: #166534;
+}
+
+.portal-feedback-banner.is-error {
+  display: block;
+  background: #fef2f2;
+  border: 1px solid rgba(220, 38, 38, 0.35);
+  color: #991b1b;
+}
+
+@media (max-width: 960px) {
+  .portal-kpi-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .portal-profile-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .portal-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .portal-tabs {
+    flex-direction: column;
+  }
+}

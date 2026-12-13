@@ -15,11 +15,19 @@ class PageController extends Controller
     }
 
     /**
-     * Render the requester portal (auth gate, booking forms, receipt upload, My Bookings, and PDF link view).
+     * Render the booking page (auth gate, booking forms, receipt upload, My Bookings, and PDF link view).
      */
     public function booking(): View
     {
         return view('booking');
+    }
+
+    /**
+     * Render the dedicated Requester Portal (Sign In/Register, My Reservations, Live Calendar, Profile & Password).
+     */
+    public function portal(): View
+    {
+        return view('portal');
     }
 
     /**

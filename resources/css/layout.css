@@ -129,6 +129,47 @@
   display: none !important;
 }
 
+.nav-login-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0.44rem 1.05rem !important;
+  border-radius: var(--radius-md);
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--white) !important;
+  font-weight: 600 !important;
+  font-size: 0.85rem !important;
+  transition: var(--transition) !important;
+}
+
+.nav-login-btn::after {
+  display: none !important;
+}
+
+.nav-login-btn:hover,
+.nav-login-btn.active {
+  border-color: var(--gold);
+  background: rgba(212, 168, 67, 0.14);
+  color: var(--gold-light) !important;
+}
+
+.nav-login-btn.is-authenticated {
+  border-color: rgba(212, 168, 67, 0.65);
+  background: rgba(212, 168, 67, 0.14);
+  color: var(--white) !important;
+}
+
+.nav-login-btn.is-authenticated::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.2);
+  flex-shrink: 0;
+}
+
 /* Mobile menu toggle */
 .nav-toggle {
   display: none;

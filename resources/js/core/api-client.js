@@ -179,8 +179,13 @@
       err.errors = (data && data.errors) ? data.errors : null;
       err.data = data;
 
+      const currentPathname = (typeof window !== 'undefined' && window.location)
+        ? String(window.location.pathname || '').toLowerCase()
+        : '';
+      const isRequesterPage = currentPathname.includes('portal') || currentPathname.includes('booking');
       const isRequesterScope =
         Boolean(options.skipStaffRedirect) ||
+        isRequesterPage ||
         String(path || '').includes('/api/requester') ||
         String(path || '').includes('/api/public');
 
@@ -194,9 +199,9 @@
             }
           } catch (_) {}
         } else if (typeof window !== 'undefined' && window.location) {
-          const pathname = String(window.location.pathname || '').toLowerCase();
+          const pathname = currentPathname;
           const isStaffPage = pathname.includes('dashboard') || pathname.includes('admin');
-          if (isStaffPage) {
+          if (isStaffPage && !pathname.includes('portal')) {
             if (window.Session && typeof window.Session.clear === 'function') {
               window.Session.clear();
             }
