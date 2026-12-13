@@ -401,6 +401,18 @@ test('Important #7c: AddressService restores PSGC dropdowns online so editing #e
   const collected = sandbox.window.AddressService.collect(() => {});
   assert.equal(collected.valid, true);
   assert.match(collected.address, /^456 Rizal Ave\..*Barangay 1.*City of Malaybalay.*Bukidnon.*Northern Mindanao$/);
+
+  // User later edits plain-text address in Portal Profile & Security (addressDetails becomes null)
+  // Stale PSGC dropdowns MUST clear so collect() submits the new saved address instead of stale PSGC!
+  sandbox.window.AddressService.applySavedAddress(
+    null,
+    '789 Sayre Highway, Casisang, Malaybalay City',
+    '789 Sayre Highway, Casisang, Malaybalay City'
+  );
+  assert.equal(els.extRegion.value, '', 'Stale PSGC region must clear when saved profile has plain-text address');
+  const updatedCollected = sandbox.window.AddressService.collect(() => {});
+  assert.equal(updatedCollected.valid, true);
+  assert.equal(updatedCollected.address, '789 Sayre Highway, Casisang, Malaybalay City');
 });
 
 test('Email Verification: RequesterAuthModel.register returns verification metadata and resendVerification posts email', async () => {

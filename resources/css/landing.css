@@ -1,71 +1,144 @@
 /* ============================================================
    LANDING PAGE (resources/css/landing.css)
-   Dealt Layout: hero-photo (clean full-bleed campus photo +
-   solid warm-paper left editorial card, zero scrim/pills),
-   photo-above-body facility cards, stone calendar section
+   Landing-Only Original Deep SIC Navy Navbar & Architectural
+   Split Hero (zero floating box over photo, zero AI slop)
    ============================================================ */
 
 /* ============================================================
-   HERO SECTION — Full-Bleed Campus Photo + Solid Paper Card
+   LANDING-ONLY ORIGINAL DEEP SIC NAVY NAVBAR
+   ============================================================ */
+body.page-home .navbar,
+body.page-home .navbar.scrolled {
+  background: #0a1628;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+body.page-home .nav-brand-name {
+  color: #ffffff;
+}
+
+body.page-home .nav-brand-sub {
+  color: var(--gold-light);
+}
+
+body.page-home .nav-links a {
+  color: #cfd6e2;
+}
+
+body.page-home .nav-links a::after {
+  background: var(--gold-light);
+}
+
+body.page-home .nav-links a:hover,
+body.page-home .nav-links a.active {
+  color: #ffffff;
+}
+
+body.page-home .nav-links a.nav-cta,
+body.page-home .nav-links a.nav-login-btn {
+  background: #f7f6f2;
+  color: #0a1628;
+  border-color: #f7f6f2;
+  font-weight: 600;
+}
+
+body.page-home .nav-links a.nav-cta:hover,
+body.page-home .nav-links a.nav-login-btn:hover,
+body.page-home .nav-links a.nav-cta.active,
+body.page-home .nav-links a.nav-login-btn.active {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #0a1628;
+}
+
+body.page-home .nav-links a.nav-login-btn.is-authenticated {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(212, 178, 98, 0.65);
+  color: #ffffff;
+}
+
+body.page-home .nav-links a.nav-login-btn.is-authenticated:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: var(--gold-light);
+  color: #ffffff;
+}
+
+body.page-home .nav-toggle {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+body.page-home .nav-toggle:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+body.page-home .nav-toggle span {
+  background: #ffffff;
+}
+
+body.page-home .navbar a:focus-visible,
+body.page-home .navbar button:focus-visible {
+  outline-color: var(--gold-light);
+}
+
+/* ============================================================
+   HERO SECTION — Architectural Edge-to-Edge SIC Navy Split
    ============================================================ */
 .hero {
-  position: relative;
   margin-top: 72px;
-  min-height: clamp(500px, calc(100svh - 72px), 680px);
+  min-height: clamp(480px, calc(86svh - 72px), 640px);
+  display: grid;
+  grid-template-columns: minmax(430px, 47%) 1fr;
+  background: #0a1628;
+  border-bottom: 1px solid var(--p-line);
+  overflow: hidden;
+}
+
+.hero-panel {
   display: flex;
   align-items: center;
-  overflow: hidden;
-  padding: clamp(32px, 4.5vw, 56px) 0;
-  background: var(--p-surface);
-  border-bottom: 1px solid var(--p-line);
-}
-
-.hero-bg {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-}
-
-.hero-bg img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 62% 30%;
-  display: block;
-}
-
-.hero-container {
-  position: relative;
-  z-index: 2;
+  background: #0a1628;
+  padding: clamp(44px, 5vw, 72px) clamp(28px, 4vw, 56px) clamp(44px, 5vw, 72px) max(var(--space-lg), calc((100vw - 1200px) / 2 + var(--space-lg)));
+  border-right: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .hero-content {
-  max-width: 540px;
+  max-width: 490px;
+  width: 100%;
   text-align: left;
-  padding: clamp(28px, 3.6vw, 44px);
-  background: var(--p-bg);
-  border: 1px solid var(--p-line);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.hero-kicker {
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gold-light);
+  margin: 0 0 1rem;
 }
 
 .hero h1 {
   font-family: var(--font-heading);
-  font-size: clamp(2.25rem, 4.2vw, 3.35rem);
+  font-size: clamp(2.25rem, 3.8vw, 3.3rem);
   font-weight: 400;
-  color: var(--p-ink);
-  line-height: 1.05;
+  color: #ffffff;
+  line-height: 1.06;
   letter-spacing: -0.036em;
-  margin-bottom: 1rem;
+  margin-bottom: 1.1rem;
   text-wrap: balance;
 }
 
 .hero-lead {
   font-size: 1.02rem;
-  color: var(--p-muted);
+  color: #cfd6e2;
   max-width: 46ch;
-  margin: 0 0 1.75rem;
-  line-height: 1.6;
+  margin: 0 0 1.85rem;
+  line-height: 1.62;
   text-wrap: pretty;
 }
 
@@ -74,6 +147,52 @@
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+.hero-btn-primary {
+  background: #f7f6f2;
+  color: #0a1628;
+  border: 1px solid #f7f6f2;
+  font-weight: 600;
+}
+
+.hero-btn-primary:hover:not(:disabled) {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #0a1628;
+}
+
+.hero-btn-secondary {
+  background: transparent;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  font-weight: 500;
+}
+
+.hero-btn-secondary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.65);
+  color: #ffffff;
+}
+
+.hero-panel a:focus-visible {
+  outline: 2px solid var(--gold-light);
+  outline-offset: 2px;
+}
+
+.hero-media {
+  position: relative;
+  min-height: 100%;
+  background: #0e2244;
+  overflow: hidden;
+}
+
+.hero-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 62% 24%;
+  display: block;
 }
 
 /* ============================================================
@@ -813,27 +932,44 @@
   margin: 0 !important;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 960px) {
   .hero {
-    margin-top: 58px;
+    grid-template-columns: 1fr;
     min-height: auto;
-    padding: 20px 0 28px;
   }
 
-  .hero-bg {
-    position: relative;
-    height: 240px;
-    margin-bottom: -24px;
+  .hero-media {
+    order: -1;
+    height: clamp(220px, 42vw, 340px);
   }
 
-  .hero {
-    display: block;
-    padding-top: 0;
+  .hero-panel {
+    border-right: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 36px var(--space-lg) 44px;
   }
 
   .hero-content {
     max-width: 100%;
-    padding: 24px 20px;
+  }
+}
+
+@media (max-width: 768px) {
+  body.page-home .nav-links {
+    background: #0d1d35;
+    border-color: rgba(255, 255, 255, 0.16);
+  }
+
+  body.page-home .nav-links a:hover:not(.nav-cta):not(.nav-login-btn) {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .hero {
+    margin-top: 58px;
+  }
+
+  .hero-panel {
+    padding: 30px var(--space-md) 38px;
   }
 
   .hero-actions {

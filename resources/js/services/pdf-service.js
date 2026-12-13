@@ -36,6 +36,7 @@
     vpAdminFinance: ''
   };
   let signatoriesLoaded = false;
+  let signatoriesListenerStarted = false;
 
   function applySignatoriesData(raw) {
     const d = raw || {};
@@ -64,6 +65,8 @@
   }
 
   function initSignatoriesListener() {
+    if (signatoriesListenerStarted) return;
+    signatoriesListenerStarted = true;
     if (typeof SettingsModel !== 'undefined' && typeof SettingsModel.listenSignatories === 'function') {
       SettingsModel.listenSignatories(applySignatoriesData);
     }

@@ -29,10 +29,15 @@
   let testingMode = Boolean(window.SIC_TESTING_MODE);
   let unsubCampusSchedule = null;
 
-  // ---- Safe Post-Login Redirect Whitelist & Verification Banner ----
+  // ---- Safe Post-Login Redirect Whitelist & Deep-Link Params ----
   const urlParams = new URLSearchParams(window.location.search);
   const nextParam = String(urlParams.get('next') || '').trim().toLowerCase();
   const verifiedParam = String(urlParams.get('verified') || '').trim().toLowerCase();
+  const initialTabParam = String(urlParams.get('tab') || '').trim().toLowerCase();
+  const initialDateParam = String(urlParams.get('date') || '').trim();
+  const initialFacilityParam = String(urlParams.get('facility') || '').trim();
+  const initialRefParam = String(urlParams.get('ref') || '').trim().toUpperCase();
+  let initialDeepLinkApplied = false;
   let pendingVerificationEmail = '';
   let modalResendTimer = null;
   let inlineResendTimer = null;
@@ -51,9 +56,15 @@
       : (user || {});
   }
 
-  function broadcastAuthChanged(user) {
+  function broadcastAuthChanged(user, meta = {}) {
     try {
-      window.dispatchEvent(new CustomEvent('sic:requester-auth-changed', { detail: { user } }));
+      window.dispatchEvent(new CustomEvent('sic:requester-auth-changed', {
+        detail: {
+          user,
+          source: 'portal',
+          profileUpdated: Boolean(meta && meta.profileUpdated)
+        }
+      }));
     } catch (_) {}
   }
 
@@ -117,10 +128,13 @@
   const kpiApprovedEl    = document.getElementById('kpiApproved');
   const kpiRejectedEl    = document.getElementById('kpiRejected');
 
-  const portalTabBtns    = document.querySelectorAll('.portal-tab-btn');
+  const portalTabBtns     = document.querySelectorAll('.portal-tab-btn');
+  const portalNewBookBtn  = document.getElementById('portalNewBookingBtn');
   const panelReservations = document.getElementById('portalReservationsPanel');
-  const panelCalendar    = document.getElementById('portalCalendarPanel');
-  const panelProfile     = document.getElementById('portalProfilePanel');
+  const panelNewBooking   = document.getElementById('portalNewBookingPanel');
+  const panelReceipt      = document.getElementById('portalReceiptPanel');
+  const panelCalendar     = document.getElementById('portalCalendarPanel');
+  const panelProfile      = document.getElementById('portalProfilePanel');
 
   const searchInput      = document.getElementById('portalSearchInput');
   const filterPillsWrap  = document.getElementById('portalStatusFilters');
@@ -473,6 +487,14 @@
       title: 'My Reservations',
       subtitle: 'Track your booking requests, status updates, and approved forms.'
     },
+    newBooking: {
+      title: 'New Reservation',
+      subtitle: 'Submit a new facility, classroom, equipment, or vehicle booking using your saved requester profile.'
+    },
+    receipt: {
+      title: 'Upload Payment Receipt',
+      subtitle: 'Submit your Business Office official payment receipt for External reservation review.'
+    },
     calendar: {
       title: 'Live Calendar',
       subtitle: 'Browse campus availability and click any open date for an express reservation.'
@@ -483,28 +505,50 @@
     }
   };
 
-  function switchPortalTab(tab) {
-    activePortalTab = tab;
+  function isCurrentRequesterExternal() {
+    if (!currentRequester) return false;
+    return getProfileData(currentRequester).requesterType === 'External';
+  }
+
+  function switchPortalTab(tab, options = {}) {
+    let targetTab = tab;
+    if (targetTab === 'receipt' && !isCurrentRequesterExternal()) {
+      targetTab = 'newBooking';
+    }
+    activePortalTab = targetTab;
+
     portalTabBtns.forEach(btn => {
-      const match = btn.dataset.portalTab === tab;
+      const match = btn.dataset.portalTab === targetTab;
       btn.classList.toggle('active', match);
       if (match) btn.setAttribute('aria-current', 'page');
       else btn.removeAttribute('aria-current');
     });
 
-    if (panelReservations) panelReservations.style.display = tab === 'reservations' ? 'block' : 'none';
-    if (panelCalendar) panelCalendar.style.display = tab === 'calendar' ? 'block' : 'none';
-    if (panelProfile) panelProfile.style.display = tab === 'profile' ? 'block' : 'none';
+    if (panelReservations) panelReservations.style.display = targetTab === 'reservations' ? 'block' : 'none';
+    if (panelNewBooking) panelNewBooking.style.display = targetTab === 'newBooking' ? 'block' : 'none';
+    if (panelReceipt) panelReceipt.style.display = targetTab === 'receipt' ? 'block' : 'none';
+    if (panelCalendar) panelCalendar.style.display = targetTab === 'calendar' ? 'block' : 'none';
+    if (panelProfile) panelProfile.style.display = targetTab === 'profile' ? 'block' : 'none';
 
-    const meta = PORTAL_VIEW_META[tab] || PORTAL_VIEW_META.reservations;
+    const meta = PORTAL_VIEW_META[targetTab] || PORTAL_VIEW_META.reservations;
     if (portalTopbarTitle) portalTopbarTitle.textContent = meta.title;
     if (portalTopbarSubtitle) portalTopbarSubtitle.textContent = meta.subtitle;
+    if (portalNewBookBtn) {
+      portalNewBookBtn.style.display = targetTab === 'newBooking' ? 'none' : '';
+    }
 
     if (window.innerWidth <= 1024) {
       setPortalSidebarOpen(false);
     }
 
-    if (tab === 'calendar') {
+    if (targetTab === 'newBooking' && window.PortalBookingBridge && typeof window.PortalBookingBridge.prepareNewBooking === 'function') {
+      window.PortalBookingBridge.prepareNewBooking({
+        date: options.date || '',
+        facility: options.facility || ''
+      });
+    } else if (targetTab === 'receipt' && window.PortalBookingBridge && typeof window.PortalBookingBridge.prepareReceiptUpload === 'function') {
+      window.PortalBookingBridge.prepareReceiptUpload(options.ref || '');
+    } else if (targetTab === 'calendar') {
       ensureCalendarInitialized();
       if (portalCalendar && typeof portalCalendar.updateSize === 'function') {
         setTimeout(() => {
@@ -512,11 +556,19 @@
         }, 30);
       }
     }
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
+
+  window.switchPortalTab = switchPortalTab;
 
   portalTabBtns.forEach(btn => {
     btn.addEventListener('click', () => switchPortalTab(btn.dataset.portalTab));
   });
+
+  if (portalNewBookBtn) {
+    portalNewBookBtn.addEventListener('click', () => switchPortalTab('newBooking'));
+  }
 
   // ---- KPI & My Reservations Rendering ----
   function updateKpis(bookings) {
@@ -578,10 +630,9 @@
 
     if (filtered.length === 0) {
       const hasAny = (myBookings || []).length > 0;
-      const bookUrl = window.ApiClient ? ApiClient.url('booking') : '/booking';
       bookingsListEl.innerHTML = hasAny
         ? `<div class="portal-empty-state"><h3>No Matching Reservations</h3><p>Try clearing your search text or selecting another status filter.</p></div>`
-        : `<div class="portal-empty-state"><h3>No Reservations Yet</h3><p style="margin-bottom:var(--space-md);">Submit your first campus facility, classroom, vehicle, or equipment request in seconds.</p><a href="${Utils.escapeHtml(bookUrl)}" class="btn btn-primary">+ Make a Reservation</a></div>`;
+        : `<div class="portal-empty-state"><h3>No Reservations Yet</h3><p style="margin-bottom:var(--space-md);">Submit your first campus facility, classroom, vehicle, or equipment request right inside your portal.</p><button type="button" class="btn btn-primary" data-portal-action="new-booking">+ Make a Reservation</button></div>`;
       return;
     }
 
@@ -637,6 +688,9 @@
 
   async function loadMyBookings() {
     if (!currentRequester) return;
+    if (myBookings.length === 0 && bookingsListEl) {
+      bookingsListEl.innerHTML = '<p class="portal-loading-text">Loading your reservations&hellip;</p>';
+    }
     try {
       const list = await RequesterAuthModel.getMyBookings();
       myBookings = Array.isArray(list) ? list : [];
@@ -688,17 +742,20 @@
       if (!btn) return;
       const action = btn.dataset.portalAction;
 
+      if (action === 'new-booking') {
+        switchPortalTab('newBooking');
+        return;
+      }
+
       if (action === 'upload-receipt') {
         const ref = btn.dataset.ref || '';
-        const rel = `booking?tab=receipt&ref=${encodeURIComponent(ref)}`;
-        window.location.href = window.ApiClient ? ApiClient.url(rel) : `/${rel}`;
+        switchPortalTab('receipt', { ref });
         return;
       }
 
       if (action === 'book-again') {
         const fac = btn.dataset.facility || '';
-        const rel = `booking?facility=${encodeURIComponent(fac)}`;
-        window.location.href = window.ApiClient ? ApiClient.url(rel) : `/${rel}`;
+        switchPortalTab('newBooking', { facility: fac });
         return;
       }
 
@@ -728,8 +785,8 @@
 
   window.goToBooking = function (date, facilityEncoded) {
     const facility = decodeURIComponent(facilityEncoded || '');
-    const rel = `booking?date=${encodeURIComponent(date)}&facility=${encodeURIComponent(facility)}`;
-    window.location.href = window.ApiClient ? ApiClient.url(rel) : `/${rel}`;
+    closeDateAvailModal();
+    switchPortalTab('newBooking', { date, facility });
   };
 
   ['eventModal', 'dateAvailModal'].forEach(id => {
@@ -965,7 +1022,7 @@
           currentRequester = updated;
           renderWelcomeHeader(updated);
           populateProfileForm(updated);
-          broadcastAuthChanged(updated);
+          broadcastAuthChanged(updated, { profileUpdated: true });
         }
         showFeedback(profileFeedback, 'Profile saved! Your updated details will auto-fill on your next booking.', true);
       } catch (err) {
@@ -1074,6 +1131,19 @@
     renderWelcomeHeader(user);
     populateProfileForm(user);
     loadMyBookings();
+
+    if (!initialDeepLinkApplied) {
+      initialDeepLinkApplied = true;
+      if (initialTabParam === 'newbooking' || initialDateParam || initialFacilityParam) {
+        switchPortalTab('newBooking', { date: initialDateParam, facility: initialFacilityParam });
+      } else if (initialTabParam === 'receipt' && isCurrentRequesterExternal()) {
+        switchPortalTab('receipt', { ref: initialRefParam });
+      } else if (initialTabParam === 'calendar') {
+        switchPortalTab('calendar');
+      } else if (initialTabParam === 'profile') {
+        switchPortalTab('profile');
+      }
+    }
   }
 
   function handleSignedOut(revoked = false, customMsg = '') {
@@ -1083,6 +1153,10 @@
     activeStatusFilter = 'all';
     setPortalSidebarOpen(false);
     document.body.classList.remove('portal-authenticated');
+    updateKpis([]);
+    if (bookingsListEl) {
+      bookingsListEl.innerHTML = '<p class="portal-loading-text">Loading your reservations&hellip;</p>';
+    }
     if (searchInput) searchInput.value = '';
     if (filterPillsWrap) {
       filterPillsWrap.querySelectorAll('.portal-filter-pill').forEach(pill => {
@@ -1091,6 +1165,7 @@
     }
     showFeedback(profileFeedback, '', false);
     showFeedback(passwordFeedback, '', false);
+    if (profileForm) profileForm.reset();
     if (passwordForm) passwordForm.reset();
     switchPortalTab('reservations');
     setCalendarScope('all');
@@ -1269,6 +1344,20 @@
 
   window.addEventListener('sic:requester-revoked', () => {
     handleSignedOut(true);
+  });
+
+  window.addEventListener('sic:portal-bookings-dirty', () => {
+    if (currentRequester) {
+      loadMyBookings();
+    }
+  });
+
+  window.addEventListener('sic:requester-auth-changed', (ev) => {
+    const detail = ev && ev.detail ? ev.detail : {};
+    if (detail.source !== 'booking' || !detail.user) return;
+    currentRequester = detail.user;
+    renderWelcomeHeader(detail.user);
+    populateProfileForm(detail.user);
   });
 
   // ---- Boot ----

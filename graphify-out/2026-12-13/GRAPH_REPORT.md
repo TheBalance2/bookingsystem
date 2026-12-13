@@ -1,12 +1,12 @@
 # Graph Report - bookingsystem  (2026-12-13)
 
 ## Corpus Check
-- 477 files · ~1,143,709 words
+- 477 files · ~1,144,050 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 113 file(s) not represented in the graph (top: .css 92, (none) 17, .example 2)
 
 ## Summary
-- 4232 nodes · 8781 edges · 248 communities (193 shown, 55 thin omitted)
+- 4232 nodes · 8782 edges · 248 communities (193 shown, 55 thin omitted)
 - Extraction: 90% EXTRACTED · 10% INFERRED · 0% AMBIGUOUS · INFERRED: 854 edges (avg confidence: 0.89)
 - Token cost: 0 input · 0 output
 
@@ -236,16 +236,16 @@
 10. `mountGlobe()` - 38 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `C. Chapter 2: Review of Related Literature and Systems (`pp. 17 – 24`)` --references--> `ConflictDetectionService`  [INFERRED]
-  CAPSTONE_PAPER_REVISION_GUIDE.md → app/Services/ConflictDetectionService.php
-- `Blade Templates & Compiled Assets (`resources/views/`, `resources/css/`, `public/dist/`)` --references--> `ReservationNotificationMail`  [INFERRED]
-  DEFENSE_STUDY_GUIDE.md → app/Mail/ReservationNotificationMail.php
-- `Approach 1: Hybrid Laravel Backend + Blade Page Shells + Existing JS/Vue Frontend via `fetch()` Models *(Chosen)*` --references--> `BookingResource`  [INFERRED]
-  docs/superpowers/specs/2026-12-08-laravel-mysql-migration-design.md → app/Http/Resources/BookingResource.php
-- `Laravel Infrastructure Tables (5) & Private File Storage` --references--> `MediaController`  [INFERRED]
-  SYSTEM_TECHNICAL_GUIDE.md → app/Http/Controllers/MediaController.php
 - `Flow 4: Approving, Denying & Managing Accounts (`/dashboard`)` --references--> `UserController`  [INFERRED]
   DEFENSE_STUDY_GUIDE.md → app/Http/Controllers/UserController.php
+- `Approach 1: Hybrid Laravel Backend + Blade Page Shells + Existing JS/Vue Frontend via `fetch()` Models *(Chosen)*` --references--> `BookingResource`  [INFERRED]
+  docs/superpowers/specs/2026-12-08-laravel-mysql-migration-design.md → app/Http/Resources/BookingResource.php
+- `3. `facilities`` --references--> `Classroom`  [INFERRED]
+  docs/superpowers/specs/2026-12-08-laravel-mysql-migration-design.md → app/Models/Classroom.php
+- `Q2: *"How does dual-guard authentication keep Requesters and Staff completely separate?"*` --references--> `GuardSessionAuthorizer`  [INFERRED]
+  SYSTEM_TECHNICAL_GUIDE.md → app/Support/GuardSessionAuthorizer.php
+- `Blade Templates & Compiled Assets (`resources/views/`, `resources/css/`, `public/dist/`)` --references--> `ReservationNotificationMail`  [INFERRED]
+  DEFENSE_STUDY_GUIDE.md → app/Mail/ReservationNotificationMail.php
 
 ## Import Cycles
 - None detected.
@@ -429,8 +429,8 @@ Cohesion: 0.09
 Nodes (24): applyDateRangeMinConstraints(), checkConflictAndRender(), getCheckedEquipment(), handleExtLoiFileChange(), hasPdfMagicBytes(), isAllowedDate(), isPdfFile(), linkDateRange() (+16 more)
 
 ### Community 44 - "BookingResource"
-Cohesion: 0.07
-Nodes (26): ClassroomController, {closure#1}(), {closure#2}(), BookingResource, Classroom, 10. `bookings`, 11. `booking_vehicles` (Pivot Table), 12. `booking_equipments` (Pivot Table) (+18 more)
+Cohesion: 0.08
+Nodes (23): {closure#2}(), BookingResource, 10. `bookings`, 11. `booking_vehicles` (Pivot Table), 12. `booking_equipments` (Pivot Table), 13. `activity_logs` (Immutable Audit Trail), 14. `settings`, 2. `requester_profiles` (1:1 Normalized Profile for Internal & External Requesters) (+15 more)
 
 ### Community 45 - "frag"
 Cohesion: 0.11
@@ -493,8 +493,8 @@ Cohesion: 0.10
 Nodes (6): {closure#1}(), RequesterAuthController, {closure#1}(), {closure#1}(), User, GuardSessionAuthorizer
 
 ### Community 61 - "User"
-Cohesion: 0.08
-Nodes (6): {closure#1}(), {closure#2}(), {closure#3}(), DatabaseSeeder, SicDefaultDataSeeder, RequesterEmailVerificationTest
+Cohesion: 0.07
+Nodes (8): {closure#1}(), {closure#2}(), {closure#1}(), {closure#2}(), {closure#3}(), DatabaseSeeder, SicDefaultDataSeeder, RequesterEmailVerificationTest
 
 ### Community 62 - "Block 1: The 6 Code Patterns Used Everywhere"
 Cohesion: 0.25
@@ -853,8 +853,8 @@ Cohesion: 0.19
 Nodes (11): DARK, deal(), FLAT_TYPES, HERE, OWN_LOUD, random(), roleOf(), strHash() (+3 more)
 
 ### Community 156 - "BookingController"
-Cohesion: 0.05
-Nodes (13): BookingController, {closure#1}(), {closure#5}(), {closure#6}(), {closure#7}(), {closure#8}(), {closure#9}(), {closure#1}() (+5 more)
+Cohesion: 0.06
+Nodes (11): BookingController, {closure#1}(), {closure#5}(), {closure#6}(), {closure#7}(), {closure#8}(), {closure#9}(), UpdateBookingStatusRequest (+3 more)
 
 ### Community 157 - "_print-core/auto.js"
 Cohesion: 0.47
@@ -901,8 +901,8 @@ Cohesion: 0.33
 Nodes (6): freshProfile(), inProject(), opt(), profileBase(), roundsArg(), str()
 
 ### Community 168 - "Illuminate\Http\Request"
-Cohesion: 0.07
-Nodes (18): ActivityLogController, Controller, {closure#1}(), DepartmentController, {closure#1}(), DriverController, {closure#1}(), EquipmentController (+10 more)
+Cohesion: 0.05
+Nodes (21): ActivityLogController, ClassroomController, {closure#1}(), Controller, {closure#1}(), DepartmentController, {closure#1}(), DriverController (+13 more)
 
 ### Community 169 - "scripts"
 Cohesion: 0.33
@@ -1033,7 +1033,7 @@ Nodes (3): EFFECT_LABEL, PAPERS, EFFECTS
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `init()` connect `init` to `loop`?**
-  _High betweenness centrality (0.351) - this node is a cross-community bridge._
+  _High betweenness centrality (0.308) - this node is a cross-community bridge._
 - **Are the 51 inferred relationships involving `lib()` (e.g. with `arrive()` and `audit()`) actually correct?**
   _`lib()` has 51 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `{ color, normalizePalette, readPalette, GLSL_LIB }`, `External Reservation Review Workflow`, `Internal Reservation Review Workflow` to the rest of the system?**
@@ -1041,7 +1041,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `lib` be split into smaller, more focused modules?**
   _Cohesion score 0.05791505791505792 - nodes in this community are weakly interconnected._
 - **Why does `now()` connect `init` to `EnsureActiveRequester`, `Booking`?**
-  _High betweenness centrality (0.350) - this node is a cross-community bridge._
+  _High betweenness centrality (0.308) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `shader()` (e.g. with `fx.js` and `draw()`) actually correct?**
   _`shader()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **Should `reports-app.js` be split into smaller, more focused modules?**
