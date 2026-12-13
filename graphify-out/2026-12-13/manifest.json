@@ -18,27 +18,27 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1797122289.3469374,
-    "seen": 1797122407.833791,
-    "ast_hash": "a605de9b800ffce160a4c7188f26a7b2",
+    "mtime": 1797137317.48446,
+    "seen": 1797137385.827069,
+    "ast_hash": "241d1e9bb9cac72f78e2793e90a5c4e9",
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1797119895.0603426,
-    "seen": 1797120103.9436314,
+    "mtime": 1797123137.7290227,
+    "seen": 1797137385.7783017,
     "ast_hash": "223140478e9063ba7cc0342219274760",
     "semantic_hash": ""
   },
   "scripts/build-prod.js": {
-    "mtime": 1797119894.9982927,
-    "seen": 1797120103.9437118,
-    "ast_hash": "acf3fe6d524fba9269c115da887c123c",
+    "mtime": 1797137180.673281,
+    "seen": 1797137385.778426,
+    "ast_hash": "69b9a43198c45d09ce046d32ae49f380",
     "semantic_hash": ""
   },
   "SYSTEM_TECHNICAL_GUIDE.md": {
-    "mtime": 1797121555.3081167,
-    "seen": 1797121578.8452964,
-    "ast_hash": "65f1234fd015c4f09581d089a01011ce",
+    "mtime": 1797137351.532279,
+    "seen": 1797137385.8270717,
+    "ast_hash": "1510350a62a881fd791670c78a4e5dbd",
     "semantic_hash": ""
   },
   "scripts/tests/test-admin-ux-improvements.js": {
@@ -66,9 +66,9 @@
     "semantic_hash": ""
   },
   "DEFENSE_STUDY_GUIDE.md": {
-    "mtime": 1797121555.408886,
-    "seen": 1797121578.845013,
-    "ast_hash": "fd36743c42b1faa2834d1e309bdb0d4e",
+    "mtime": 1797137351.54285,
+    "seen": 1797137385.826783,
+    "ast_hash": "1fa85fb57f1de9a2baa214d45c8f594d",
     "semantic_hash": ""
   },
   "scripts/tests/test-activity-logs-pagination.js": {
@@ -1776,524 +1776,524 @@
     "semantic_hash": ""
   },
   "app/Http/Controllers/Controller.php": {
-    "mtime": 1796804628.7539365,
-    "seen": 1796804857.682578,
+    "mtime": 1797123137.4601264,
+    "seen": 1797137385.77818,
     "ast_hash": "af88359886a82f236fc5ff60306b37bb",
     "semantic_hash": ""
   },
   "app/Models/ActivityLog.php": {
-    "mtime": 1796801997.9733381,
-    "seen": 1796802235.2457435,
+    "mtime": 1797123137.478859,
+    "seen": 1797137385.7782266,
     "ast_hash": "cc64ea5e83b1d958261060ff6f48dae1",
     "semantic_hash": ""
   },
   "app/Models/Booking.php": {
-    "mtime": 1797122253.5867867,
-    "seen": 1797122407.7597613,
+    "mtime": 1797123137.4804075,
+    "seen": 1797137385.7782285,
     "ast_hash": "fa00e55639e911ccd0727d2faed472ba",
     "semantic_hash": ""
   },
   "app/Models/BookingEquipment.php": {
-    "mtime": 1796801997.8326168,
-    "seen": 1796802235.2457461,
+    "mtime": 1797123137.4804075,
+    "seen": 1797137385.7782302,
     "ast_hash": "56498ba007dacfaf35b0b3cf526590f2",
     "semantic_hash": ""
   },
   "app/Models/BookingVehicle.php": {
-    "mtime": 1796801997.7160263,
-    "seen": 1796802235.2457478,
+    "mtime": 1797123137.4804075,
+    "seen": 1797137385.7782319,
     "ast_hash": "e86e15abbe62902879593d579204ceec",
     "semantic_hash": ""
   },
   "app/Models/Classroom.php": {
-    "mtime": 1796801976.3191533,
-    "seen": 1796802235.245749,
+    "mtime": 1797123137.481881,
+    "seen": 1797137385.7782335,
     "ast_hash": "c9e26824b23430b971db155579560980",
     "semantic_hash": ""
   },
   "app/Models/Department.php": {
-    "mtime": 1796902023.6110842,
-    "seen": 1796902245.1736133,
+    "mtime": 1797123137.481881,
+    "seen": 1797137385.7782354,
     "ast_hash": "3eae368348621407b8cc5adf4a68005e",
     "semantic_hash": ""
   },
   "app/Models/Driver.php": {
-    "mtime": 1796801976.5278895,
-    "seen": 1796802235.245752,
+    "mtime": 1797123137.481881,
+    "seen": 1797137385.778237,
     "ast_hash": "75b356fd90d3c6128283b263e086700c",
     "semantic_hash": ""
   },
   "app/Models/Equipment.php": {
-    "mtime": 1796801976.8062553,
-    "seen": 1796802235.2457545,
+    "mtime": 1797123137.4836805,
+    "seen": 1797137385.7782388,
     "ast_hash": "382023ba46816a625198846202fd4e32",
     "semantic_hash": ""
   },
   "app/Models/Facility.php": {
-    "mtime": 1796801976.0848243,
-    "seen": 1796802235.2457569,
+    "mtime": 1797123137.4836805,
+    "seen": 1797137385.7782404,
     "ast_hash": "1515e31052181e24c24b850893f3e6da",
     "semantic_hash": ""
   },
   "app/Models/FacilityImage.php": {
-    "mtime": 1796801976.2111957,
-    "seen": 1796802235.2457597,
+    "mtime": 1797123137.4851956,
+    "seen": 1797137385.7782423,
     "ast_hash": "ea76eb7af8f765c066199b1200e613a2",
     "semantic_hash": ""
   },
   "app/Models/Setting.php": {
-    "mtime": 1796801998.068544,
-    "seen": 1796802235.2457623,
+    "mtime": 1797123137.4851956,
+    "seen": 1797137385.7782454,
     "ast_hash": "f341965536efe3fa748803b343d76f5b",
     "semantic_hash": ""
   },
   "app/Models/User.php": {
-    "mtime": 1796902023.5131996,
-    "seen": 1796902245.1736374,
+    "mtime": 1797123137.4867508,
+    "seen": 1797137385.7782469,
     "ast_hash": "a2d2e91cc3a46b32f4d85cb0635361e5",
     "semantic_hash": ""
   },
   "app/Models/Vehicle.php": {
-    "mtime": 1796801976.4179325,
-    "seen": 1796802235.2457654,
+    "mtime": 1797123137.4867508,
+    "seen": 1797137385.778249,
     "ast_hash": "420402aac89938a094d62efc96f5506e",
     "semantic_hash": ""
   },
   "app/Providers/AppServiceProvider.php": {
-    "mtime": 1737752106.0,
-    "seen": 1796802235.2457669,
+    "mtime": 1797123137.488301,
+    "seen": 1797137385.7782507,
     "ast_hash": "c0094f35cad6bba7636002a62186dae4",
     "semantic_hash": ""
   },
   "artisan": {
-    "mtime": 1737752106.0,
-    "seen": 1796802235.2457685,
+    "mtime": 1797123137.491822,
+    "seen": 1797137385.7782583,
     "ast_hash": "6db4e64ab2d4fa6230e6dad951a79530",
     "semantic_hash": ""
   },
   "bootstrap/app.php": {
-    "mtime": 1796902040.6961756,
-    "seen": 1796902245.173657,
+    "mtime": 1797123137.492827,
+    "seen": 1797137385.7782602,
     "ast_hash": "2a1c8231c5a5d238fd7ee662ce5be977",
     "semantic_hash": ""
   },
   "bootstrap/providers.php": {
-    "mtime": 1737752106.0,
-    "seen": 1796802235.2457712,
+    "mtime": 1797123137.492827,
+    "seen": 1797137385.778262,
     "ast_hash": "d18593472c5e35d8ab5add4240fc95f6",
     "semantic_hash": ""
   },
   "composer.json": {
-    "mtime": 1796711129.7642374,
-    "seen": 1796802235.2457728,
+    "mtime": 1797123137.494381,
+    "seen": 1797137385.7782638,
     "ast_hash": "18423e0b1c154cf73b4e4c68bc6dda43",
     "semantic_hash": ""
   },
   "config/app.php": {
-    "mtime": 1796801537.4006536,
-    "seen": 1796802235.245774,
+    "mtime": 1797123137.4959283,
+    "seen": 1797137385.7782657,
     "ast_hash": "d1a72dfaa365fb450c34e9a60d6705d8",
     "semantic_hash": ""
   },
   "config/auth.php": {
-    "mtime": 1796902040.5542548,
-    "seen": 1796902245.1736686,
+    "mtime": 1797123137.4974802,
+    "seen": 1797137385.7782671,
     "ast_hash": "fd9309397e5c36df97fdbb9b597658f0",
     "semantic_hash": ""
   },
   "config/cache.php": {
-    "mtime": 1737752106.0,
-    "seen": 1796802235.2457767,
+    "mtime": 1797123137.4980185,
+    "seen": 1797137385.7782686,
     "ast_hash": "488b21f09c887ceb3306242d0500736f",
     "semantic_hash": ""
   },
   "config/database.php": {
-    "mtime": 1796801966.031464,
-    "seen": 1796802235.245778,
+    "mtime": 1797123137.4980185,
+    "seen": 1797137385.7782707,
     "ast_hash": "78951af55977271f96e0b83f621013b4",
     "semantic_hash": ""
   },
   "config/filesystems.php": {
-    "mtime": 1737752106.0,
-    "seen": 1796802235.2457798,
+    "mtime": 1797123137.4990292,
+    "seen": 1797137385.7782729,
     "ast_hash": "717e65d7bb8f32a4f298ea769891734a",
     "semantic_hash": ""
   },
   "config/logging.php": {
-    "mtime": 1737752106.0,
-    "seen": 1796802235.245781,
+    "mtime": 1797123137.4990292,
+    "seen": 1797137385.7782743,
     "ast_hash": "fbb56a82ae25fc5d2ce556acf26838ad",
     "semantic_hash": ""
   },
   "config/mail.php": {
-    "mtime": 1737752106.0,
-    "seen": 1796802235.2457826,
+    "mtime": 1797123137.5005727,
+    "seen": 1797137385.7782755,
     "ast_hash": "2dbee371fe64fc29d4447d5b29c2f8e9",
     "semantic_hash": ""
   },
   "config/queue.php": {
-    "mtime": 1737752106.0,
-    "seen": 1796802235.2457838,
+    "mtime": 1797123137.5005727,
+    "seen": 1797137385.7782772,
     "ast_hash": "fa588a4871790fca01d6a90af9208d15",
     "semantic_hash": ""
   },
   "config/services.php": {
-    "mtime": 1737752106.0,
-    "seen": 1796802235.245785,
+    "mtime": 1797123137.5021174,
+    "seen": 1797137385.7782788,
     "ast_hash": "e3185f8bf937203123588b3884abf896",
     "semantic_hash": ""
   },
   "config/session.php": {
-    "mtime": 1737752106.0,
-    "seen": 1796802235.2457864,
+    "mtime": 1797123137.5021174,
+    "seen": 1797137385.778281,
     "ast_hash": "ea6b486e3eb14eb3994165631160bd31",
     "semantic_hash": ""
   },
   "database/factories/UserFactory.php": {
-    "mtime": 1796801998.1579142,
-    "seen": 1796802235.2457879,
+    "mtime": 1797123137.5036726,
+    "seen": 1797137385.7782848,
     "ast_hash": "68fb5e8f0893f3715893cb935cc80d2c",
     "semantic_hash": ""
   },
   "database/migrations/0001_01_01_000000_create_users_table.php": {
-    "mtime": 1796902620.625309,
-    "seen": 1796980394.4498882,
+    "mtime": 1797123137.505224,
+    "seen": 1797137385.778287,
     "ast_hash": "8e04007beb5e5627f4bd23b6bb603fa1",
     "semantic_hash": ""
   },
   "database/migrations/0001_01_01_000001_create_cache_table.php": {
-    "mtime": 1737752106.0,
-    "seen": 1796802235.2457905,
+    "mtime": 1797123137.506758,
+    "seen": 1797137385.7782888,
     "ast_hash": "6803c10a1aa695d40633ec8bea5576d5",
     "semantic_hash": ""
   },
   "database/migrations/2026_12_08_000001_create_catalog_tables.php": {
-    "mtime": 1796801966.1217911,
-    "seen": 1796802235.2457917,
+    "mtime": 1797123137.506758,
+    "seen": 1797137385.7782903,
     "ast_hash": "2324fc031e2d7d6df1841b8ff9cc05d0",
     "semantic_hash": ""
   },
   "database/migrations/2026_12_08_000002_create_bookings_tables.php": {
-    "mtime": 1796801966.1412642,
-    "seen": 1796802235.245793,
+    "mtime": 1797123137.5083075,
+    "seen": 1797137385.778292,
     "ast_hash": "c501a2f79093eb197d63a62b8191fd1d",
     "semantic_hash": ""
   },
   "database/migrations/2026_12_08_000003_create_activity_logs_and_settings_tables.php": {
-    "mtime": 1796801966.1576262,
-    "seen": 1796802235.2457943,
+    "mtime": 1797123137.5083075,
+    "seen": 1797137385.778294,
     "ast_hash": "fa47f624aec83e8450d525133d635ccd",
     "semantic_hash": ""
   },
   "database/seeders/DatabaseSeeder.php": {
-    "mtime": 1796801998.3504853,
-    "seen": 1796802235.2457955,
+    "mtime": 1797123137.5098453,
+    "seen": 1797137385.7782977,
     "ast_hash": "862e90b52566f50269d9d825e933feeb",
     "semantic_hash": ""
   },
   "database/seeders/SicDefaultDataSeeder.php": {
-    "mtime": 1797122253.4509063,
-    "seen": 1797122407.7704413,
+    "mtime": 1797123137.5114064,
+    "seen": 1797137385.7782993,
     "ast_hash": "644d951ab0ee146f2f3636ec31da1416",
     "semantic_hash": ""
   },
   "public/index.php": {
-    "mtime": 1796803054.3958333,
-    "seen": 1796803204.308605,
+    "mtime": 1797123137.7633097,
+    "seen": 1797137385.7783034,
     "ast_hash": "8fdb9ab6af916d1e6dfd9702f0056e29",
     "semantic_hash": ""
   },
   "resources/js/controllers/account-controller.js": {
-    "mtime": 1797119766.7067583,
-    "seen": 1797120103.9436343,
+    "mtime": 1797123137.7727146,
+    "seen": 1797137385.7783053,
     "ast_hash": "ebf0140c81469115f135b7e48c49e0a1",
     "semantic_hash": ""
   },
   "resources/js/controllers/activity-log-controller.js": {
-    "mtime": 1797120564.669061,
-    "seen": 1797120666.175556,
-    "ast_hash": "0719a42f0a943b649b8fb4132b687ce5",
+    "mtime": 1797123137.774278,
+    "seen": 1797137385.778307,
+    "ast_hash": "cc059f175cb58696bd23bd5eaee7244a",
     "semantic_hash": ""
   },
   "resources/js/controllers/booking-controller.js": {
-    "mtime": 1797122289.0868528,
-    "seen": 1797122407.7715623,
-    "ast_hash": "ec9b3dac07e618d543be7459f482ae6d",
+    "mtime": 1797137096.2466874,
+    "seen": 1797137385.7783086,
+    "ast_hash": "0942518c48d07d240a01d51ccec1d42e",
     "semantic_hash": ""
   },
   "resources/js/controllers/calendar-controller.js": {
-    "mtime": 1797119727.4767234,
-    "seen": 1797120103.9436388,
+    "mtime": 1797123137.7758312,
+    "seen": 1797137385.7783103,
     "ast_hash": "8654827fa4b02287d8989b856abda81c",
     "semantic_hash": ""
   },
   "resources/js/controllers/dashboard-controller.js": {
-    "mtime": 1797119735.6288905,
-    "seen": 1797120103.9436402,
-    "ast_hash": "40ed59638aab0b02c0f556ce4abb7cdf",
+    "mtime": 1797123137.7773755,
+    "seen": 1797137385.778312,
+    "ast_hash": "a23301a27b51f7cff7b74de199350d06",
     "semantic_hash": ""
   },
   "resources/js/controllers/data-management-controller.js": {
-    "mtime": 1797122288.68293,
-    "seen": 1797122407.7721317,
+    "mtime": 1797123137.7773755,
+    "seen": 1797137385.7783134,
     "ast_hash": "0fb439e9f4fa89a701e32238ec7db4f3",
     "semantic_hash": ""
   },
   "resources/js/controllers/department-controller.js": {
-    "mtime": 1796363158.5061488,
-    "seen": 1796802235.2458174,
+    "mtime": 1797123137.7789254,
+    "seen": 1797137385.778315,
     "ast_hash": "339c9fced5c8a0118d3e19c4aa12a405",
     "semantic_hash": ""
   },
   "resources/js/controllers/equipment-controller.js": {
-    "mtime": 1797119727.5401673,
-    "seen": 1797120103.9436448,
+    "mtime": 1797123137.7789254,
+    "seen": 1797137385.7783167,
     "ast_hash": "d06ddc9b487a8b75e1c682b9b9bd6d77",
     "semantic_hash": ""
   },
   "resources/js/controllers/facility-controller.js": {
-    "mtime": 1796515710.5155234,
-    "seen": 1796802235.2458327,
+    "mtime": 1797123137.7804723,
+    "seen": 1797137385.7783184,
     "ast_hash": "ab64e088f75ad930372ff5d464b50162",
     "semantic_hash": ""
   },
   "resources/js/controllers/settings-controller.js": {
-    "mtime": 1797119727.5798564,
-    "seen": 1797120103.9436474,
-    "ast_hash": "36b744223aea8212117f931b562d54a4",
+    "mtime": 1797123137.7804723,
+    "seen": 1797137385.7783222,
+    "ast_hash": "b3db5d0b0b0c662fc600e7ce1e6cf5d4",
     "semantic_hash": ""
   },
   "resources/js/controllers/special-booking-controller.js": {
-    "mtime": 1797119727.6097698,
-    "seen": 1797120103.943649,
-    "ast_hash": "17c11c3c0a83a2fcda3b75c7b97e130c",
+    "mtime": 1797123137.7819097,
+    "seen": 1797137385.7783237,
+    "ast_hash": "d1f05ba28e18afe5a428a83bbd196e1e",
     "semantic_hash": ""
   },
   "resources/js/controllers/vehicle-controller.js": {
-    "mtime": 1796363154.1457021,
-    "seen": 1796802235.245837,
+    "mtime": 1797123137.7819097,
+    "seen": 1797137385.7783256,
     "ast_hash": "469e9df73d6beea2859fd7f63c03bd93",
     "semantic_hash": ""
   },
   "resources/js/core/idle-timeout.js": {
-    "mtime": 1797119568.951762,
-    "seen": 1797120103.943653,
+    "mtime": 1797123137.7836432,
+    "seen": 1797137385.7783294,
     "ast_hash": "36ebd82a5609e3531c43c26d2ce44674",
     "semantic_hash": ""
   },
   "resources/js/core/logger.js": {
-    "mtime": 1796101532.7753708,
-    "seen": 1796802235.2458398,
+    "mtime": 1797123137.7836432,
+    "seen": 1797137385.7783308,
     "ast_hash": "e43993e67d649943224024368dd0890b",
     "semantic_hash": ""
   },
   "resources/js/core/navbar.js": {
-    "mtime": 1795672960.8525548,
-    "seen": 1796802235.2458408,
-    "ast_hash": "82f2e701d9cf95684d4c97802bc60ead",
+    "mtime": 1797136768.9657588,
+    "seen": 1797137385.7783327,
+    "ast_hash": "5f060b2e28ce5dd8db96ecce4e66d311",
     "semantic_hash": ""
   },
   "resources/js/core/protect.js": {
-    "mtime": 1796101244.2092464,
-    "seen": 1796802235.2458422,
+    "mtime": 1797123137.7852018,
+    "seen": 1797137385.7783341,
     "ast_hash": "3c04f2b7ef2ecc29b35b74d058e9e262",
     "semantic_hash": ""
   },
   "resources/js/core/session.js": {
-    "mtime": 1797119568.9674325,
-    "seen": 1797120103.9436593,
+    "mtime": 1797123137.7867742,
+    "seen": 1797137385.7783358,
     "ast_hash": "78ddc20f7c91a1143b825db51031fd77",
     "semantic_hash": ""
   },
   "resources/js/core/utils.js": {
-    "mtime": 1797119568.9861822,
-    "seen": 1797120103.9436605,
-    "ast_hash": "e659e2c1f460eaf18405fd34433321de",
+    "mtime": 1797123137.7867742,
+    "seen": 1797137385.7783372,
+    "ast_hash": "d3cb40801fe55d20be60051abdbf403c",
     "semantic_hash": ""
   },
   "resources/js/models/activity-log-model.js": {
-    "mtime": 1797119611.7010095,
-    "seen": 1797120103.943662,
+    "mtime": 1797123137.7883217,
+    "seen": 1797137385.778339,
     "ast_hash": "2c9452938cf554e90332a6b6608b6e5f",
     "semantic_hash": ""
   },
   "resources/js/models/auth-model.js": {
-    "mtime": 1797119611.6313808,
-    "seen": 1797120103.9436631,
+    "mtime": 1797123137.7883217,
+    "seen": 1797137385.7783403,
     "ast_hash": "6ae06c57f5b9bf163908b0fd9c261a15",
     "semantic_hash": ""
   },
   "resources/js/models/booking-model.js": {
-    "mtime": 1797122288.955323,
-    "seen": 1797122407.776491,
+    "mtime": 1797123137.7898655,
+    "seen": 1797137385.7783694,
     "ast_hash": "aa6d2f4c765e097298127a343371ee68",
     "semantic_hash": ""
   },
   "resources/js/models/classroom-model.js": {
-    "mtime": 1797119637.5731027,
-    "seen": 1797120103.943666,
+    "mtime": 1797123137.7918792,
+    "seen": 1797137385.7783718,
     "ast_hash": "638d7415eff5a28f29f35166cdd5bc45",
     "semantic_hash": ""
   },
   "resources/js/models/department-model.js": {
-    "mtime": 1797119637.6421905,
-    "seen": 1797120103.9436672,
+    "mtime": 1797123137.7921884,
+    "seen": 1797137385.7783735,
     "ast_hash": "a3b6c9d62c9643d14316a21e56ed6ccc",
     "semantic_hash": ""
   },
   "resources/js/models/driver-model.js": {
-    "mtime": 1797119637.619917,
-    "seen": 1797120103.9436684,
+    "mtime": 1797123137.7927277,
+    "seen": 1797137385.7783754,
     "ast_hash": "ff27f593631083292666589aa7d363db",
     "semantic_hash": ""
   },
   "resources/js/models/equipment-model.js": {
-    "mtime": 1797119637.6759748,
-    "seen": 1797120103.9436698,
+    "mtime": 1797123137.7927277,
+    "seen": 1797137385.7783773,
     "ast_hash": "1462af2ac591ed43be899095307354a5",
     "semantic_hash": ""
   },
   "resources/js/models/facility-model.js": {
-    "mtime": 1797119637.552519,
-    "seen": 1797120103.943671,
+    "mtime": 1797123137.7942793,
+    "seen": 1797137385.778379,
     "ast_hash": "a0b12f8737cf741494b5470799f47479",
     "semantic_hash": ""
   },
   "resources/js/models/settings-model.js": {
-    "mtime": 1797119611.679977,
-    "seen": 1797120103.9436738,
+    "mtime": 1797123137.7958305,
+    "seen": 1797137385.7783825,
     "ast_hash": "d4503da9f7d58ee83c13fbb0c1b10792",
     "semantic_hash": ""
   },
   "resources/js/models/user-model.js": {
-    "mtime": 1797119611.6552777,
-    "seen": 1797120103.9436748,
+    "mtime": 1797123137.7958305,
+    "seen": 1797137385.7783847,
     "ast_hash": "e725f5a81e0e08df6a4bf360be3ee28c",
     "semantic_hash": ""
   },
   "resources/js/models/vehicle-model.js": {
-    "mtime": 1797119637.5960329,
-    "seen": 1797120103.9436765,
+    "mtime": 1797123137.797371,
+    "seen": 1797137385.7783864,
     "ast_hash": "57e1c0666b19523867bf7a5d9acb2042",
     "semantic_hash": ""
   },
   "resources/js/services/address-service.js": {
-    "mtime": 1794540425.399826,
-    "seen": 1796802235.2458608,
-    "ast_hash": "5b4c8bad2c5cfaa2017fd19da7c50c5b",
+    "mtime": 1797137062.5512245,
+    "seen": 1797137385.778388,
+    "ast_hash": "342051642a45382af0a72852d89060fd",
     "semantic_hash": ""
   },
   "resources/js/services/email-service.js": {
-    "mtime": 1797120564.3422487,
-    "seen": 1797120666.1756055,
+    "mtime": 1797123137.7989435,
+    "seen": 1797137385.77839,
     "ast_hash": "d8ded19ed7a9cc07acc889c7c7fc0ecb",
     "semantic_hash": ""
   },
   "resources/js/services/notification-service.js": {
-    "mtime": 1797119706.8666973,
-    "seen": 1797120103.9436805,
-    "ast_hash": "ffe5dbcd0aaae1d5cd57b1ffcfb969cc",
+    "mtime": 1797123137.800495,
+    "seen": 1797137385.7783918,
+    "ast_hash": "35eaa54b4f62909509821b5e9a638276",
     "semantic_hash": ""
   },
   "resources/js/services/pdf-service.js": {
-    "mtime": 1797122288.8200867,
-    "seen": 1797122407.779829,
+    "mtime": 1797123137.800495,
+    "seen": 1797137385.778393,
     "ast_hash": "ac2305cda6473ba475faa35ebd096f11",
     "semantic_hash": ""
   },
   "resources/js/services/rate-limit-service.js": {
-    "mtime": 1797122289.2131646,
-    "seen": 1797122407.7798324,
+    "mtime": 1797123137.8018448,
+    "seen": 1797137385.7783947,
     "ast_hash": "edeba46dab73469033f68827fa9de07b",
     "semantic_hash": ""
   },
   "resources/js/views/admin-crud-view.js": {
-    "mtime": 1797119727.3311641,
-    "seen": 1797120103.9436843,
-    "ast_hash": "ed4a964f095e7c67c611c68e9c85d361",
+    "mtime": 1797123137.8018448,
+    "seen": 1797137385.7783961,
+    "ast_hash": "44c37b143e537579fd0539c8c276e240",
     "semantic_hash": ""
   },
   "resources/js/views/booking-form-view.js": {
-    "mtime": 1797119727.3618553,
-    "seen": 1797120103.9436855,
-    "ast_hash": "ba61e1189ee74336bf1b59aef30baaa4",
+    "mtime": 1797123137.803424,
+    "seen": 1797137385.778398,
+    "ast_hash": "0269cb40d90f902a23dde6b15b68d18f",
     "semantic_hash": ""
   },
   "resources/js/views/calendar-view.js": {
-    "mtime": 1797119727.3929849,
-    "seen": 1797120103.9436872,
-    "ast_hash": "35168a3934dcab2e8811d2928246cf8b",
+    "mtime": 1797123137.803424,
+    "seen": 1797137385.7783997,
+    "ast_hash": "dda2dee7f230753793a9816ef01590e5",
     "semantic_hash": ""
   },
   "resources/js/views/dashboard-view.js": {
-    "mtime": 1797119727.4215014,
-    "seen": 1797120103.9436915,
-    "ast_hash": "c9c9537485581be9b836e752a610f128",
+    "mtime": 1797123137.8049705,
+    "seen": 1797137385.7784014,
+    "ast_hash": "9aff3f9ecf193890951155e3a55b2967",
     "semantic_hash": ""
   },
   "resources/js/views/ui-view.js": {
-    "mtime": 1797119727.4478168,
-    "seen": 1797120103.9436932,
-    "ast_hash": "71daa15f3dba324f945473a41a58a094",
+    "mtime": 1797123137.806518,
+    "seen": 1797137385.778403,
+    "ast_hash": "93dc0cf383eb0b9617cb85f642523891",
     "semantic_hash": ""
   },
   "resources/js/vue-apps/facilities-app.js": {
-    "mtime": 1797119706.8920722,
-    "seen": 1797120103.9436946,
-    "ast_hash": "85b1f556940356bae74c307de0210342",
+    "mtime": 1797123137.806518,
+    "seen": 1797137385.7784042,
+    "ast_hash": "6051533068fde647e0820a2724cdfaa6",
     "semantic_hash": ""
   },
   "resources/js/vue-apps/login-app.js": {
-    "mtime": 1797119706.915485,
-    "seen": 1797120103.9436958,
+    "mtime": 1797123137.8080587,
+    "seen": 1797137385.7784064,
     "ast_hash": "82552ef4625f4980968e30ee0be675fc",
     "semantic_hash": ""
   },
   "resources/js/vue-apps/reports-app.js": {
-    "mtime": 1796560267.929317,
-    "seen": 1796802235.2458766,
-    "ast_hash": "c9b39743e87b731a04313f0a11a8c72d",
+    "mtime": 1797123137.8080587,
+    "seen": 1797137385.7784076,
+    "ast_hash": "7489d70374a131f516e7d110cd2b4cfd",
     "semantic_hash": ""
   },
   "resources/views/welcome.blade.php": {
-    "mtime": 1737752106.0,
-    "seen": 1796802235.2458777,
+    "mtime": 1797123137.8158822,
+    "seen": 1797137385.778421,
     "ast_hash": "c3cc46536fea38a344791488e7106cf3",
     "semantic_hash": ""
   },
   "routes/console.php": {
-    "mtime": 1737752106.0,
-    "seen": 1796802235.245879,
+    "mtime": 1797123137.8158822,
+    "seen": 1797137385.7784228,
     "ast_hash": "3c6ce2e6d16444282b24a9aa63885563",
     "semantic_hash": ""
   },
   "routes/web.php": {
-    "mtime": 1797122272.109901,
-    "seen": 1797122407.7841861,
-    "ast_hash": "c71e304f8214c0d8d2ff05d2ed807d8c",
+    "mtime": 1797136768.722838,
+    "seen": 1797137385.7784243,
+    "ast_hash": "0fe218f9344c2d42384e87847f9bc896",
     "semantic_hash": ""
   },
   "tests/Feature/ExampleTest.php": {
-    "mtime": 1737752106.0,
-    "seen": 1796802235.2458968,
+    "mtime": 1797123137.8298864,
+    "seen": 1797137385.779983,
     "ast_hash": "0f4d91c9c5bbcd4e2f46cf885acb7fb6",
     "semantic_hash": ""
   },
   "tests/Feature/SchemaAndSeederTest.php": {
-    "mtime": 1797122346.1301205,
-    "seen": 1797122407.786721,
+    "mtime": 1797123137.8319058,
+    "seen": 1797137385.7799895,
     "ast_hash": "8d9572415283932af4aaad9d0713dde2",
     "semantic_hash": ""
   },
   "tests/TestCase.php": {
-    "mtime": 1737752106.0,
-    "seen": 1796802235.2458992,
+    "mtime": 1797123137.834752,
+    "seen": 1797137385.7799957,
     "ast_hash": "7e567dc27e68d5b57bae16af07f68907",
     "semantic_hash": ""
   },
   "tests/Unit/ExampleTest.php": {
-    "mtime": 1737752106.0,
-    "seen": 1796802235.2459006,
+    "mtime": 1797123137.834752,
+    "seen": 1797137385.7799973,
     "ast_hash": "3f679e9508c834f0ad95943455fcd836",
     "semantic_hash": ""
   },
@@ -3228,20 +3228,20 @@
     "semantic_hash": ""
   },
   "docs/superpowers/plans/2026-12-08-laravel-mysql-migration.md": {
-    "mtime": 1796897783.8854258,
-    "seen": 1796902245.1744351,
+    "mtime": 1797123137.5129511,
+    "seen": 1797137385.827368,
     "ast_hash": "f89ee4b1a5dd42615f696afe0a50d0e6",
     "semantic_hash": ""
   },
   "docs/superpowers/specs/2026-12-08-laravel-mysql-migration-design.md": {
-    "mtime": 1796897947.6643155,
-    "seen": 1796902245.174439,
+    "mtime": 1797123137.5145116,
+    "seen": 1797137385.8273728,
     "ast_hash": "55a0ce4f615f59b871b2c7d90ba7f1b7",
     "semantic_hash": ""
   },
   "public/robots.txt": {
-    "mtime": 1737752106.0,
-    "seen": 1796802235.2461278,
+    "mtime": 1797123137.7633097,
+    "seen": 1797137385.8273764,
     "ast_hash": "b6216d61c03e6ce0c9aea6ca7808f7ca",
     "semantic_hash": ""
   },
@@ -9900,315 +9900,345 @@
     "semantic_hash": ""
   },
   "public/images/campus-bg.jpg": {
-    "mtime": 1778376071.6522868,
-    "seen": 1796802235.247734,
+    "mtime": 1797123137.7462935,
+    "seen": 1797137386.1514304,
     "ast_hash": "39463e9a6850e32f31f12d799973182d",
     "semantic_hash": ""
   },
   "public/images/logo.jpg": {
-    "mtime": 1775509302.0,
-    "seen": 1796802235.247735,
+    "mtime": 1797123137.747853,
+    "seen": 1797137386.1514342,
     "ast_hash": "8005f46a4e929115fa1aaca9bff6a4ef",
     "semantic_hash": ""
   },
   "public/images/sic-header-logo.png": {
-    "mtime": 315504000.0,
-    "seen": 1796802235.2477367,
+    "mtime": 1797123137.761758,
+    "seen": 1797137386.1514366,
     "ast_hash": "ceda216fcebb1a1eb9101041a81bbc1c",
     "semantic_hash": ""
   },
   "app/Support/SubdirectoryRequestNormalizer.php": {
-    "mtime": 1796803054.2828774,
-    "seen": 1796803204.308566,
+    "mtime": 1797123137.4913917,
+    "seen": 1797137385.7782564,
     "ast_hash": "0be70f760f052eb04671da936d62e398",
     "semantic_hash": ""
   },
   "tests/Feature/SubdirectoryRoutingTest.php": {
-    "mtime": 1796802748.8934288,
-    "seen": 1796803204.3086894,
+    "mtime": 1797123137.8332055,
+    "seen": 1797137385.7799935,
     "ast_hash": "1980f168084712b2b2c6aa68a8d111c9",
     "semantic_hash": ""
   },
   "app/Http/Controllers/AuthController.php": {
-    "mtime": 1796902109.212325,
-    "seen": 1796902245.173502,
+    "mtime": 1797123137.4554753,
+    "seen": 1797137385.7781682,
     "ast_hash": "2d9495f05fbeced3de77fd1fd0f729ad",
     "semantic_hash": ""
   },
   "app/Http/Controllers/UserController.php": {
-    "mtime": 1796902109.2402618,
-    "seen": 1796902245.173543,
+    "mtime": 1797123137.4694471,
+    "seen": 1797137385.7782047,
     "ast_hash": "f0c4939f4025d1c1d2b904fab9824c87",
     "semantic_hash": ""
   },
   "app/Http/Middleware/EnsureActiveStaff.php": {
-    "mtime": 1796902041.1630828,
-    "seen": 1796902245.173551,
+    "mtime": 1797123137.4719203,
+    "seen": 1797137385.7782116,
     "ast_hash": "59c5f5b1c42b170588042dc62855d6c9",
     "semantic_hash": ""
   },
   "app/Http/Middleware/EnsureTrueAdmin.php": {
-    "mtime": 1796803694.4642372,
-    "seen": 1796803738.2349763,
+    "mtime": 1797123137.4726613,
+    "seen": 1797137385.7782133,
     "ast_hash": "744d2a2b1165350c2220751018aa4c45",
     "semantic_hash": ""
   },
   "app/Http/Resources/UserResource.php": {
-    "mtime": 1796902066.162409,
-    "seen": 1796902245.1735613,
+    "mtime": 1797123137.4773083,
+    "seen": 1797137385.7782228,
     "ast_hash": "a973750e89d6a8e1ebe40915671407fc",
     "semantic_hash": ""
   },
   "tests/Feature/StaffAuthAndUserManagementTest.php": {
-    "mtime": 1796804180.6438868,
-    "seen": 1796804229.1459515,
+    "mtime": 1797123137.8332055,
+    "seen": 1797137385.7799916,
     "ast_hash": "f1b96737525a258f4db9a43bca4ee9df",
     "semantic_hash": ""
   },
   "app/Http/Controllers/ActivityLogController.php": {
-    "mtime": 1796805292.7152846,
-    "seen": 1796805367.4061227,
+    "mtime": 1797123137.4554753,
+    "seen": 1797137385.7781637,
     "ast_hash": "195c16e2afd32bf7e6c8ff78612db17c",
     "semantic_hash": ""
   },
   "app/Http/Controllers/ClassroomController.php": {
-    "mtime": 1796804629.1163104,
-    "seen": 1796804857.6825762,
+    "mtime": 1797123137.457036,
+    "seen": 1797137385.7781732,
     "ast_hash": "f880501999a2b374d65c61a49912e8f2",
     "semantic_hash": ""
   },
   "app/Http/Controllers/DepartmentController.php": {
-    "mtime": 1796804665.1343439,
-    "seen": 1796804857.6825798,
+    "mtime": 1797123137.4601264,
+    "seen": 1797137385.7781816,
     "ast_hash": "c219e1b703c8826f921457c4457fd339",
     "semantic_hash": ""
   },
   "app/Http/Controllers/DriverController.php": {
-    "mtime": 1796804665.0214477,
-    "seen": 1796804857.6825812,
+    "mtime": 1797123137.4616754,
+    "seen": 1797137385.7781835,
     "ast_hash": "562c1c8ec932d1feb777adb9cc5e7f28",
     "semantic_hash": ""
   },
   "app/Http/Controllers/EquipmentController.php": {
-    "mtime": 1796804665.2530293,
-    "seen": 1796804857.6825829,
+    "mtime": 1797123137.4632244,
+    "seen": 1797137385.7781878,
     "ast_hash": "2e7ece15c226a889f51526c7c33e3a8e",
     "semantic_hash": ""
   },
   "app/Http/Controllers/FacilityController.php": {
-    "mtime": 1796804628.8930645,
-    "seen": 1796804857.6825843,
+    "mtime": 1797123137.4632244,
+    "seen": 1797137385.77819,
     "ast_hash": "381b5ad3be50447227952a6961cc6e79",
     "semantic_hash": ""
   },
   "app/Http/Controllers/MediaController.php": {
-    "mtime": 1796804787.7475827,
-    "seen": 1796804857.6825857,
+    "mtime": 1797123137.4647956,
+    "seen": 1797137385.7781916,
     "ast_hash": "85644dea2d68a0ab42df55d7e5bc0f0d",
     "semantic_hash": ""
   },
   "app/Http/Controllers/SettingController.php": {
-    "mtime": 1796804665.364576,
-    "seen": 1796804857.682587,
+    "mtime": 1797123137.4679017,
+    "seen": 1797137385.7782025,
     "ast_hash": "e16811e45a6adcf5dbe33dcbb30d54a5",
     "semantic_hash": ""
   },
   "app/Http/Controllers/VehicleController.php": {
-    "mtime": 1796804629.2291553,
-    "seen": 1796804857.6825907,
+    "mtime": 1797123137.4694471,
+    "seen": 1797137385.778207,
     "ast_hash": "cfe68ab216d2e66d44789c2eb35c64c2",
     "semantic_hash": ""
   },
   "tests/Feature/CatalogSettingsAndAuditLogTest.php": {
-    "mtime": 1796805261.8144202,
-    "seen": 1796805367.4062917,
+    "mtime": 1797123137.8298864,
+    "seen": 1797137385.7799811,
     "ast_hash": "8c8f59da050dde1d4a7301df301586ed",
     "semantic_hash": ""
   },
   "app/Http/Controllers/Concerns/HandlesAccountInputs.php": {
-    "mtime": 1797122254.0986645,
-    "seen": 1797122407.7538726,
+    "mtime": 1797123137.4585805,
+    "seen": 1797137385.7781756,
     "ast_hash": "c82b924dfd8044d282a0c616b6379c9e",
     "semantic_hash": ""
   },
   "app/Http/Controllers/RequesterAuthController.php": {
-    "mtime": 1796902109.2249832,
-    "seen": 1796902245.1735375,
+    "mtime": 1797123137.4679017,
+    "seen": 1797137385.7782004,
     "ast_hash": "9b8876843d85f79deae9968d16668692",
     "semantic_hash": ""
   },
   "app/Http/Middleware/EnsureActiveRequester.php": {
-    "mtime": 1796902041.298939,
-    "seen": 1796902245.1735487,
+    "mtime": 1797123137.470989,
+    "seen": 1797137385.7782094,
     "ast_hash": "83870e46ac5a96f2c979b0d65d4230be",
     "semantic_hash": ""
   },
   "app/Http/Resources/RequesterResource.php": {
-    "mtime": 1796902066.0206609,
-    "seen": 1796902245.1735575,
+    "mtime": 1797123137.4757543,
+    "seen": 1797137385.7782207,
     "ast_hash": "0c7a8e68879c45c4838e84c342865368",
     "semantic_hash": ""
   },
   "app/Models/RequesterProfile.php": {
-    "mtime": 1796902023.4650135,
-    "seen": 1796902245.1736307,
+    "mtime": 1797123137.4851956,
+    "seen": 1797137385.778244,
     "ast_hash": "02a335dc1fdfd14d8cae25e286071bf4",
     "semantic_hash": ""
   },
   "app/Support/GuardSessionAuthorizer.php": {
-    "mtime": 1796902041.034726,
-    "seen": 1796902245.1736467,
+    "mtime": 1797123137.489849,
+    "seen": 1797137385.778254,
     "ast_hash": "f10d3655add46480f90a1170ffbaf4b1",
     "semantic_hash": ""
   },
   "database/migrations/2026_12_10_000001_add_requester_profiles_and_booking_owner.php": {
-    "mtime": 1796902023.4159973,
-    "seen": 1796902245.1737146,
+    "mtime": 1797123137.5083075,
+    "seen": 1797137385.7782958,
     "ast_hash": "742da3cd2b67fad1fed2c4adca9a3f00",
     "semantic_hash": ""
   },
   "tests/Feature/RequesterAuthTest.php": {
-    "mtime": 1797122332.3208148,
-    "seen": 1797122407.7867184,
+    "mtime": 1797123137.831436,
+    "seen": 1797137385.7799857,
     "ast_hash": "8787f82e7bb211cd50417813cd12fe14",
     "semantic_hash": ""
   },
   "CAPSTONE_PAPER_REVISION_GUIDE.md": {
-    "mtime": 1796897846.515012,
-    "seen": 1796902245.1744118,
-    "ast_hash": "f49407240b0173ff061359972591640d",
+    "mtime": 1797137317.532594,
+    "seen": 1797137385.826779,
+    "ast_hash": "eca0f87848a8f0407019289db7661ba0",
     "semantic_hash": ""
   },
   "app/Http/Controllers/BookingController.php": {
-    "mtime": 1797122253.8346236,
-    "seen": 1797122407.7535949,
+    "mtime": 1797123137.457036,
+    "seen": 1797137385.778171,
     "ast_hash": "4cd8773e7466c1dc1d70e741e710324b",
     "semantic_hash": ""
   },
   "app/Http/Controllers/Concerns/HandlesBookingPayloads.php": {
-    "mtime": 1796980852.9373562,
-    "seen": 1796980914.69208,
+    "mtime": 1797123137.4601264,
+    "seen": 1797137385.7781777,
     "ast_hash": "0eeaca8cd15eb5d1ab46fa1f4c805215",
     "semantic_hash": ""
   },
   "app/Http/Controllers/PublicBookingController.php": {
-    "mtime": 1797122253.9633498,
-    "seen": 1797122407.756089,
+    "mtime": 1797123137.4663413,
+    "seen": 1797137385.7781959,
     "ast_hash": "d8f464ae1fc0066397074d3a5d57e42e",
     "semantic_hash": ""
   },
   "app/Http/Requests/StoreBookingRequest.php": {
-    "mtime": 1796980117.6061893,
-    "seen": 1796980394.4497952,
+    "mtime": 1797123137.47421,
+    "seen": 1797137385.7782152,
     "ast_hash": "f6eb443627040d6c1454c41e9f22ad10",
     "semantic_hash": ""
   },
   "app/Http/Requests/UpdateBookingStatusRequest.php": {
-    "mtime": 1796980117.6200018,
-    "seen": 1796980394.4497974,
+    "mtime": 1797123137.47421,
+    "seen": 1797137385.7782173,
     "ast_hash": "16e98248148774701150626f24767c28",
     "semantic_hash": ""
   },
   "app/Http/Resources/BookingResource.php": {
-    "mtime": 1797122253.7121637,
-    "seen": 1797122407.7586482,
+    "mtime": 1797123137.4757543,
+    "seen": 1797137385.778219,
     "ast_hash": "efbf36c0fd71f6928a91b522bf84bc48",
     "semantic_hash": ""
   },
   "app/Services/ConflictDetectionService.php": {
-    "mtime": 1796980048.1979263,
-    "seen": 1796980394.449843,
+    "mtime": 1797123137.488301,
+    "seen": 1797137385.7782524,
     "ast_hash": "79b7ca078b91253ef6afb75c8a65ad4d",
     "semantic_hash": ""
   },
   "tests/Feature/BookingLifecycleTest.php": {
-    "mtime": 1797122332.1528108,
-    "seen": 1797122407.7861679,
+    "mtime": 1797123137.8283398,
+    "seen": 1797137385.7799788,
     "ast_hash": "7937642fc7cec247cf2c2ff3ad9d29eb",
     "semantic_hash": ""
   },
   "app/Http/Controllers/EmailController.php": {
-    "mtime": 1797122272.3767924,
-    "seen": 1797122407.7549975,
+    "mtime": 1797123137.4616754,
+    "seen": 1797137385.7781858,
     "ast_hash": "3c58d7b992f16d6f2affe8b299fd4ba1",
     "semantic_hash": ""
   },
   "app/Http/Controllers/RateLimitController.php": {
-    "mtime": 1797122272.2428608,
-    "seen": 1797122407.7560918,
+    "mtime": 1797123137.4663413,
+    "seen": 1797137385.778198,
     "ast_hash": "c99d0d9ce97ff18db9bc0a01125d70e3",
     "semantic_hash": ""
   },
   "app/Mail/ReservationNotificationMail.php": {
-    "mtime": 1797061861.1066945,
-    "seen": 1797062049.0261695,
+    "mtime": 1797123137.4773083,
+    "seen": 1797137385.778225,
     "ast_hash": "fec99964a6df13e473d04b5c0be4a546",
     "semantic_hash": ""
   },
   "resources/views/emails/reservation-notification.blade.php": {
-    "mtime": 1797061870.5096188,
-    "seen": 1797062049.0263941,
+    "mtime": 1797123137.814319,
+    "seen": 1797137385.7784157,
     "ast_hash": "017120250a0519d3cfc6baf3b5fbbf84",
     "semantic_hash": ""
   },
   "tests/Feature/BookingAdminAndMailTest.php": {
-    "mtime": 1797122332.018618,
-    "seen": 1797122407.786165,
+    "mtime": 1797123137.8283398,
+    "seen": 1797137385.7799768,
     "ast_hash": "8eb03c5544ba83bbb55702c90d05046c",
     "semantic_hash": ""
   },
   "app/Http/Controllers/PageController.php": {
-    "mtime": 1797119355.9730146,
-    "seen": 1797120103.9435403,
-    "ast_hash": "58510532fa9c533f3ed50ea2c3024546",
+    "mtime": 1797136768.6907072,
+    "seen": 1797137385.778194,
+    "ast_hash": "ae37ee75cdd897f32838d35c757f5a60",
     "semantic_hash": ""
   },
   "resources/js/core/api-client.js": {
-    "mtime": 1797119902.3158593,
-    "seen": 1797120103.9436517,
-    "ast_hash": "e281847baac1d19fc7544fa734091887",
+    "mtime": 1797136768.9204414,
+    "seen": 1797137385.7783272,
+    "ast_hash": "7382b16d2a17a25ebd7942d2087db640",
     "semantic_hash": ""
   },
   "resources/js/models/requester-auth-model.js": {
-    "mtime": 1797119562.4546578,
-    "seen": 1797120103.9436724,
+    "mtime": 1797123137.7942793,
+    "seen": 1797137385.7783809,
     "ast_hash": "00461fc3cec381aeafed1b1d9d67e6b5",
     "semantic_hash": ""
   },
   "resources/views/admin.blade.php": {
-    "mtime": 1797119383.642877,
-    "seen": 1797120103.9436994,
+    "mtime": 1797123137.8096085,
+    "seen": 1797137385.7784097,
     "ast_hash": "ea5739360c722c470a97acedd9dc1387",
     "semantic_hash": ""
   },
   "resources/views/booking.blade.php": {
-    "mtime": 1797119437.1916432,
-    "seen": 1797120103.943701,
-    "ast_hash": "c55993f18c215d04e1dd01c2f12a97e9",
+    "mtime": 1797137173.0788746,
+    "seen": 1797137385.7784119,
+    "ast_hash": "b565a5534f8d49fbb84bed2e7241b1e7",
     "semantic_hash": ""
   },
   "resources/views/dashboard.blade.php": {
-    "mtime": 1797120564.505686,
-    "seen": 1797120666.1756296,
+    "mtime": 1797123137.8127246,
+    "seen": 1797137385.7784138,
     "ast_hash": "4ac3528108be706952b0b7e1e6798688",
     "semantic_hash": ""
   },
   "resources/views/home.blade.php": {
-    "mtime": 1797119375.5021906,
-    "seen": 1797120103.9437056,
-    "ast_hash": "34785206e6a410be6934c7f2fb66197e",
+    "mtime": 1797137172.9317384,
+    "seen": 1797137385.7784173,
+    "ast_hash": "aef6403e9b46bd163bc32a8f8b60d505",
     "semantic_hash": ""
   },
   "tests/Feature/BladePagesAndZeroFirebaseTest.php": {
-    "mtime": 1797120580.6250463,
-    "seen": 1797120666.1756577,
-    "ast_hash": "de07977fc63fec7c5617d627f68cb892",
+    "mtime": 1797137154.2250454,
+    "seen": 1797137385.779974,
+    "ast_hash": "82e4090ce08ef041626b3af355d96c8a",
     "semantic_hash": ""
   },
   "config/sic.php": {
-    "mtime": 1797122253.3308754,
-    "seen": 1797122407.7681823,
+    "mtime": 1797123137.5021174,
+    "seen": 1797137385.778283,
     "ast_hash": "f22601ed3db1d16318566cdda2c14421",
+    "semantic_hash": ""
+  },
+  "resources/js/controllers/portal-controller.js": {
+    "mtime": 1797137062.1698427,
+    "seen": 1797137385.77832,
+    "ast_hash": "0148bbc5b9f16345270b1e711d0f2c41",
+    "semantic_hash": ""
+  },
+  "resources/views/portal.blade.php": {
+    "mtime": 1797136906.421729,
+    "seen": 1797137385.778419,
+    "ast_hash": "5d9d7cb1e71456f3233d0956c7e83feb",
+    "semantic_hash": ""
+  },
+  "tests/Feature/RequesterPortalTest.php": {
+    "mtime": 1797137007.7405195,
+    "seen": 1797137385.7799878,
+    "ast_hash": "9cfb0062617d8698a142071627b553e5",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/plans/2026-12-13-requester-portal.md": {
+    "mtime": 1797136401.9861631,
+    "seen": 1797137385.8273704,
+    "ast_hash": "458f480594385117fcc3a7f288b68fd9",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/specs/2026-12-13-requester-portal-design.md": {
+    "mtime": 1797136401.9564445,
+    "seen": 1797137385.8273742,
+    "ast_hash": "fd798f5c7579d043ca631bc9ba2e0abd",
     "semantic_hash": ""
   },
   "package-lock.json": {

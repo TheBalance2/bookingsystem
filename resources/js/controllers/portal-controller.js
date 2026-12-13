@@ -41,6 +41,12 @@
     return false;
   }
 
+  function getProfileData(user) {
+    return (user && typeof user.requesterProfile === 'object' && user.requesterProfile)
+      ? user.requesterProfile
+      : (user || {});
+  }
+
   function broadcastAuthChanged(user) {
     try {
       window.dispatchEvent(new CustomEvent('sic:requester-auth-changed', { detail: { user } }));
@@ -122,9 +128,11 @@
   const profEmpIdEl      = document.getElementById('profEmployeeId');
   const profIntHeadGrp   = document.getElementById('profIntOfficeHeadGroup');
   const profOfficeHeadEl = document.getElementById('profOfficeHead');
-  const profExtTypeGrp   = document.getElementById('profExtAgencyTypeGroup');
-  const profAgencyTypeEl = document.getElementById('profAgencyType');
-  const profExtAgencyGrp = document.getElementById('profExtAgencyNameGroup');
+  const profExtTypeGrp      = document.getElementById('profExtAgencyTypeGroup');
+  const profAgencyTypeEl    = document.getElementById('profAgencyType');
+  const profExtTypeOtherGrp = document.getElementById('profExtAgencyTypeOtherGroup');
+  const profAgencyTypeOther = document.getElementById('profAgencyTypeOther');
+  const profExtAgencyGrp    = document.getElementById('profExtAgencyNameGroup');
   const profAgencyNameEl = document.getElementById('profAgencyName');
   const profExtOfficeGrp = document.getElementById('profExtOfficeNameGroup');
   const profOfficeNameEl = document.getElementById('profOfficeName');
@@ -341,11 +349,23 @@
     if (kpiRejectedEl) kpiRejectedEl.textContent = String(counts.rejected);
   }
 
+  function updateProfAgencyOtherVisibility() {
+    if (!profAgencyTypeEl || !profExtTypeOtherGrp) return;
+    const val = String(profAgencyTypeEl.value || '');
+    const showOther = val.startsWith('Other');
+    profExtTypeOtherGrp.style.display = showOther ? 'block' : 'none';
+    if (!showOther && profAgencyTypeOther) profAgencyTypeOther.value = '';
+  }
+
+  if (profAgencyTypeEl) {
+    profAgencyTypeEl.addEventListener('change', updateProfAgencyOtherVisibility);
+  }
+
   function statusBadgeClass(status) {
     if (status === 'Approved') return 'approved';
     if (status === 'Rejected') return 'rejected';
     if (status === 'Pending Payment') return 'pending-payment';
-    if (status === 'Payment Under Review') return 'payment-review';
+    if (status === 'Payment Under Review') return 'payment-under-review';
     return 'pending';
   }
 
@@ -384,9 +404,7 @@
       const venue = Utils.getBookingLocation(b, 'Facility');
       const sDate = b.startDate || b.date || '';
       const eDate = b.endDate || sDate;
-      const dateDisplay = sDate && eDate && eDate !== sDate
-        ? `${Utils.formatDate(sDate)} – ${Utils.formatDate(eDate)}`
-        : (sDate ? Utils.formatDate(sDate) : '—');
+      const dateDisplay = sDate ? (Utils.formatDateRange(sDate, eDate) || sDate) : '—';
       const timeDisplay = (b.startTime && b.endTime)
         ? `${Utils.formatTime12(b.startTime)} – ${Utils.formatTime12(b.endTime)}`
         : '—';
@@ -630,7 +648,7 @@
   // ---- Profile & Password Editing ----
   function populateProfileForm(user) {
     if (!user) return;
-    const rp = user.requesterProfile || {};
+    const rp = getProfileData(user);
     const isExternal = rp.requesterType === 'External';
 
     if (profEmailEl) profEmailEl.value = user.email || '';
@@ -654,11 +672,26 @@
 
     if (isExternal) {
       if (profIntSchoolGrp) profIntSchoolGrp.style.display = 'none';
-      if (profAgencyTypeEl) profAgencyTypeEl.value = rp.agencyType || '';
+      if (profAgencyTypeEl) {
+        const savedType = String(rp.agencyType || '').trim();
+        const hasOpt = savedType && Array.from(profAgencyTypeEl.options).some(o => o.value === savedType);
+        if (!savedType) {
+          profAgencyTypeEl.value = '';
+          if (profAgencyTypeOther) profAgencyTypeOther.value = '';
+        } else if (hasOpt) {
+          profAgencyTypeEl.value = savedType;
+          if (profAgencyTypeOther) profAgencyTypeOther.value = '';
+        } else {
+          profAgencyTypeEl.value = 'Other Private Organization';
+          if (profAgencyTypeOther) profAgencyTypeOther.value = savedType;
+        }
+        updateProfAgencyOtherVisibility();
+      }
       if (profAgencyNameEl) profAgencyNameEl.value = (rp.agencyName || '').toUpperCase();
       if (profOfficeNameEl) profOfficeNameEl.value = (rp.officeName || '').toUpperCase();
       if (profAddressEl) profAddressEl.value = rp.address || '';
     } else {
+      if (profExtTypeOtherGrp) profExtTypeOtherGrp.style.display = 'none';
       const parentCat = rp.parentDepartment || rp.department || '';
       if (profDeptEl) {
         const hasOpt = Array.from(profDeptEl.options).some(o => o.value === parentCat);
@@ -691,7 +724,7 @@
         return;
       }
 
-      const rp = currentRequester.requesterProfile || {};
+      const rp = getProfileData(currentRequester);
       const isExternal = rp.requesterType === 'External';
       const payload = {
         firstName,
@@ -702,12 +735,17 @@
       };
 
       if (isExternal) {
-        payload.agencyType = profAgencyTypeEl ? profAgencyTypeEl.value : '';
+        const rawAgencyType = profAgencyTypeEl ? String(profAgencyTypeEl.value || '').trim() : '';
+        const customAgencyType = profAgencyTypeOther ? String(profAgencyTypeOther.value || '').trim() : '';
+        payload.agencyType = (rawAgencyType.startsWith('Other') && customAgencyType) ? customAgencyType : rawAgencyType;
         payload.agencyName = (profAgencyNameEl ? profAgencyNameEl.value : '').trim().toUpperCase();
         payload.officeName = (profOfficeNameEl ? profOfficeNameEl.value : '').trim().toUpperCase();
         const addrText = (profAddressEl ? profAddressEl.value : '').trim();
         payload.address = addrText;
         payload.shortAddress = addrText;
+        if (addrText !== String(rp.address || '').trim()) {
+          payload.addressDetails = null;
+        }
       } else {
         const parentDept = profDeptEl ? profDeptEl.value : '';
         const selectedOpt = profSchoolEl && profSchoolEl.selectedIndex > 0 ? profSchoolEl.options[profSchoolEl.selectedIndex] : null;
@@ -805,7 +843,7 @@
 
   // ---- Auth Lifecycle ----
   function renderWelcomeHeader(user) {
-    const rp = user.requesterProfile || {};
+    const rp = getProfileData(user);
     const isExternal = rp.requesterType === 'External';
     if (welcomeNameEl) welcomeNameEl.textContent = `Welcome, ${user.fullName || user.email || 'Requester'}`;
     if (accountEmailEl) accountEmailEl.textContent = user.email || '';
@@ -832,6 +870,20 @@
   function handleSignedOut(revoked = false, customMsg = '') {
     currentRequester = null;
     myBookings = [];
+    searchQuery = '';
+    activeStatusFilter = 'all';
+    if (searchInput) searchInput.value = '';
+    if (filterPillsWrap) {
+      filterPillsWrap.querySelectorAll('.portal-filter-pill').forEach(pill => {
+        pill.classList.toggle('active', pill.dataset.status === 'all');
+      });
+    }
+    showFeedback(profileFeedback, '', false);
+    showFeedback(passwordFeedback, '', false);
+    if (passwordForm) passwordForm.reset();
+    switchPortalTab('reservations');
+    setCalendarScope('all');
+
     broadcastAuthChanged(null);
 
     if (dashboardEl) dashboardEl.style.display = 'none';

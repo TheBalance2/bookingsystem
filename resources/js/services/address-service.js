@@ -18,6 +18,8 @@
   let regionCities = [];
   let savedAddressSnapshot = null;
   let userEditedPsgc = false;
+  let regionsReadyPromise = null;
+  let restoreToken = 0;
 
   function resolveDom() {
     addr = {
@@ -89,6 +91,96 @@
     return opt ? (opt.dataset.name || opt.textContent).trim() : '';
   }
 
+  function setSelectByValue(select, value) {
+    if (!select) return false;
+    const opts = Array.from(select.options || []);
+    const idx = opts.findIndex(o => o.value === value);
+    if (idx < 0) return false;
+    select.selectedIndex = idx;
+    select.value = value;
+    return true;
+  }
+
+  function findOptionByName(select, targetName) {
+    const target = String(targetName || '').trim().toLowerCase();
+    if (!select || !target) return null;
+    const opts = Array.from(select.options || []);
+    return opts.find(o => {
+      if (!o.value) return false;
+      const dn = String((o.dataset && o.dataset.name) || '').trim().toLowerCase();
+      const tc = String(o.textContent || '').trim().toLowerCase();
+      return dn === target || tc === target;
+    }) || null;
+  }
+
+  async function restorePsgcDropdowns(parts, token) {
+    if (!parts || !parts.region || addressManualMode || !addr || !addr.region) return;
+    try {
+      if (regionsReadyPromise) await regionsReadyPromise;
+      if (token !== restoreToken || userEditedPsgc || addressManualMode) return;
+
+      const regionOpt = findOptionByName(addr.region, parts.region);
+      if (!regionOpt) return;
+      setSelectByValue(addr.region, regionOpt.value);
+
+      const [provinces, cities] = await Promise.all([
+        psgcFetch(`/regions/${regionOpt.value}/provinces/`),
+        psgcFetch(`/regions/${regionOpt.value}/cities-municipalities/`)
+      ]);
+      if (token !== restoreToken || userEditedPsgc || addressManualMode || addr.region.value !== regionOpt.value) return;
+
+      regionCities = Array.isArray(cities) ? cities : [];
+
+      if (!Array.isArray(provinces) || provinces.length === 0) {
+        if (addr.provinceGroup) addr.provinceGroup.style.display = 'none';
+        fillSelect(addr.province, [], 'Select Province');
+        fillSelect(addr.city, toItems(regionCities), 'Select City / Municipality');
+      } else {
+        if (addr.provinceGroup) addr.provinceGroup.style.display = '';
+        const provItems = toItems(provinces);
+        if (regionCities.some(c => !c.provinceCode)) {
+          provItems.push({ code: INDEPENDENT_CITIES, label: 'Independent / Highly Urbanized Cities', name: '' });
+        }
+        fillSelect(addr.province, provItems, 'Select Province');
+
+        const provOpt = parts.province
+          ? findOptionByName(addr.province, parts.province)
+          : (provItems.some(i => i.code === INDEPENDENT_CITIES) ? { value: INDEPENDENT_CITIES } : null);
+        if (!provOpt) return;
+        setSelectByValue(addr.province, provOpt.value);
+
+        const filteredCities = regionCities.filter(c =>
+          provOpt.value === INDEPENDENT_CITIES ? !c.provinceCode : c.provinceCode === provOpt.value
+        );
+        fillSelect(addr.city, toItems(filteredCities), 'Select City / Municipality');
+      }
+
+      const cityOpt = findOptionByName(addr.city, parts.city);
+      if (!cityOpt) return;
+      setSelectByValue(addr.city, cityOpt.value);
+
+      const barangays = await psgcFetch(`/cities-municipalities/${cityOpt.value}/barangays/`);
+      if (token !== restoreToken || userEditedPsgc || addressManualMode || addr.city.value !== cityOpt.value) return;
+
+      if (!Array.isArray(barangays) || barangays.length === 0) {
+        fillSelect(addr.barangay, [], 'Select Barangay');
+        showBarangayTextInput(true);
+        if (addr.barangayText && parts.barangay) addr.barangayText.value = String(parts.barangay);
+      } else {
+        showBarangayTextInput(false);
+        fillSelect(addr.barangay, toItems(barangays), 'Select Barangay');
+        const brgyOpt = findOptionByName(addr.barangay, parts.barangay);
+        if (brgyOpt) setSelectByValue(addr.barangay, brgyOpt.value);
+      }
+
+      if (addr.street && parts.street) {
+        addr.street.value = String(parts.street);
+      }
+    } catch (_) {
+      // Keep savedAddressSnapshot intact if PSGC fails or is offline
+    }
+  }
+
   function toItems(list) {
     return list.map(x => ({ code: x.code, label: x.name })).sort(byLabel);
   }
@@ -125,7 +217,7 @@
     resolveDom();
     if (!addr || !addr.region) return;
 
-    psgcFetch('/regions/')
+    regionsReadyPromise = psgcFetch('/regions/')
       .then(regions => {
         const items = regions
           .slice()
@@ -140,6 +232,7 @@
       .catch(enableManualAddress);
 
     addr.region.addEventListener('change', () => {
+      restoreToken++;
       userEditedPsgc = true;
       savedAddressSnapshot = null;
       const code = addr.region.value;
@@ -170,6 +263,7 @@
     });
 
     addr.province.addEventListener('change', () => {
+      restoreToken++;
       userEditedPsgc = true;
       savedAddressSnapshot = null;
       const code = addr.province.value;
@@ -182,6 +276,7 @@
     });
 
     addr.city.addEventListener('change', () => {
+      restoreToken++;
       userEditedPsgc = true;
       savedAddressSnapshot = null;
       const code = addr.city.value;
@@ -209,24 +304,17 @@
 
     if (addr.street) {
       addr.street.addEventListener('input', () => {
-        if (addr.street.value.trim()) {
+        if (addr.region && addr.region.value) {
+          restoreToken++;
           userEditedPsgc = true;
           savedAddressSnapshot = null;
         }
       });
     }
 
-    if (addr.manual) {
-      addr.manual.addEventListener('input', () => {
-        const val = addr.manual.value.trim();
-        if (val) {
-          savedAddressSnapshot = { address: val, shortAddress: val, parts: null };
-        }
-      });
-    }
-
     if (extFormEl) {
       extFormEl.addEventListener('reset', () => {
+        restoreToken++;
         userEditedPsgc = false;
         setTimeout(() => {
           if (!addressManualMode && !savedAddressSnapshot) resetAddressBelow('region');
@@ -237,12 +325,21 @@
 
   function applySavedAddress(addressDetails, fallbackAddress, fallbackShortAddress) {
     if (!addr) resolveDom();
+    const token = ++restoreToken;
     const cleanAddr = String(fallbackAddress || '').trim();
     const cleanShort = String(fallbackShortAddress || cleanAddr).trim();
     const cleanParts = (addressDetails && typeof addressDetails === 'object') ? addressDetails : null;
 
     if (!cleanAddr) {
       savedAddressSnapshot = null;
+      userEditedPsgc = false;
+      if (addr && addr.manual) addr.manual.value = '';
+      if (addr && addr.street) addr.street.value = '';
+      if (addr && addr.region && !addressManualMode) {
+        addr.region.value = '';
+        if (addr.region.options && addr.region.options.length) addr.region.selectedIndex = 0;
+        resetAddressBelow('region');
+      }
       return false;
     }
 
@@ -256,8 +353,11 @@
     if (addr && addr.manual) {
       addr.manual.value = cleanAddr;
     }
-    if (addr && addr.street && cleanParts && cleanParts.street && !addr.street.value.trim()) {
+    if (addr && addr.street && cleanParts && cleanParts.street) {
       addr.street.value = String(cleanParts.street);
+    }
+    if (cleanParts && cleanParts.region && !addressManualMode) {
+      restorePsgcDropdowns(cleanParts, token);
     }
     return true;
   }
@@ -270,11 +370,13 @@
     if (!addr) resolveDom();
     const showError = typeof showErrorFn === 'function' ? showErrorFn : () => {};
 
+    if (addressManualMode) {
+      const value = addr && addr.manual ? addr.manual.value.trim() : '';
+      if (!value) { showError('extAddressError'); return { valid: false }; }
+      return { valid: true, address: value, shortAddress: value, parts: null };
+    }
+
     if (!userEditedPsgc && savedAddressSnapshot && savedAddressSnapshot.address) {
-      const manualVal = (addr && addr.manual && addressManualMode) ? addr.manual.value.trim() : '';
-      if (addressManualMode && manualVal) {
-        return { valid: true, address: manualVal, shortAddress: manualVal, parts: null };
-      }
       if (!addr || !addr.region || !addr.region.value) {
         return {
           valid: true,
@@ -283,12 +385,6 @@
           parts: savedAddressSnapshot.parts || null
         };
       }
-    }
-
-    if (addressManualMode) {
-      const value = addr.manual.value.trim();
-      if (!value) { showError('extAddressError'); return { valid: false }; }
-      return { valid: true, address: value, shortAddress: value, parts: null };
     }
 
     let valid = true;

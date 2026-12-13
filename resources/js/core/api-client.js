@@ -182,7 +182,21 @@
       const currentPathname = (typeof window !== 'undefined' && window.location)
         ? String(window.location.pathname || '').toLowerCase()
         : '';
-      const isRequesterPage = currentPathname.includes('portal') || currentPathname.includes('booking');
+      const basePath = (() => {
+        try {
+          if (!BASE_URL || typeof window === 'undefined' || !window.location) return '';
+          return new URL(BASE_URL, window.location.origin).pathname.replace(/\/+$/, '').toLowerCase();
+        } catch (_) {
+          return '';
+        }
+      })();
+      const relPath = (basePath && (currentPathname === basePath || currentPathname.startsWith(`${basePath}/`)))
+        ? (currentPathname.slice(basePath.length) || '/')
+        : (currentPathname || '/');
+
+      const isRequesterPage = /^\/(portal|booking)(\.html)?(\/|$)/.test(relPath);
+      const isStaffPage = /^\/(dashboard|admin)(\.html)?(\/|$)/.test(relPath);
+      const isAdminLoginPage = /^\/admin(\.html)?(\/|$)/.test(relPath);
       const isRequesterScope =
         Boolean(options.skipStaffRedirect) ||
         isRequesterPage ||
@@ -198,16 +212,12 @@
               window.dispatchEvent(new CustomEvent('sic:requester-revoked', { detail: err }));
             }
           } catch (_) {}
-        } else if (typeof window !== 'undefined' && window.location) {
-          const pathname = currentPathname;
-          const isStaffPage = pathname.includes('dashboard') || pathname.includes('admin');
-          if (isStaffPage && !pathname.includes('portal')) {
-            if (window.Session && typeof window.Session.clear === 'function') {
-              window.Session.clear();
-            }
-            if (!pathname.includes('admin')) {
-              window.location.href = url('admin.html?reason=revoked');
-            }
+        } else if (typeof window !== 'undefined' && window.location && isStaffPage && !isRequesterPage) {
+          if (window.Session && typeof window.Session.clear === 'function') {
+            window.Session.clear();
+          }
+          if (!isAdminLoginPage) {
+            window.location.href = url('admin.html?reason=revoked');
           }
         }
       }

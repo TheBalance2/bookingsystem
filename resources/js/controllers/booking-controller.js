@@ -1838,9 +1838,15 @@
   if (reqRegDepartment) reqRegDepartment.addEventListener('change', populateRegOffices);
   updateRegTypeVisibility();
 
+  function getProfileData(requester) {
+    return (requester && typeof requester.requesterProfile === 'object' && requester.requesterProfile)
+      ? requester.requesterProfile
+      : (requester || {});
+  }
+
   function applyRequesterDepartmentDefaults(requester) {
     if (!requester) return;
-    const rp = requester.requesterProfile || {};
+    const rp = getProfileData(requester);
     const intDeptEl = document.getElementById('intDepartment');
     const savedParent = rp.parentDepartment || rp.department || '';
     if (intDeptEl && savedParent && !intDeptEl.value) {
@@ -1864,7 +1870,21 @@
     userExpandedProfile[isExt ? 'ext' : 'int'] = true;
     const wrap = isExt ? extProfileFieldsWrap : intProfileFieldsWrap;
     const btn = isExt ? extToggleProfileEditBtn : intToggleProfileEditBtn;
-    if (wrap) wrap.classList.remove('is-collapsed');
+    if (wrap) {
+      wrap.classList.remove('is-collapsed');
+      wrap.querySelectorAll('.error-message.visible').forEach(msg => {
+        const group = msg.closest('.form-group');
+        const field = window.BookingFormView && typeof BookingFormView.findVisibleField === 'function'
+          ? BookingFormView.findVisibleField(group)
+          : null;
+        if (field) {
+          field.classList.add('error');
+        } else if (group) {
+          const grid = group.querySelector('.equipment-grid, .receipt-file-upload');
+          if (grid) grid.classList.add('error');
+        }
+      });
+    }
     if (btn) {
       btn.textContent = 'Hide Details';
       btn.setAttribute('aria-expanded', 'true');
@@ -1944,7 +1964,7 @@
 
     if (extSavedProfileCard) {
       if (extReady) {
-        const rp = requester.requesterProfile || {};
+        const rp = getProfileData(requester);
         const parts = [
           requester.fullName || `${extLast}, ${extFirst}`,
           extAgency && extAgency !== 'N/A' ? extAgency : (extType.startsWith('Other') ? extTypeOther : extType),
@@ -1986,7 +2006,7 @@
 
   function syncMissingRequesterProfile(kind, submitted) {
     if (!currentRequester || !window.RequesterAuthModel || typeof RequesterAuthModel.updateProfile !== 'function') return;
-    const rp = currentRequester.requesterProfile || {};
+    const rp = getProfileData(currentRequester);
     const expectedType = rp.requesterType === 'External' ? 'External' : 'Internal';
     if (expectedType !== kind) return;
 
@@ -2028,7 +2048,7 @@
 
   function prefillRequesterFields(requester, forceResetDefaults = false) {
     if (!requester) return;
-    const rp = requester.requesterProfile || {};
+    const rp = getProfileData(requester);
 
     const setField = (id, value, force = false) => {
       const el = document.getElementById(id);
@@ -2082,8 +2102,12 @@
     }
     if (rp.agencyName) setField('extAgencyName', String(rp.agencyName).toUpperCase(), forceResetDefaults);
     if (rp.officeName) setField('extOfficeName', String(rp.officeName).toUpperCase(), forceResetDefaults);
-    if (rp.address && window.AddressService && typeof AddressService.applySavedAddress === 'function') {
-      AddressService.applySavedAddress(rp.addressDetails || null, rp.address, rp.shortAddress || rp.address);
+    if (window.AddressService && typeof AddressService.applySavedAddress === 'function') {
+      AddressService.applySavedAddress(
+        rp.address ? (rp.addressDetails || null) : null,
+        rp.address || '',
+        rp.shortAddress || rp.address || ''
+      );
     }
 
     applyRequesterDepartmentDefaults(requester);
@@ -2100,7 +2124,7 @@
     if (requesterAccountBarWrap) requesterAccountBarWrap.style.display = 'block';
     if (userTypeToggleEl) userTypeToggleEl.style.display = 'flex';
 
-    const rp = requester.requesterProfile || {};
+    const rp = getProfileData(requester);
     const reqType = rp.requesterType === 'External' ? 'External' : 'Internal';
     if (reqBarTypeBadge) {
       reqBarTypeBadge.textContent = reqType;
@@ -2131,6 +2155,9 @@
   function handleRequesterSignedOut(revoked = false, customMsg = '') {
     currentRequester = null;
     userExpandedProfile = { int: false, ext: false };
+    if (window.AddressService && typeof AddressService.applySavedAddress === 'function') {
+      AddressService.applySavedAddress(null, '', '');
+    }
     broadcastRequesterAuthChanged(null);
     updateExpressSavedProfileState(null);
     if (isEmailPdfMode) return;

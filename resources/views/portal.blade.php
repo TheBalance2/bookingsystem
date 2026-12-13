@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-grid.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-utilities.min.css">
   <!-- Compiled Portal Styles -->
-  <link rel="stylesheet" href="{{ asset('dist/portal.min.css?v=1') }}">
+  <link rel="stylesheet" href="{{ asset('dist/portal.min.css?v=2') }}">
 </head>
 <body>
 
@@ -419,6 +419,11 @@
                   </select>
                 </div>
 
+                <div class="form-group full-width" id="profExtAgencyTypeOtherGroup" style="display:none;">
+                  <label for="profAgencyTypeOther">Specify Agency / Organization Type</label>
+                  <input type="text" id="profAgencyTypeOther" maxlength="150" placeholder="e.g. Barangay Council, Homeowners Association, Alumni Chapter">
+                </div>
+
                 <div class="form-group" id="profExtAgencyNameGroup" style="display:none;">
                   <label for="profAgencyName">Agency / Organization Name</label>
                   <input type="text" id="profAgencyName" class="input-uppercase" autocapitalize="characters" placeholder="e.g. CITY GOVERNMENT">
@@ -536,6 +541,6 @@
   <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <!-- Compiled Portal Bundle -->
-  <script src="{{ asset('dist/portal.min.js?v=1') }}"></script>
+  <script src="{{ asset('dist/portal.min.js?v=2') }}"></script>
 </body>
 </html>

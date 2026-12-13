@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class RequesterPortalTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_portal_routes_render_blade_view_with_expected_sections_and_clean_csp(): void
     {
         foreach (['/portal', '/portal.html'] as $uri) {
@@ -33,6 +36,7 @@ class RequesterPortalTest extends TestCase
                 ->assertSee('id="portalCalScopeAll"', false)
                 ->assertSee('id="portalCalScopeMine"', false)
                 ->assertSee('id="portalProfileForm"', false)
+                ->assertSee('id="profAgencyTypeOther"', false)
                 ->assertSee('id="portalPasswordForm"', false);
 
             $html = $response->getContent();
@@ -54,11 +58,53 @@ class RequesterPortalTest extends TestCase
         }
     }
 
-    public function test_portal_revocation_redirect_whitelist_calendar_resize_and_navbar_safety(): void
+    public function test_requester_me_returns_flat_profile_fields_and_controllers_read_flat_payload(): void
+    {
+        $registerResponse = $this->postJson('/api/requester/register', [
+            'requesterType' => 'External',
+            'firstName' => 'Maria',
+            'lastName' => 'Santos',
+            'email' => 'maria.external@example.com',
+            'contactNumber' => '09171234567',
+            'position' => 'Director',
+            'agencyType' => 'Custom Civic Coalition',
+            'agencyName' => 'BUKIDNON CIVIC GROUP',
+            'officeName' => 'EVENTS UNIT',
+            'address' => '123 Fortich St., Brgy. 1, Malaybalay City, Bukidnon',
+            'shortAddress' => 'Brgy. 1, Malaybalay City',
+            'password' => 'SecurePass123',
+            'passwordConfirmation' => 'SecurePass123',
+        ]);
+
+        $registerResponse->assertCreated();
+
+        $meResponse = $this->getJson('/api/requester/me');
+        $meResponse->assertOk()
+            ->assertJsonPath('user.requesterType', 'External')
+            ->assertJsonPath('user.agencyType', 'Custom Civic Coalition')
+            ->assertJsonPath('user.agencyName', 'BUKIDNON CIVIC GROUP')
+            ->assertJsonPath('user.address', '123 Fortich St., Brgy. 1, Malaybalay City, Bukidnon')
+            ->assertJsonMissingPath('user.requesterProfile');
+
+        $portalJs = file_get_contents(resource_path('js/controllers/portal-controller.js'));
+        $bookingJs = file_get_contents(resource_path('js/controllers/booking-controller.js'));
+        $this->assertIsString($portalJs);
+        $this->assertIsString($bookingJs);
+
+        // Both controllers must resolve flat RequesterResource fields via getProfileData(...)
+        // and never read bare user.requesterProfile || {} / requester.requesterProfile || {}.
+        $this->assertStringContainsString('function getProfileData(', $portalJs);
+        $this->assertStringContainsString('function getProfileData(', $bookingJs);
+        $this->assertDoesNotMatchRegularExpression('/\b(?:user|currentRequester)\.requesterProfile\s*\|\|\s*\{\}/', $portalJs);
+        $this->assertDoesNotMatchRegularExpression('/\b(?:requester|currentRequester)\.requesterProfile\s*\|\|\s*\{\}/', $bookingJs);
+    }
+
+    public function test_portal_revocation_redirect_whitelist_calendar_resize_date_formatting_and_signout_hygiene(): void
     {
         $apiClientJs = file_get_contents(resource_path('js/core/api-client.js'));
         $this->assertIsString($apiClientJs);
-        $this->assertStringContainsString("pathname.includes('portal')", $apiClientJs);
+        // Must strip BASE_URL path prefix before matching routes so /bookingsystem/dashboard is never misread as /booking
+        $this->assertStringNotContainsString("currentPathname.includes('booking')", $apiClientJs);
         $this->assertStringContainsString('sic:requester-revoked', $apiClientJs);
 
         $navbarJs = file_get_contents(resource_path('js/core/navbar.js'));
@@ -67,6 +113,9 @@ class RequesterPortalTest extends TestCase
         $this->assertStringContainsString('sic:requester-auth-changed', $navbarJs);
         $this->assertStringContainsString('sic:requester-revoked', $navbarJs);
         $this->assertStringContainsString('textContent', $navbarJs);
+        // Must skip duplicate /api/requester/me call when portal or booking auth gate owns polling
+        $this->assertStringContainsString('portalAuthGate', $navbarJs);
+        $this->assertStringContainsString('requesterAuthGate', $navbarJs);
 
         $portalJsPath = resource_path('js/controllers/portal-controller.js');
         $this->assertFileExists($portalJsPath);
@@ -78,9 +127,20 @@ class RequesterPortalTest extends TestCase
         $this->assertStringContainsString('sic:requester-auth-changed', $portalJs);
         $this->assertStringContainsString('RequesterAuthModel.updateProfile', $portalJs);
         $this->assertStringContainsString('PdfService.downloadBookingPdf', $portalJs);
+        // Must call existing Utils.formatDateRange (NOT non-existent Utils.formatDate)
+        $this->assertStringContainsString('Utils.formatDateRange(', $portalJs);
+        $this->assertStringNotContainsString('Utils.formatDate(', $portalJs);
+        // Badge class must match shared CSS (.payment-under-review)
+        $this->assertStringContainsString('payment-under-review', $portalJs);
+        $this->assertStringNotContainsString("'payment-review'", $portalJs);
+        // External profile support: custom Other agency type + clearing stale addressDetails when address changes
+        $this->assertStringContainsString('profAgencyTypeOther', $portalJs);
+        $this->assertStringContainsString('addressDetails', $portalJs);
+        // Shared-PC sign-out hygiene: resets password form, search/filter, and tab state
+        $this->assertStringContainsString('passwordForm.reset()', $portalJs);
     }
 
-    public function test_booking_page_includes_express_saved_profile_mode_portal_link_and_receipt_deep_links(): void
+    public function test_booking_page_express_profile_grid_badges_error_highlight_and_receipt_deep_links(): void
     {
         $bookingHtml = $this->get('/booking')->assertOk()->getContent();
         $this->assertIsString($bookingHtml);
@@ -92,10 +152,20 @@ class RequesterPortalTest extends TestCase
         $this->assertStringContainsString('id="extToggleProfileEditBtn"', $bookingHtml);
         $this->assertStringContainsString('id="extProfileFieldsWrap"', $bookingHtml);
 
+        // CSS grid span for expanded profile wrapper + shared status/user badges in components.css and portal.min.css
+        $bookingCss = file_get_contents(resource_path('css/booking.css'));
+        $componentsCss = file_get_contents(resource_path('css/components.css'));
+        $this->assertIsString($bookingCss);
+        $this->assertIsString($componentsCss);
+        $this->assertMatchesRegularExpression('/\.profile-fields-wrap\s*\{[^}]*grid-column\s*:\s*1\s*\/\s*-1/s', $bookingCss);
+        $this->assertStringContainsString('.status-badge.payment-under-review', $componentsCss);
+        $this->assertStringContainsString('.user-badge.external', $componentsCss);
+
         $addressJs = file_get_contents(resource_path('js/services/address-service.js'));
         $this->assertIsString($addressJs);
         $this->assertStringContainsString('applySavedAddress', $addressJs);
         $this->assertStringContainsString('hasSavedAddress', $addressJs);
+        $this->assertStringContainsString('restorePsgcDropdowns', $addressJs);
 
         $bookingJs = file_get_contents(resource_path('js/controllers/booking-controller.js'));
         $this->assertIsString($bookingJs);
@@ -105,5 +175,9 @@ class RequesterPortalTest extends TestCase
         $this->assertStringContainsString('expandProfileFields', $bookingJs);
         $this->assertStringContainsString('sic:requester-auth-changed', $bookingJs);
         $this->assertStringContainsString('syncMissingRequesterProfile', $bookingJs);
+        // Collapsed invalid fields must receive .error class when expanded
+        $this->assertStringContainsString('BookingFormView.findVisibleField', $bookingJs);
+        // Sign-out must clear AddressService saved snapshot cleanly
+        $this->assertStringContainsString("AddressService.applySavedAddress(null, '', '')", $bookingJs);
     }
 }

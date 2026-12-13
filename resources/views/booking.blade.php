@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-grid.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-utilities.min.css">
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="{{ asset('dist/booking.min.css?v=29') }}">
+  <link rel="stylesheet" href="{{ asset('dist/booking.min.css?v=30') }}">
 </head>
 <body>
 
@@ -954,6 +954,6 @@
        ============================================================ -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
-  <script src="{{ asset('dist/booking.min.js?v=29') }}"></script>
+  <script src="{{ asset('dist/booking.min.js?v=30') }}"></script>
 </body>
 </html>

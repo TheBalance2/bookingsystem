@@ -18,8 +18,9 @@
 
     if (user && user.uid) {
       btn.classList.add('is-authenticated');
-      const firstName = String(user.firstName || '').trim();
-      btn.textContent = firstName ? `My Portal` : 'My Portal';
+      const rawFirst = String(user.firstName || '').trim().split(/\s+/)[0] || '';
+      const displayFirst = rawFirst.length > 14 ? `${rawFirst.slice(0, 13)}…` : rawFirst;
+      btn.textContent = displayFirst ? `My Portal (${displayFirst})` : 'My Portal';
       btn.setAttribute('title', `Signed in as ${String(user.fullName || user.email || 'Requester')}`);
       btn.setAttribute('aria-label', `Open Requester Portal (${String(user.fullName || user.email || 'Signed in')})`);
     } else {
@@ -78,7 +79,16 @@
       syncPortalNavButton(null);
     });
 
-    if (document.getElementById('navPortalBtn') && window.RequesterAuthModel && typeof RequesterAuthModel.me === 'function') {
+    const pageOwnsRequesterSession = Boolean(
+      document.getElementById('portalAuthGate') || document.getElementById('requesterAuthGate')
+    );
+
+    if (
+      !pageOwnsRequesterSession &&
+      document.getElementById('navPortalBtn') &&
+      window.RequesterAuthModel &&
+      typeof RequesterAuthModel.me === 'function'
+    ) {
       RequesterAuthModel.me()
         .then(state => syncPortalNavButton(state && state.user ? state.user : null))
         .catch(() => syncPortalNavButton(null));
