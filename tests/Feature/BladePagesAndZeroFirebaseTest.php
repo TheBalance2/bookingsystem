@@ -67,6 +67,28 @@ class BladePagesAndZeroFirebaseTest extends TestCase
         $this->assertStringNotContainsString('syncPublicScheduleBtn', $dashboardHtml);
         $this->assertStringNotContainsString('Firebase Console', $dashboardHtml);
         $this->assertStringNotContainsString('firestore.rules', $dashboardHtml);
+        $this->assertMatchesRegularExpression('/<select[^>]+id="facStatus"[^>]*>.*?<option value="Active">.*?<option value="Inactive">.*?<\/select>/s', $dashboardHtml);
+        $this->assertMatchesRegularExpression('/<select[^>]+id="vehStatus"[^>]*>.*?<option value="Active">.*?<option value="Inactive">.*?<\/select>/s', $dashboardHtml);
+        $this->assertDoesNotMatchRegularExpression('/<select[^>]+id="facStatus"[^>]*>.*?Under Maintenance.*?<\/select>/s', $dashboardHtml);
+        $this->assertDoesNotMatchRegularExpression('/<select[^>]+id="vehStatus"[^>]*>.*?Under Maintenance.*?<\/select>/s', $dashboardHtml);
+    }
+
+    public function test_email_service_extracts_pdf_data_uri_string_and_activity_log_controller_supports_requesters_and_direct_resets(): void
+    {
+        $emailServiceJs = file_get_contents(resource_path('js/services/email-service.js'));
+        $this->assertIsString($emailServiceJs);
+        $this->assertStringContainsString('dataUri', $emailServiceJs);
+        $this->assertStringContainsString('base64', $emailServiceJs);
+        $this->assertStringContainsString('resolvePdfAttachmentPayload', $emailServiceJs);
+        $this->assertDoesNotMatchRegularExpression('/pdfBase64\s*=\s*await\s+PdfService\.getBookingPdfDataUri/', $emailServiceJs);
+
+        $activityLogJs = file_get_contents(resource_path('js/controllers/activity-log-controller.js'));
+        $this->assertIsString($activityLogJs);
+        $this->assertStringContainsString('REQUESTER_REGISTERED', $activityLogJs);
+        $this->assertStringContainsString("actorRole === 'requester'", $activityLogJs);
+        $this->assertStringContainsString('d.resetBy', $activityLogJs);
+        $this->assertStringNotContainsString('Sent Password Reset Email', $activityLogJs);
+        $this->assertStringNotContainsString('Sent password reset link', $activityLogJs);
     }
 
     public function test_legacy_html_directory_is_removed_and_all_dist_bundles_exist(): void

@@ -1859,7 +1859,6 @@
             <select id="facStatus" required>
               <option value="Active">Active</option>
               <option value="Inactive">Inactive</option>
-              <option value="Under Maintenance">Under Maintenance</option>
             </select>
           </div>
           <div class="form-group full-width">
@@ -1953,7 +1952,6 @@
             <select id="vehStatus">
               <option value="Active">Active</option>
               <option value="Inactive">Inactive</option>
-              <option value="Under Maintenance">Under Maintenance</option>
             </select>
           </div>
         </div>

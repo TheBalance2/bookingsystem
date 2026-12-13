@@ -104,6 +104,21 @@
     }
   }
 
+  function resolvePdfAttachmentPayload(rawPdf, fallbackFilename = '') {
+    if (!rawPdf) {
+      return { base64: '', fileName: fallbackFilename };
+    }
+    if (typeof rawPdf === 'string') {
+      return { base64: rawPdf, fileName: fallbackFilename };
+    }
+    if (typeof rawPdf === 'object') {
+      const str = String(rawPdf.dataUri || rawPdf.base64 || '').trim();
+      const name = String(rawPdf.fileName || fallbackFilename || '').trim();
+      return { base64: str, fileName: name };
+    }
+    return { base64: '', fileName: fallbackFilename };
+  }
+
   async function sendSubmissionConfirmation(data) {
     if (!isAllowedOrigin() || !data || !data.email) return;
     if (!canSendPublicSubmissionEmail()) {
@@ -121,15 +136,20 @@
       if (typeof PdfService.buildBookingPdfDownloadUrl === 'function') {
         pdfDownloadUrl = PdfService.buildBookingPdfDownloadUrl(data);
       }
+      if (typeof PdfService.getBookingPdfFilename === 'function') {
+        pdfFilename = PdfService.getBookingPdfFilename('External', data.referenceId);
+      }
       if (typeof PdfService.getBookingPdfDataUri === 'function') {
         try {
-          pdfBase64 = await PdfService.getBookingPdfDataUri(data);
+          const pdfResult = await PdfService.getBookingPdfDataUri(data);
+          const extracted = resolvePdfAttachmentPayload(pdfResult, pdfFilename);
+          pdfBase64 = extracted.base64;
+          if (!pdfFilename && extracted.fileName) {
+            pdfFilename = extracted.fileName;
+          }
         } catch (err) {
           Logger.warn(LAYER, 'Could not build External PDF attachment for submission email:', err);
         }
-      }
-      if (typeof PdfService.getBookingPdfFilename === 'function') {
-        pdfFilename = PdfService.getBookingPdfFilename('External', data.referenceId);
       }
     }
 
@@ -215,18 +235,22 @@
       ? Utils.formatDateRange(bookingData.startDate, bookingData.endDate)
       : bookingData.date;
 
-    let pdfBase64 = pdfAttachment || '';
-    let pdfFilename = '';
+    let { base64: pdfBase64, fileName: pdfFilename } = resolvePdfAttachmentPayload(pdfAttachment, '');
     if (status === 'Approved' && window.PdfService) {
+      if (typeof PdfService.getBookingPdfFilename === 'function') {
+        pdfFilename = pdfFilename || PdfService.getBookingPdfFilename(bookingData.userType, bookingData.referenceId);
+      }
       if (!pdfBase64 && typeof PdfService.getBookingPdfDataUri === 'function') {
         try {
-          pdfBase64 = await PdfService.getBookingPdfDataUri(bookingData);
+          const pdfResult = await PdfService.getBookingPdfDataUri(bookingData);
+          const extracted = resolvePdfAttachmentPayload(pdfResult, pdfFilename);
+          pdfBase64 = extracted.base64;
+          if (!pdfFilename && extracted.fileName) {
+            pdfFilename = extracted.fileName;
+          }
         } catch (err) {
           Logger.warn(LAYER, 'Could not build PDF attachment for email:', err);
         }
-      }
-      if (typeof PdfService.getBookingPdfFilename === 'function') {
-        pdfFilename = PdfService.getBookingPdfFilename(bookingData.userType, bookingData.referenceId);
       }
     }
 

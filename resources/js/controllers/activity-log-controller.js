@@ -87,7 +87,8 @@
     ACCOUNT_ACTIVATE:           { label: 'Activated Account',         badge: 'approved' },
     ACCOUNT_DEACTIVATE:         { label: 'Deactivated Account',       badge: 'rejected' },
     ACCOUNT_DELETE:             { label: 'Deleted Account Profile',   badge: 'rejected' },
-    ACCOUNT_PASSWORD_RESET:     { label: 'Sent Password Reset Email', badge: 'pending' },
+    ACCOUNT_PASSWORD_RESET:     { label: 'Reset Account Password',    badge: 'pending' },
+    REQUESTER_REGISTERED:       { label: 'Requester Registered',      badge: 'approved' },
     LOGS_EXPORT:                { label: 'Exported Activity Logs',    badge: 'approved' },
     LOGS_DELETE_MONTH:          { label: 'Purged Monthly Logs',       badge: 'rejected' },
     DATA_SYNC_PUBLIC_SCHEDULE:  { label: 'Synced Public Schedule',    badge: 'approved' },
@@ -135,6 +136,8 @@
     generalAdminCoordinator: 'General Admin Coordinator',
     vpAdminFinance:          'VP for Admin & Finance',
     ficContactEmail:         'FIC Contact Email',
+    resetBy:                 'Reset By',
+    requesterType:           'Account Type',
     nextSequence:            'Next Number',
     testingMode:             'Testing Mode',
     monthKey:                'Month',
@@ -148,7 +151,14 @@
   function formatRoleName(role) {
     if (role === 'admin') return 'Administrator';
     if (role === 'facility_incharge') return 'Facility-In-Charge';
+    if (role === 'requester') return 'Requester';
     return role ? String(role) : '';
+  }
+
+  function getActorRoleDisplay(role) {
+    if (role === 'admin') return 'Administrator';
+    if (role === 'requester') return 'Requester';
+    return 'Facility-In-Charge';
   }
 
   function formatVisibilityFriendly(vis) {
@@ -195,6 +205,7 @@
     const str = String(val).trim();
     if (str === 'facility_incharge') return 'Facility-In-Charge';
     if (str === 'admin' && /role/i.test(key)) return 'Administrator';
+    if (str === 'requester' && /role/i.test(key)) return 'Requester';
     if (str === 'idle_timeout') return 'Inactivity timeout';
     if (key === 'visibility') return formatVisibilityFriendly(str);
     if (key === 'status' || key === 'newStatus' || key === 'previousStatus') {
@@ -456,8 +467,17 @@
           : `Removed ${rolePart}account access`;
       }
 
-      case 'ACCOUNT_PASSWORD_RESET':
-        return d.email ? `Sent password reset link to ${d.email}` : 'Sent password reset email';
+      case 'ACCOUNT_PASSWORD_RESET': {
+        const who = d.email ? ` for ${d.email}` : '';
+        const by  = d.resetBy ? ` (reset by ${d.resetBy})` : '';
+        return `Directly reset account password${who}${by}`;
+      }
+
+      case 'REQUESTER_REGISTERED': {
+        const typePart  = d.requesterType ? `${d.requesterType} ` : '';
+        const emailPart = d.email ? ` (${d.email})` : '';
+        return `Registered ${typePart}requester account${emailPart}`.trim();
+      }
 
       default:
         break;
@@ -485,9 +505,16 @@
       }
     });
 
+    (window._allRequesters || []).forEach(u => {
+      if (u && u.uid && !actorMap.has(u.uid)) {
+        actorMap.set(u.uid, `${u.fullName || u.email} (Requester)`);
+      }
+    });
+
     monthLogs.forEach(l => {
       if (l.actorUid && !actorMap.has(l.actorUid)) {
-        actorMap.set(l.actorUid, `${l.actorName || l.actorEmail || l.actorUid}`);
+        const roleTag = l.actorRole === 'requester' ? ' (Requester)' : (l.actorRole === 'admin' ? ' (Admin)' : '');
+        actorMap.set(l.actorUid, `${l.actorName || l.actorEmail || l.actorUid}${roleTag}`);
       }
     });
 
@@ -592,7 +619,9 @@
       const actorEmail  = Utils.escapeHtml(item.actorEmail || '');
       const roleBadge   = item.actorRole === 'admin'
         ? '<span class="role-badge role-badge-admin" style="font-size:0.68rem; padding:1px 6px;">Admin</span>'
-        : '<span class="role-badge role-badge-fic" style="font-size:0.68rem; padding:1px 6px;">FIC</span>';
+        : (item.actorRole === 'requester'
+            ? '<span class="user-badge external" style="font-size:0.68rem; padding:1px 6px;">Requester</span>'
+            : '<span class="role-badge role-badge-fic" style="font-size:0.68rem; padding:1px 6px;">FIC</span>');
       const category    = Utils.escapeHtml(item.category || 'General');
       const actionLabel = Utils.escapeHtml(meta.label);
       const target      = Utils.escapeHtml(item.targetLabel || item.targetId || '—');
@@ -723,7 +752,7 @@
           'Date & Time': formatLogTimestamp(item._createdMs),
           'Staff Name':  item.actorName || '',
           'Email':       item.actorEmail || '',
-          'Role':        item.actorRole === 'admin' ? 'Administrator' : 'Facility-In-Charge',
+          'Role':        getActorRoleDisplay(item.actorRole),
           'Category':    item.category || '',
           'Action':      meta.label || item.action || '',
           'Target':      item.targetLabel || item.targetId || '',
