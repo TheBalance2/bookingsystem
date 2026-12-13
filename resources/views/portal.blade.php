@@ -89,6 +89,10 @@
         </div>
 
         <div class="requester-auth-alert" id="portalAuthAlert" role="alert" aria-live="polite" style="display:none;"></div>
+        <div class="unverified-resend-wrap" id="portalUnverifiedResendWrap" style="display:none;">
+          <span>Need a new verification link?</span>
+          <button type="button" class="btn btn-outline btn-sm" id="portalInlineResendBtn">Resend Verification Email</button>
+        </div>
 
         <!-- Sign In Panel -->
         <div id="portalLoginPanel">
@@ -480,6 +484,26 @@
       </section>
     </div>
   </main>
+
+  <!-- Registration Successful & Email Verification Modal -->
+  <div class="modal-overlay" id="regSuccessModal" role="dialog" aria-modal="true" aria-labelledby="regSuccessTitle">
+    <div class="modal reg-success-modal">
+      <div class="reg-success-icon" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <h2 id="regSuccessTitle">Registration Successful!</h2>
+      <p id="regSuccessMessage">We sent an email verification link to your inbox. Please verify your email address before signing in.</p>
+      <div class="reg-success-email" id="regSuccessEmail">—</div>
+      <p class="reg-success-hint">
+        Open the email from <strong>San Isidro College Reservations</strong> (check your Spam/Junk folder too) and click <strong>Verify My Email Address</strong> within 60 minutes.
+      </p>
+      <div class="reg-success-status" id="regSuccessResendStatus" role="status" aria-live="polite"></div>
+      <div class="reg-success-actions">
+        <button type="button" class="btn btn-outline" id="regSuccessResendBtn">Resend Verification Email</button>
+        <button type="button" class="btn btn-primary" id="regSuccessGoLoginBtn">Go to Sign In</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Calendar Modals (Shared with CalendarView) -->
   <div class="modal-overlay" id="eventModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">

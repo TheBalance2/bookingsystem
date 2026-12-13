@@ -29,9 +29,13 @@
   let testingMode = Boolean(window.SIC_TESTING_MODE);
   let unsubCampusSchedule = null;
 
-  // ---- Safe Post-Login Redirect Whitelist ----
+  // ---- Safe Post-Login Redirect Whitelist & Verification Banner ----
   const urlParams = new URLSearchParams(window.location.search);
   const nextParam = String(urlParams.get('next') || '').trim().toLowerCase();
+  const verifiedParam = String(urlParams.get('verified') || '').trim().toLowerCase();
+  let pendingVerificationEmail = '';
+  let modalResendTimer = null;
+  let inlineResendTimer = null;
 
   function redirectIfRequested() {
     if (nextParam === 'booking') {
@@ -54,10 +58,18 @@
   }
 
   // ---- DOM References ----
-  const authGate         = document.getElementById('portalAuthGate');
-  const dashboardEl      = document.getElementById('portalDashboard');
-  const headerActionsEl  = document.getElementById('portalHeaderActions');
-  const authAlertEl      = document.getElementById('portalAuthAlert');
+  const authGate              = document.getElementById('portalAuthGate');
+  const dashboardEl           = document.getElementById('portalDashboard');
+  const headerActionsEl       = document.getElementById('portalHeaderActions');
+  const authAlertEl           = document.getElementById('portalAuthAlert');
+  const unverifiedResendWrap  = document.getElementById('portalUnverifiedResendWrap');
+  const inlineResendBtn       = document.getElementById('portalInlineResendBtn');
+  const regSuccessModal       = document.getElementById('regSuccessModal');
+  const regSuccessEmailEl     = document.getElementById('regSuccessEmail');
+  const regSuccessMessageEl   = document.getElementById('regSuccessMessage');
+  const regSuccessResendBtn   = document.getElementById('regSuccessResendBtn');
+  const regSuccessResendStat  = document.getElementById('regSuccessResendStatus');
+  const regSuccessGoLoginBtn  = document.getElementById('regSuccessGoLoginBtn');
 
   const tabLoginBtn      = document.getElementById('portalAuthTabLogin');
   const tabRegisterBtn   = document.getElementById('portalAuthTabRegister');
@@ -185,14 +197,128 @@
     if (!message) {
       authAlertEl.style.display = 'none';
       authAlertEl.textContent = '';
-      authAlertEl.classList.remove('is-info', 'is-warning');
+      authAlertEl.classList.remove('is-info', 'is-warning', 'is-success');
+      if (unverifiedResendWrap) unverifiedResendWrap.style.display = 'none';
       return;
     }
     authAlertEl.textContent = message;
-    authAlertEl.classList.remove('is-info', 'is-warning');
+    authAlertEl.classList.remove('is-info', 'is-warning', 'is-success');
     if (type === 'info') authAlertEl.classList.add('is-info');
     else if (type === 'warning') authAlertEl.classList.add('is-warning');
+    else if (type === 'success') authAlertEl.classList.add('is-success');
     authAlertEl.style.display = 'block';
+  }
+
+  function showModalResendStatus(message, isSuccess) {
+    if (!regSuccessResendStat) return;
+    if (!message) {
+      regSuccessResendStat.className = 'reg-success-status';
+      regSuccessResendStat.textContent = '';
+      return;
+    }
+    regSuccessResendStat.className = `reg-success-status ${isSuccess ? 'is-success' : 'is-error'}`;
+    regSuccessResendStat.textContent = message;
+  }
+
+  function startResendCooldown(btn, seconds, isModal) {
+    if (!btn) return;
+    const existing = isModal ? modalResendTimer : inlineResendTimer;
+    if (existing) clearInterval(existing);
+    let remaining = Math.max(1, Number(seconds) || 60);
+    btn.disabled = true;
+    btn.textContent = `Resend in ${remaining}s`;
+    const timer = setInterval(() => {
+      remaining -= 1;
+      if (remaining <= 0) {
+        clearInterval(timer);
+        if (isModal) modalResendTimer = null;
+        else inlineResendTimer = null;
+        btn.disabled = false;
+        btn.textContent = 'Resend Verification Email';
+      } else {
+        btn.textContent = `Resend in ${remaining}s`;
+      }
+    }, 1000);
+    if (isModal) modalResendTimer = timer;
+    else inlineResendTimer = timer;
+  }
+
+  function openRegSuccessModal(email, regResult) {
+    pendingVerificationEmail = String(email || '').trim().toLowerCase();
+    if (regSuccessEmailEl) regSuccessEmailEl.textContent = pendingVerificationEmail || '—';
+    if (regSuccessMessageEl) {
+      regSuccessMessageEl.textContent = (regResult && regResult.emailSent === false)
+        ? 'Your account was created, but we could not send the verification email right now. Please click Resend Verification Email shortly.'
+        : 'We sent an email verification link to your inbox. Please verify your email address before signing in.';
+    }
+    showModalResendStatus('', false);
+    if (regSuccessModal) regSuccessModal.classList.add('visible');
+  }
+
+  async function triggerResendVerification(targetEmail, btn, isModal) {
+    const cleanEmail = String(targetEmail || '').trim().toLowerCase();
+    if (!cleanEmail || !Utils.isValidEmail(cleanEmail)) {
+      const msg = 'Please enter your registered email address in the Email Address field first.';
+      if (isModal) showModalResendStatus(msg, false);
+      else showAuthAlert(msg, 'warning');
+      return;
+    }
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Sending...';
+    }
+    if (isModal) showModalResendStatus('', false);
+    try {
+      const res = await RequesterAuthModel.resendVerification(cleanEmail);
+      const okMsg = (res && res.message) || 'A fresh verification link has been sent to your email.';
+      if (isModal) showModalResendStatus(okMsg, true);
+      else showAuthAlert(okMsg, 'success');
+      startResendCooldown(btn, 60, isModal);
+    } catch (err) {
+      const errMsg = (err && err.message) || 'Could not resend verification email right now.';
+      if (isModal) showModalResendStatus(errMsg, false);
+      else showAuthAlert(errMsg, 'error');
+      const retrySec = err && err.status === 429 && err.data && err.data.retryAfterSeconds
+        ? Number(err.data.retryAfterSeconds)
+        : 0;
+      if (retrySec > 0) {
+        startResendCooldown(btn, retrySec, isModal);
+      } else if (btn) {
+        btn.disabled = false;
+        btn.textContent = 'Resend Verification Email';
+      }
+    }
+  }
+
+  if (regSuccessResendBtn) {
+    regSuccessResendBtn.addEventListener('click', () => {
+      triggerResendVerification(pendingVerificationEmail, regSuccessResendBtn, true);
+    });
+  }
+
+  if (inlineResendBtn) {
+    inlineResendBtn.addEventListener('click', () => {
+      const loginEmailInput = document.getElementById('portalLoginEmail');
+      const typed = loginEmailInput ? loginEmailInput.value.trim().toLowerCase() : '';
+      triggerResendVerification(typed || pendingVerificationEmail, inlineResendBtn, false);
+    });
+  }
+
+  if (regSuccessGoLoginBtn) {
+    regSuccessGoLoginBtn.addEventListener('click', () => {
+      if (regSuccessModal) regSuccessModal.classList.remove('visible');
+      switchAuthTab('login');
+      const loginEmailInput = document.getElementById('portalLoginEmail');
+      const loginPwdInput = document.getElementById('portalLoginPassword');
+      if (loginEmailInput && pendingVerificationEmail) loginEmailInput.value = pendingVerificationEmail;
+      if (loginPwdInput) loginPwdInput.focus();
+    });
+  }
+
+  if (regSuccessModal) {
+    regSuccessModal.addEventListener('click', (e) => {
+      if (e.target === regSuccessModal) regSuccessModal.classList.remove('visible');
+    });
   }
 
   function showFeedback(el, message, isSuccess) {
@@ -929,7 +1055,13 @@
           applyAuthenticated(user);
         }
       } catch (err) {
-        showAuthAlert((err && err.message) || 'Invalid email or password.');
+        if (err && err.code === 'email-unverified') {
+          pendingVerificationEmail = (err.data && err.data.email) ? String(err.data.email).trim().toLowerCase() : email;
+          showAuthAlert(err.message || 'Please verify your email address before signing in.', 'warning');
+          if (unverifiedResendWrap) unverifiedResendWrap.style.display = 'flex';
+        } else {
+          showAuthAlert((err && err.message) || 'Invalid email or password.');
+        }
       } finally {
         if (btn) {
           btn.disabled = false;
@@ -1012,16 +1144,20 @@
       }
 
       try {
-        const user = await RequesterAuthModel.register(payload);
-        if (!user) {
+        const regResult = await RequesterAuthModel.register(payload);
+        if (!regResult || !regResult.user) {
           showAuthAlert('Account registration failed. Please try again.');
           return;
         }
         registerForm.reset();
         updateRegTypeVisibility();
-        broadcastAuthChanged(user);
+        if (regResult.requiresVerification) {
+          openRegSuccessModal(regResult.user.email || email, regResult);
+          return;
+        }
+        broadcastAuthChanged(regResult.user);
         if (!redirectIfRequested()) {
-          applyAuthenticated(user);
+          applyAuthenticated(regResult.user);
         }
       } catch (err) {
         showAuthAlert((err && err.message) || 'Could not create requester account.');
@@ -1052,6 +1188,15 @@
 
   // ---- Boot ----
   loadDepartments();
+
+  if (verifiedParam === '1') {
+    showAuthAlert('Your email address has been verified! You can now sign in below.', 'success');
+  } else if (verifiedParam === 'already') {
+    showAuthAlert('Your email address is already verified. Sign in below.', 'info');
+  } else if (verifiedParam === 'expired') {
+    showAuthAlert('That verification link has expired or is invalid. Enter your email address below and click Resend Verification Email to get a new link.', 'warning');
+    if (unverifiedResendWrap) unverifiedResendWrap.style.display = 'flex';
+  }
 
   if (window.RequesterAuthModel && typeof RequesterAuthModel.listenSession === 'function') {
     RequesterAuthModel.listenSession((user, meta) => {

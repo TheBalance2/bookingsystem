@@ -198,4 +198,41 @@ class RequesterPortalTest extends TestCase
         // Sign-out must clear AddressService saved snapshot cleanly
         $this->assertStringContainsString("AddressService.applySavedAddress(null, '', '')", $bookingJs);
     }
+
+    public function test_portal_and_booking_include_registration_success_modal_resend_and_verified_banners(): void
+    {
+        foreach (['/portal', '/booking'] as $uri) {
+            $html = $this->get($uri)->assertOk()->getContent();
+            $this->assertIsString($html);
+            $this->assertStringContainsString('id="regSuccessModal"', $html);
+            $this->assertStringContainsString('id="regSuccessEmail"', $html);
+            $this->assertStringContainsString('id="regSuccessMessage"', $html);
+            $this->assertStringContainsString('id="regSuccessResendBtn"', $html);
+            $this->assertStringContainsString('id="regSuccessResendStatus"', $html);
+            $this->assertStringContainsString('id="regSuccessGoLoginBtn"', $html);
+        }
+
+        $authModelJs = file_get_contents(resource_path('js/models/requester-auth-model.js'));
+        $portalJs = file_get_contents(resource_path('js/controllers/portal-controller.js'));
+        $bookingJs = file_get_contents(resource_path('js/controllers/booking-controller.js'));
+        $activityJs = file_get_contents(resource_path('js/controllers/activity-log-controller.js'));
+        $this->assertIsString($authModelJs);
+        $this->assertIsString($portalJs);
+        $this->assertIsString($bookingJs);
+        $this->assertIsString($activityJs);
+
+        $this->assertStringContainsString('async resendVerification(', $authModelJs);
+        $this->assertStringContainsString('/api/requester/resend-verification', $authModelJs);
+        $this->assertStringContainsString('requiresVerification', $authModelJs);
+
+        foreach ([$portalJs, $bookingJs] as $controllerJs) {
+            $this->assertStringContainsString('regSuccessModal', $controllerJs);
+            $this->assertStringContainsString('requiresVerification', $controllerJs);
+            $this->assertStringContainsString('email-unverified', $controllerJs);
+            $this->assertStringContainsString('RequesterAuthModel.resendVerification', $controllerJs);
+        }
+
+        $this->assertStringContainsString("urlParams.get('verified')", $portalJs);
+        $this->assertStringContainsString('REQUESTER_EMAIL_VERIFIED', $activityJs);
+    }
 }

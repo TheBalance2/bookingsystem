@@ -402,3 +402,43 @@ test('Important #7c: AddressService restores PSGC dropdowns online so editing #e
   assert.equal(collected.valid, true);
   assert.match(collected.address, /^456 Rizal Ave\..*Barangay 1.*City of Malaybalay.*Bukidnon.*Northern Mindanao$/);
 });
+
+test('Email Verification: RequesterAuthModel.register returns verification metadata and resendVerification posts email', async () => {
+  const calls = [];
+  const sandbox = {
+    console,
+    Logger: { warn: () => {}, error: () => {}, info: () => {} },
+    ApiClient: {
+      post: async (p, body, opts) => {
+        calls.push({ p, body, opts });
+        if (p === '/api/requester/register') {
+          return {
+            requiresVerification: true,
+            emailSent: true,
+            message: 'Check your inbox',
+            user: { uid: '9', email: body.email, emailVerified: false }
+          };
+        }
+        if (p === '/api/requester/resend-verification') {
+          return { ok: true, message: 'Verification link sent.' };
+        }
+        return {};
+      },
+      setCsrfToken: () => {},
+      invalidate: () => {}
+    },
+    window: null
+  };
+  sandbox.window = sandbox;
+  loadScript('resources/js/models/requester-auth-model.js', sandbox);
+
+  const regRes = await sandbox.window.RequesterAuthModel.register({ email: 'new@sic.edu.ph' });
+  assert.equal(regRes.requiresVerification, true);
+  assert.equal(regRes.emailSent, true);
+  assert.equal(regRes.user.email, 'new@sic.edu.ph');
+
+  const resendRes = await sandbox.window.RequesterAuthModel.resendVerification(' NEW@SIC.EDU.PH ');
+  assert.equal(resendRes.ok, true);
+  assert.equal(calls[1].p, '/api/requester/resend-verification');
+  assert.equal(calls[1].body.email, 'new@sic.edu.ph');
+});

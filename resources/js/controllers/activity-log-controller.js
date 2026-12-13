@@ -89,6 +89,7 @@
     ACCOUNT_DELETE:             { label: 'Deleted Account Profile',   badge: 'rejected' },
     ACCOUNT_PASSWORD_RESET:     { label: 'Reset Account Password',    badge: 'pending' },
     REQUESTER_REGISTERED:       { label: 'Requester Registered',      badge: 'approved' },
+    REQUESTER_EMAIL_VERIFIED:   { label: 'Verified Requester Email',  badge: 'approved' },
     LOGS_EXPORT:                { label: 'Exported Activity Logs',    badge: 'approved' },
     LOGS_DELETE_MONTH:          { label: 'Purged Monthly Logs',       badge: 'rejected' },
     DATA_SYNC_PUBLIC_SCHEDULE:  { label: 'Synced Public Schedule',    badge: 'approved' },

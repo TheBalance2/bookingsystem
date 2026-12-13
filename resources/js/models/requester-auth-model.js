@@ -32,9 +32,29 @@
         const res = await ApiClient.post('/api/requester/register', payload, { skipStaffRedirect: true });
         if (res && res.csrfToken) ApiClient.setCsrfToken(res.csrfToken);
         ApiClient.invalidate(['requester-session', 'requester-bookings', 'users-requesters']);
-        return res && res.user ? res.user : null;
+        return {
+          user: res && res.user ? res.user : null,
+          requiresVerification: Boolean(res && res.requiresVerification),
+          emailSent: res && typeof res.emailSent === 'boolean' ? res.emailSent : true,
+          message: (res && res.message) ? String(res.message) : ''
+        };
       } catch (err) {
         Logger.error(LAYER, 'Requester registration failed:', err);
+        throw err;
+      }
+    },
+
+    async resendVerification(email) {
+      try {
+        const res = await ApiClient.post('/api/requester/resend-verification', {
+          email: String(email || '').trim().toLowerCase()
+        }, { skipStaffRedirect: true });
+        return {
+          ok: Boolean(res && res.ok),
+          message: (res && res.message) ? String(res.message) : 'Verification email sent.'
+        };
+      } catch (err) {
+        Logger.error(LAYER, 'Resend verification failed:', err);
         throw err;
       }
     },
