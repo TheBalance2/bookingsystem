@@ -1,40 +1,21 @@
 /* ============================================================
    Booking Model — San Isidro College Reservation System
-   Model Layer (js/models/booking-model.js)
-   Handles all Firestore operations for 'bookings' and 'receipts',
-   including atomic sequential ID allocation, conflict queries,
-   admin mass delete, and JSON backup restore.
+   Model Layer (resources/js/models/booking-model.js)
+   Handles all API operations for bookings, receipts, Letters of
+   Intent, conflict detection, yearly archiving, and backups.
    ============================================================ */
 
 (function () {
   'use strict';
 
   const LAYER = 'BookingModel';
-  const SETTINGS_COLLECTION        = 'settings';
-  const BOOKING_ID_DOC             = 'bookingId';
-  const PUBLIC_SCHEDULE_COLLECTION = 'public_schedule';
-  const BOOKING_LOOKUP_COLLECTION  = 'booking_lookup';
-  const LOI_COLLECTION             = 'letters_of_intent';
 
   const PUBLIC_FIELDS = [
     'facility', 'classroom', 'vehicle', 'userType', 'status',
     'date', 'startDate', 'endDate', 'startTime', 'endTime'
   ];
 
-  const ALLOWED_RESTORE_FIELDS = new Set([
-    'referenceId', 'userType', 'firstName', 'lastName', 'middleInitial',
-    'name', 'contactPerson', 'department', 'parentDepartment', 'collegeSchool',
-    'officeHead', 'position', 'contactNumber', 'employeeId', 'address',
-    'shortAddress', 'addressDetails', 'agencyType', 'agencyName', 'officeName',
-    'organization', 'agency', 'email', 'facility', 'classroom', 'vehicle',
-    'destination', 'assignedDriverId', 'assignedDriverName', 'assignedDriverPhone',
-    'date', 'startDate', 'endDate', 'startTime', 'endTime', 'numPersons',
-    'purpose', 'equipment', 'otherEquipment', 'considerations', 'dateSubmitted',
-    'status', 'denialReason', 'deniedAt', 'archived', 'archivedAt', 'archivedBy',
-    'archiveYear', 'hasReceipt', 'receiptUploadedAt', 'hasLetterOfIntent',
-    'letterOfIntentFileName', 'isSpecialBooking', 'createdByAdmin', 'lookupKey',
-    'createdAt'
-  ]);
+  const receiptLookupCache = new Map(); // bookingId -> { referenceId, email }
 
   function toPublicSchedule(b) {
     if (!b || typeof b !== 'object') return {};
@@ -52,104 +33,6 @@
     };
   }
 
-  // Deterministic fallback hash if Web Crypto API is unavailable (e.g. plain HTTP LAN IP)
-  function fallbackSha256Hex(ascii) {
-    function rightRotate(value, amount) {
-      return (value >>> amount) | (value << (32 - amount));
-    }
-    const mathPow = Math.pow;
-    const maxWord = mathPow(2, 32);
-    let result = '';
-    const words = [];
-    const asciiBitLength = ascii.length * 8;
-    let hash = [];
-    const k = [];
-    let primeCounter = 0;
-    const isComposite = {};
-    for (let candidate = 2; primeCounter < 64; candidate++) {
-      if (!isComposite[candidate]) {
-        for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
-        hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
-        k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
-      }
-    }
-    ascii += '\x80';
-    while ((ascii.length % 64) - 56) ascii += '\x00';
-    for (let i = 0; i < ascii.length; i++) {
-      const j = ascii.charCodeAt(i);
-      if (j >> 8) return '';
-      words[i >> 2] |= j << ((3 - i) % 4) * 8;
-    }
-    words[words.length] = (asciiBitLength / maxWord) | 0;
-    words[words.length] = asciiBitLength;
-    for (let j = 0; j < words.length;) {
-      const w = words.slice(j, (j += 16));
-      const oldHash = hash;
-      hash = hash.slice(0, 8);
-      for (let i = 0; i < 64; i++) {
-        const w15 = w[i - 15], w2 = w[i - 2];
-        const a = hash[0], e = hash[4];
-        const temp1 =
-          hash[7] +
-          (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) +
-          ((e & hash[5]) ^ (~e & hash[6])) +
-          k[i] +
-          (w[i] =
-            i < 16
-              ? w[i]
-              : (w[i - 16] +
-                  (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) +
-                  w[i - 7] +
-                  (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) |
-                0);
-        const temp2 =
-          (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) +
-          ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
-        hash = [(temp1 + temp2) | 0].concat(hash);
-        hash[4] = (hash[4] + temp1) | 0;
-      }
-      for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
-    }
-    for (let i = 0; i < 8; i++) {
-      for (let j = 3; j + 1; j--) {
-        const b = (hash[i] >> (j * 8)) & 255;
-        result += (b < 16 ? 0 : '') + b.toString(16);
-      }
-    }
-    return result;
-  }
-
-  async function computeLookupKey(refId, email) {
-    const cleanRef   = String(refId || '').trim().toUpperCase();
-    const cleanEmail = String(email || '').trim().toLowerCase();
-    if (!cleanRef || !cleanEmail) return '';
-    const raw = `${cleanRef}|${cleanEmail}`;
-    try {
-      if (typeof crypto !== 'undefined' && crypto.subtle && typeof TextEncoder !== 'undefined') {
-        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
-        return Array.from(new Uint8Array(buf))
-          .map(b => b.toString(16).padStart(2, '0'))
-          .join('');
-      }
-    } catch (_) { /* fallback below */ }
-    return fallbackSha256Hex(unescape(encodeURIComponent(raw)));
-  }
-
-  function reviveTimestamp(val) {
-    if (!val) return firebase.firestore.FieldValue.serverTimestamp();
-    if (typeof val.toMillis === 'function') return val;
-    if (typeof val === 'object' && typeof val.seconds === 'number') {
-      return new firebase.firestore.Timestamp(val.seconds, val.nanoseconds || 0);
-    }
-    if (typeof val === 'string' || typeof val === 'number') {
-      const d = new Date(val);
-      if (!Number.isNaN(d.getTime())) {
-        return firebase.firestore.Timestamp.fromDate(d);
-      }
-    }
-    return firebase.firestore.FieldValue.serverTimestamp();
-  }
-
   function normalizeFacilityForConflict(name) {
     const clean = String(name || '').trim().toLowerCase().replace(/\s*\/\s*/g, '/').replace(/\s+/g, ' ');
     if (!clean) return '';
@@ -165,161 +48,118 @@
   const BookingModel = {
     PUBLIC_FIELDS,
     toPublicSchedule,
-    computeLookupKey,
     normalizeFacilityForConflict,
 
     listenAll(onUpdate, onError) {
-      return db.collection('bookings')
-        .orderBy('createdAt', 'desc')
-        .onSnapshot(snapshot => {
-          const bookings = [];
-          snapshot.forEach(doc => {
-            bookings.push({ id: doc.id, ...doc.data() });
+      let prevMap = null;
+
+      return ApiClient.poll(
+        'bookings-all',
+        async () => {
+          const res = await ApiClient.get('/api/bookings');
+          return Array.isArray(res && res.bookings) ? res.bookings : [];
+        },
+        (bookings) => {
+          const docs = bookings.map(b => ({
+            id: b.id,
+            data: () => b
+          }));
+
+          let changes = [];
+          if (prevMap === null) {
+            changes = docs.map(doc => ({ type: 'added', doc }));
+          } else {
+            const nextIds = new Set();
+            bookings.forEach(b => {
+              nextIds.add(b.id);
+              const prev = prevMap.get(b.id);
+              const status = b.status || '';
+              if (!prev) {
+                changes.push({ type: 'added', doc: { id: b.id, data: () => b } });
+              } else if (prev.status !== status) {
+                changes.push({ type: 'modified', doc: { id: b.id, data: () => b } });
+              }
+            });
+            prevMap.forEach((oldEntry, oldId) => {
+              if (!nextIds.has(oldId)) {
+                changes.push({ type: 'removed', doc: { id: oldId, data: () => oldEntry.data } });
+              }
+            });
+          }
+
+          prevMap = new Map();
+          bookings.forEach(b => {
+            prevMap.set(b.id, { status: b.status || '', data: b });
           });
-          if (typeof onUpdate === 'function') onUpdate(bookings, snapshot);
-        }, err => {
+
+          const snapshot = {
+            docs,
+            docChanges: () => changes
+          };
+
+          if (typeof onUpdate === 'function') {
+            onUpdate(bookings, snapshot);
+          }
+        },
+        (err) => {
           Logger.error(LAYER, 'Bookings listener error:', err);
           if (typeof onError === 'function') onError(err);
-        });
+        },
+        5000
+      );
     },
 
     listenApprovedAndPending(onUpdate, onError) {
-      let fallbackUnsub = null;
-      let usingFallback = false;
-
-      const startLegacyFallback = () => {
-        if (usingFallback) return;
-        usingFallback = true;
-        fallbackUnsub = db.collection('bookings')
-          .where('status', 'in', ['Approved', 'Pending'])
-          .onSnapshot(snapshot => {
-            const bookings = [];
-            snapshot.forEach(doc => {
-              bookings.push({ id: doc.id, ...toPublicSchedule(doc.data()) });
-            });
-            if (typeof onUpdate === 'function') onUpdate(bookings, snapshot);
-          }, err => {
-            Logger.warn(LAYER, 'Calendar bookings fallback listener error:', err);
-            if (typeof onError === 'function') onError(err);
-          });
-      };
-
-      const pubUnsub = db.collection(PUBLIC_SCHEDULE_COLLECTION)
-        .where('status', 'in', ['Approved', 'Pending'])
-        .onSnapshot(snapshot => {
-          const bookings = [];
-          snapshot.forEach(doc => {
-            bookings.push({ id: doc.id, ...toPublicSchedule(doc.data()) });
-          });
-          if (typeof onUpdate === 'function') onUpdate(bookings, snapshot);
-        }, err => {
-          Logger.info(LAYER, 'public_schedule listener unavailable, trying legacy fallback:', err?.code || err);
-          startLegacyFallback();
-        });
-
-      return () => {
-        if (typeof pubUnsub === 'function') pubUnsub();
-        if (typeof fallbackUnsub === 'function') fallbackUnsub();
-      };
+      return ApiClient.poll(
+        'public-schedule',
+        async () => {
+          const res = await ApiClient.get('/api/public/schedule', { skipStaffRedirect: true });
+          const raw = Array.isArray(res && res.bookings) ? res.bookings : [];
+          return raw
+            .filter(b => b && (b.status === 'Approved' || b.status === 'Pending'))
+            .map(b => ({ id: b.id, ...toPublicSchedule(b) }));
+        },
+        (bookings) => {
+          const docs = bookings.map(b => ({ id: b.id, data: () => b }));
+          if (typeof onUpdate === 'function') {
+            onUpdate(bookings, { docs, docChanges: () => [] });
+          }
+        },
+        (err) => {
+          Logger.warn(LAYER, 'Calendar bookings listener error:', err);
+          if (typeof onError === 'function') onError(err);
+        },
+        15000
+      );
     },
 
-    // Atomically allocate the next sequential ID (e.g. SIC-2026-001) and create the booking doc
-    // plus its sanitized public_schedule mirror, hashed booking_lookup, and Letter of Intent PDF.
     async create(bookingPayload, letterOfIntentData = null) {
-      const configRef = db.collection(SETTINGS_COLLECTION).doc(BOOKING_ID_DOC);
-      const newBookingRef = db.collection('bookings').doc();
-      const publicScheduleRef = db.collection(PUBLIC_SCHEDULE_COLLECTION).doc(newBookingRef.id);
-
-      const runCreateTransaction = async (useNewCollections) => {
-        return await db.runTransaction(async (transaction) => {
-          const configSnap = await transaction.get(configRef);
-          let prefix = Utils.DEFAULT_BOOKING_ID_PREFIX;
-          let year   = String(new Date().getFullYear() || Utils.DEFAULT_BOOKING_ID_YEAR);
-          let seq    = 1;
-
-          if (configSnap.exists) {
-            const cfg = configSnap.data() || {};
-            prefix = String(cfg.prefix || Utils.DEFAULT_BOOKING_ID_PREFIX).trim().toUpperCase() || Utils.DEFAULT_BOOKING_ID_PREFIX;
-            year   = String(cfg.year || year).trim() || year;
-            const parsedSeq = Number(cfg.nextSequence);
-            seq = (Number.isFinite(parsedSeq) && parsedSeq >= 1) ? Math.floor(parsedSeq) : 1;
-
-            transaction.update(configRef, {
-              nextSequence: seq + 1,
-              updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-            });
-          } else {
-            transaction.set(configRef, {
-              prefix: prefix,
-              year: year,
-              nextSequence: 2,
-              updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-            });
-          }
-
-          const refId = Utils.formatSequentialBookingId(prefix, year, seq);
-          const lookupKey = await computeLookupKey(refId, bookingPayload.email);
-
-          const fullBookingDoc = {
-            ...bookingPayload,
-            referenceId: refId,
-            lookupKey:   lookupKey || '',
-            createdAt:   bookingPayload.createdAt || firebase.firestore.FieldValue.serverTimestamp()
-          };
-          transaction.set(newBookingRef, fullBookingDoc);
-
-          if (useNewCollections) {
-            transaction.set(publicScheduleRef, toPublicSchedule(fullBookingDoc));
-
-            if (lookupKey) {
-              const lookupRef = db.collection(BOOKING_LOOKUP_COLLECTION).doc(lookupKey);
-              transaction.set(lookupRef, {
-                bookingId:   newBookingRef.id,
-                referenceId: refId,
-                userType:    String(bookingPayload.userType || 'Internal'),
-                createdAt:   firebase.firestore.FieldValue.serverTimestamp()
-              });
-            }
-
-            if (letterOfIntentData && letterOfIntentData.dataUrl) {
-              const loiRef = db.collection(LOI_COLLECTION).doc(newBookingRef.id);
-              transaction.set(loiRef, {
-                imageData:  letterOfIntentData.dataUrl,
-                fileName:   letterOfIntentData.fileName || 'Letter_of_Intent.pdf',
-                mimeType:   'application/pdf',
-                type:       'letter_of_intent',
-                uploadedAt: firebase.firestore.FieldValue.serverTimestamp()
-              });
-            }
-          } else if (letterOfIntentData && letterOfIntentData.dataUrl) {
-            const legacyLoiRef = db.collection('receipts').doc('loi_' + newBookingRef.id);
-            transaction.set(legacyLoiRef, {
-              imageData:  letterOfIntentData.dataUrl,
-              fileName:   letterOfIntentData.fileName || 'Letter_of_Intent.pdf',
-              mimeType:   'application/pdf',
-              type:       'letter_of_intent',
-              uploadedAt: firebase.firestore.FieldValue.serverTimestamp()
-            });
-          }
-
-          return refId;
-        });
-      };
+      const payload = { ...(bookingPayload || {}) };
+      const isSpecial = Boolean(payload.isSpecialBooking || payload.status === 'Approved');
 
       try {
-        return await runCreateTransaction(true);
-      } catch (err) {
-        if (err && err.code === 'permission-denied') {
-          Logger.warn(LAYER, 'New security collections not yet published in firestore.rules; retrying with legacy collections.');
-          return await runCreateTransaction(false);
+        if (isSpecial) {
+          const res = await ApiClient.post('/api/bookings/special', payload);
+          ApiClient.invalidate(['bookings-all', 'public-schedule']);
+          return String((res && res.referenceId) || (res && res.booking && res.booking.referenceId) || '');
         }
-        Logger.error(LAYER, 'Create booking transaction failed:', err);
+
+        if (letterOfIntentData && letterOfIntentData.dataUrl) {
+          payload.letterOfIntentData = {
+            dataUrl:  letterOfIntentData.dataUrl,
+            fileName: letterOfIntentData.fileName || 'Letter_of_Intent.pdf'
+          };
+        }
+
+        const res = await ApiClient.post('/api/requester/bookings', payload, { skipStaffRedirect: true });
+        ApiClient.invalidate(['bookings-all', 'public-schedule', 'requester-bookings']);
+        return String((res && res.referenceId) || '');
+      } catch (err) {
+        Logger.error(LAYER, 'Create booking request failed:', err);
         throw err;
       }
     },
 
-    // Evaluates public_schedule (or bookings fallback) for overlapping Approved vs Pending reservations.
-    // Returns { hasApprovedConflict, hasPendingConflict, approvedConflicts, pendingConflicts }.
     async getPublicScheduleConflicts(facility, startDate, endDate, startTime, endTime, classroom = '', vehicles = []) {
       const emptyResult = {
         hasApprovedConflict: false,
@@ -348,12 +188,17 @@
         return emptyResult;
       }
 
-      const evaluateSnapshot = (snapshot) => {
+      const activeStatuses = new Set(['Pending', 'Payment Under Review', 'Approved']);
+
+      try {
+        const res = await ApiClient.get('/api/public/schedule', { skipStaffRedirect: true });
+        const list = Array.isArray(res && res.bookings) ? res.bookings : [];
+
         const approvedConflicts = [];
         const pendingConflicts  = [];
-        snapshot.forEach(doc => {
-          const d = doc.data() || {};
-          if (d.archived === true) return;
+
+        list.forEach(d => {
+          if (!d || d.archived === true || !activeStatuses.has(d.status)) return;
 
           if (isVehicleCheck) {
             const docVehicles = Utils.getBookingVehicleArray(d).map(v => v.toLowerCase());
@@ -375,55 +220,31 @@
 
           if (Number.isNaN(existingStart) || Number.isNaN(existingEnd)) return;
           if (newStart < existingEnd && newEnd > existingStart) {
-            const item = { id: doc.id, ...d };
             if (d.status === 'Approved') {
-              approvedConflicts.push(item);
+              approvedConflicts.push(d);
             } else {
-              pendingConflicts.push(item);
+              pendingConflicts.push(d);
             }
           }
         });
+
         return {
           hasApprovedConflict: approvedConflicts.length > 0,
           hasPendingConflict:  pendingConflicts.length > 0,
           approvedConflicts,
           pendingConflicts
         };
-      };
-
-      const activeStatuses = ['Pending', 'Payment Under Review', 'Approved'];
-
-      try {
-        const pubSnap = await db.collection(PUBLIC_SCHEDULE_COLLECTION)
-          .where('status', 'in', activeStatuses)
-          .get();
-        return evaluateSnapshot(pubSnap);
-      } catch (pubErr) {
-        Logger.warn(LAYER, 'public_schedule conflict query failed, trying bookings fallback:', pubErr?.code || pubErr);
-      }
-
-      try {
-        const snapshot = await db.collection('bookings')
-          .where('status', 'in', activeStatuses)
-          .get();
-        return evaluateSnapshot(snapshot);
       } catch (err) {
-        Logger.warn(LAYER, 'Conflict check fallback unavailable:', err?.code || err);
+        Logger.warn(LAYER, 'Conflict check query unavailable:', err);
         return emptyResult;
       }
     },
 
-    // Check if facility (and specific classroom if Classroom is chosen) or any requested vehicle
-    // has overlapping Pending / Payment Under Review / Approved bookings.
-    // Uses a single-field Firestore query (.where('status', 'in', ...)) so NO composite index is required.
     async hasScheduleConflict(facility, startDate, endDate, startTime, endTime, classroom = '', vehicles = []) {
       const res = await this.getPublicScheduleConflicts(facility, startDate, endDate, startTime, endTime, classroom, vehicles);
       return res.hasApprovedConflict || res.hasPendingConflict;
     },
 
-    // Find all existing Approved bookings in bookingsList that overlap in date/time
-    // with targetBooking on the same facility (or exact classroom), same vehicle,
-    // or same assigned driver. Pure & deterministic (no network calls).
     findApprovedConflicts(targetBooking, bookingsList = [], driverPayload = null) {
       if (!targetBooking || !Array.isArray(bookingsList) || bookingsList.length === 0) {
         return [];
@@ -459,7 +280,7 @@
 
       bookingsList.forEach(other => {
         if (!other || other.status !== 'Approved' || other.archived === true) return;
-        if (targetBooking.id && other.id && other.id === targetBooking.id) return;
+        if (targetBooking.id && other.id && String(other.id) === String(targetBooking.id)) return;
 
         const oStartDate = other.startDate || other.date;
         const oEndDate   = other.endDate || oStartDate;
@@ -467,12 +288,10 @@
         const oEndMs     = Utils.toDateTimeMs(oEndDate, other.endTime);
 
         if (Number.isNaN(oStartMs) || Number.isNaN(oEndMs) || oEndMs <= oStartMs) return;
-        // Strict half-open interval overlap (back-to-back bookings do not conflict)
         if (!(tStartMs < oEndMs && tEndMs > oStartMs)) return;
 
         const reasons = [];
 
-        // 1. Facility / exact Classroom check
         const oRawFacility  = String(other.facility || '').trim();
         const oNormFacility = normalizeFacilityForConflict(oRawFacility);
         if (tHasFacility && oNormFacility && oNormFacility !== 'vehicle' && tNormFacility === oNormFacility) {
@@ -486,7 +305,6 @@
           }
         }
 
-        // 2. Vehicle overlap check
         if (tVehiclesLower.length > 0) {
           const oVehicles = Utils.getBookingVehicleArray(other);
           const sharedVehicles = oVehicles.filter(v => tVehiclesLower.includes(v.toLowerCase()));
@@ -495,7 +313,6 @@
           }
         }
 
-        // 3. Assigned Driver overlap check (for vehicle reservations)
         const oDriverId      = String(other.assignedDriverId || '').trim();
         const oDriverNameRaw = String(other.assignedDriverName || '').trim();
         const driverIdMatch   = Boolean(tDriverId && oDriverId && tDriverId === oDriverId);
@@ -517,28 +334,18 @@
       return conflicts;
     },
 
-    // Query fresh Approved bookings directly from Firestore (single-field query, no composite index)
-    // to prevent stale-cache race conditions when multiple FIC tabs are open; falls back to fallbackList.
     async getApprovedConflictsLive(targetBooking, fallbackList = [], driverPayload = null) {
       if (!targetBooking) return [];
       try {
-        const snap = await db.collection('bookings')
-          .where('status', '==', 'Approved')
-          .get();
-        const liveApproved = [];
-        snap.forEach(doc => {
-          liveApproved.push({ id: doc.id, ...doc.data() });
-        });
-        return this.findApprovedConflicts(targetBooking, liveApproved, driverPayload);
+        const res = await ApiClient.get('/api/bookings');
+        const liveBookings = Array.isArray(res && res.bookings) ? res.bookings : [];
+        return this.findApprovedConflicts(targetBooking, liveBookings, driverPayload);
       } catch (err) {
-        Logger.warn(LAYER, 'Live approved conflict query failed, using cached bookings:', err?.code || err);
+        Logger.warn(LAYER, 'Live approved conflict query failed, using cached bookings:', err);
         return this.findApprovedConflicts(targetBooking, fallbackList, driverPayload);
       }
     },
 
-    // Build a full conflict index across all active (non-archived, non-Denied) bookings,
-    // pairing both Pending<->Pending and Pending<->Approved overlaps into conflict groups
-    // ranked by earliest submission time (First-Come, First-Served).
     buildConflictIndex(bookingsList = []) {
       const ACTIVE_STATUSES = new Set(['Pending', 'Pending Payment', 'Payment Under Review', 'Approved']);
       const candidates = (Array.isArray(bookingsList) ? bookingsList : []).filter(b =>
@@ -585,7 +392,7 @@
         };
       }).filter(p => !Number.isNaN(p.startMs) && !Number.isNaN(p.endMs) && p.endMs > p.startMs);
 
-      const partnersMap = new Map(); // id -> Array<{ partner, reasons }>
+      const partnersMap = new Map();
       const prepById = new Map();
       prepared.forEach(p => prepById.set(p.booking.id, p));
 
@@ -628,7 +435,6 @@
         }
       }
 
-      // Group connected overlapping reservations via BFS so competing requests sit side-by-side
       const visited = new Set();
       const rawGroups = [];
 
@@ -718,32 +524,10 @@
 
     async updateStatus(docId, newStatus, extraFields = {}) {
       try {
-        const docRef = db.collection('bookings').doc(docId);
-        const updatePayload = { status: newStatus, ...extraFields };
-        if (newStatus === 'Rejected' && !updatePayload.deniedAt) {
-          updatePayload.deniedAt = firebase.firestore.FieldValue.serverTimestamp();
-        }
-        await docRef.update(updatePayload);
-        const doc = await docRef.get();
-        const updated = doc.exists ? { id: doc.id, ...doc.data() } : null;
-
-        if (updated) {
-          try {
-            const publicData = toPublicSchedule(updated);
-            if (updated.archived === true) publicData.archived = true;
-            if (newStatus === 'Approved' && window.PdfService && typeof PdfService.encodeBookingPdfLinkPayload === 'function') {
-              publicData.pdfFormToken = PdfService.encodeBookingPdfLinkPayload(updated);
-              publicData.referenceId  = String(updated.referenceId || '');
-            }
-            await db.collection(PUBLIC_SCHEDULE_COLLECTION).doc(docId).set(
-              publicData,
-              { merge: true }
-            );
-          } catch (mirrorErr) {
-            Logger.warn(LAYER, 'Could not update public_schedule mirror:', mirrorErr?.code || mirrorErr);
-          }
-        }
-        return updated;
+        const payload = { status: newStatus, ...extraFields };
+        const res = await ApiClient.patch(`/api/bookings/${encodeURIComponent(docId)}/status`, payload);
+        ApiClient.invalidate(['bookings-all', 'public-schedule', 'requester-bookings']);
+        return res && res.booking ? res.booking : null;
       } catch (err) {
         Logger.error(LAYER, 'Status update failed:', err);
         throw err;
@@ -752,456 +536,114 @@
 
     async getApprovedPdfPayload(docId) {
       if (!docId) return null;
-      let fallbackPublicData = null;
       try {
-        const snap = await db.collection(PUBLIC_SCHEDULE_COLLECTION).doc(docId).get();
-        if (snap.exists) {
-          const data = snap.data() || {};
-          if (data.pdfFormToken && window.PdfService && typeof PdfService.decodeBookingPdfLinkPayload === 'function') {
-            const decoded = PdfService.decodeBookingPdfLinkPayload(data.pdfFormToken);
-            if (decoded) {
-              return { id: docId, ...decoded };
-            }
-          }
-          if (data.status === 'Approved') {
-            fallbackPublicData = { id: docId, ...data };
-          }
-        }
+        const res = await ApiClient.get(`/api/public/bookings/${encodeURIComponent(docId)}/approved-pdf`, {
+          skipStaffRedirect: true
+        });
+        return res && res.booking ? res.booking : null;
       } catch (err) {
-        Logger.info(LAYER, 'public_schedule read unavailable for PDF form, trying bookings fallback:', err?.code || err);
+        Logger.info(LAYER, 'Approved PDF payload unavailable:', err);
+        return null;
       }
-
-      try {
-        const bookingSnap = await db.collection('bookings').doc(docId).get();
-        if (bookingSnap.exists) {
-          return { id: bookingSnap.id, ...bookingSnap.data() };
-        }
-      } catch (err) {
-        Logger.info(LAYER, 'Direct bookings doc read restricted (expected for unauthenticated users):', err?.code || err);
-      }
-
-      return fallbackPublicData;
     },
 
-    // Permanently delete a booking — strictly restricted to ARCHIVED Denied
-    // (status === 'Rejected' && archived === true) bookings so important records
-    // are always archived before permanent removal.
-    async remove(docId, hasReceipt = false, hasLetterOfIntent = false, lookupKey = '', currentStatus = '', currentArchived = undefined) {
+    async remove(docId) {
       try {
-        let verifiedStatus   = String(currentStatus || '').trim();
-        let verifiedArchived = typeof currentArchived === 'boolean' ? currentArchived : undefined;
-        if (!verifiedStatus || verifiedArchived === undefined) {
-          const snap = await db.collection('bookings').doc(docId).get();
-          const d = snap.exists ? (snap.data() || {}) : {};
-          if (!verifiedStatus) verifiedStatus = String(d.status || '');
-          if (verifiedArchived === undefined) verifiedArchived = d.archived === true;
-        }
-        if (verifiedStatus !== 'Rejected') {
-          throw new Error('Only Denied reservations can be permanently deleted. Use Yearly Archive for other bookings.');
-        }
-        if (verifiedArchived !== true) {
-          throw new Error('Only archived Denied reservations can be permanently deleted. Move this booking to Archive first.');
-        }
-
-        const batch = db.batch();
-        batch.delete(db.collection('bookings').doc(docId));
-        if (hasReceipt) {
-          batch.delete(db.collection('receipts').doc(docId));
-        }
-        if (hasLetterOfIntent) {
-          batch.delete(db.collection('receipts').doc('loi_' + docId));
-        }
-        await batch.commit();
-
-        // Clean up security mirror documents (best-effort if rules not yet published)
-        try {
-          const mirrorBatch = db.batch();
-          mirrorBatch.delete(db.collection(PUBLIC_SCHEDULE_COLLECTION).doc(docId));
-          if (hasLetterOfIntent) {
-            mirrorBatch.delete(db.collection(LOI_COLLECTION).doc(docId));
-          }
-          if (lookupKey) {
-            mirrorBatch.delete(db.collection(BOOKING_LOOKUP_COLLECTION).doc(lookupKey));
-          }
-          await mirrorBatch.commit();
-        } catch (mirrorErr) {
-          Logger.warn(LAYER, 'Mirror cleanup skipped:', mirrorErr?.code || mirrorErr);
-        }
+        await ApiClient.del(`/api/bookings/${encodeURIComponent(docId)}`);
+        ApiClient.invalidate(['bookings-all', 'public-schedule']);
       } catch (err) {
         Logger.error(LAYER, 'Delete booking failed:', err);
         throw err;
       }
     },
 
-    // Move a single active Denied booking to the Archived tab (first step before permanent deletion).
-    async archiveOne(booking, actorLabel = '') {
+    async archiveOne(booking) {
       if (!booking || !booking.id) {
         throw new Error('Invalid reservation record.');
       }
       if (booking.status !== 'Rejected') {
         throw new Error('Only Denied reservations can be archived individually. Use Yearly Archive for Approved or Pending records.');
       }
-      if (booking.archived === true) {
-        return { archived: true, archiveYear: booking.archiveYear || new Date().getFullYear() };
-      }
-
-      const rawDate = String(booking.startDate || booking.date || '').trim();
-      const yearMatch = /^(\d{4})/.exec(rawDate);
-      const archiveYear = yearMatch ? parseInt(yearMatch[1], 10) : new Date().getFullYear();
-
-      const updatePayload = {
-        archived:    true,
-        archivedAt:  firebase.firestore.FieldValue.serverTimestamp(),
-        archivedBy:  String(actorLabel || ''),
-        archiveYear
+      const res = await ApiClient.post(`/api/bookings/${encodeURIComponent(booking.id)}/archive`, {});
+      ApiClient.invalidate(['bookings-all', 'public-schedule']);
+      return {
+        archived: Boolean(res && res.archived),
+        archiveYear: res && res.archiveYear ? res.archiveYear : new Date().getFullYear()
       };
-
-      await db.collection('bookings').doc(booking.id).update(updatePayload);
-
-      try {
-        await db.collection(PUBLIC_SCHEDULE_COLLECTION).doc(booking.id).set({ archived: true }, { merge: true });
-      } catch (mirrorErr) {
-        Logger.warn(LAYER, 'Single archive mirror update skipped:', mirrorErr?.code || mirrorErr);
-      }
-
-      return { archived: true, archiveYear };
     },
 
-    // Archive all provided bookings for a past year (marks archived: true; never deletes data).
-    async archiveYear(bookings, year, actorLabel = '', onProgress) {
+    async archiveYear(bookings, year, _actorLabel = '', onProgress) {
       const targetYear = Number(year);
       const currentYear = new Date().getFullYear();
       if (!Number.isFinite(targetYear) || targetYear >= currentYear) {
         throw new Error(`Only past years (before ${currentYear}) can be archived.`);
       }
-      const list = (Array.isArray(bookings) ? bookings : []).filter(b => b && b.id && b.archived !== true);
-      if (list.length === 0) return 0;
-
-      const MAX_OPS = 400;
-      let archivedCount = 0;
-
-      for (let i = 0; i < list.length; i += MAX_OPS) {
-        const slice = list.slice(i, i + MAX_OPS);
-        const batch = db.batch();
-        slice.forEach(b => {
-          batch.update(db.collection('bookings').doc(b.id), {
-            archived:    true,
-            archivedAt:  firebase.firestore.FieldValue.serverTimestamp(),
-            archivedBy:  String(actorLabel || ''),
-            archiveYear: targetYear
-          });
-        });
-        await batch.commit();
-        archivedCount += slice.length;
-        if (typeof onProgress === 'function') onProgress(archivedCount, list.length);
+      const res = await ApiClient.post('/api/bookings/archive-year', { year: targetYear });
+      const count = Number(res && res.archivedCount) || 0;
+      ApiClient.invalidate(['bookings-all', 'public-schedule']);
+      if (typeof onProgress === 'function') {
+        onProgress(count, count);
       }
-
-      // Best-effort mark archived on public_schedule so archived items never affect live calendars/conflicts
-      try {
-        for (let i = 0; i < list.length; i += MAX_OPS) {
-          const slice = list.slice(i, i + MAX_OPS);
-          const mBatch = db.batch();
-          slice.forEach(b => {
-            mBatch.set(db.collection(PUBLIC_SCHEDULE_COLLECTION).doc(b.id), { archived: true }, { merge: true });
-          });
-          await mBatch.commit();
-        }
-      } catch (mirrorErr) {
-        Logger.warn(LAYER, 'Archive mirror update skipped:', mirrorErr?.code || mirrorErr);
-      }
-
-      return archivedCount;
+      return count;
     },
 
-    // Restore one or more archived bookings back to active reservations.
     async restoreArchived(bookings, onProgress) {
-      const list = (Array.isArray(bookings) ? bookings : []).filter(b => b && b.id && b.archived === true);
-      if (list.length === 0) return 0;
+      const ids = (Array.isArray(bookings) ? bookings : [])
+        .filter(b => b && b.id && b.archived === true)
+        .map(b => b.id);
+      if (ids.length === 0) return 0;
 
-      const MAX_OPS = 400;
-      let restoredCount = 0;
-
-      for (let i = 0; i < list.length; i += MAX_OPS) {
-        const slice = list.slice(i, i + MAX_OPS);
-        const batch = db.batch();
-        slice.forEach(b => {
-          batch.update(db.collection('bookings').doc(b.id), {
-            archived:    false,
-            archivedAt:  null,
-            archivedBy:  '',
-            archiveYear: null
-          });
-        });
-        await batch.commit();
-        restoredCount += slice.length;
-        if (typeof onProgress === 'function') onProgress(restoredCount, list.length);
+      const res = await ApiClient.post('/api/bookings/restore-archived', { ids });
+      const count = Number(res && res.restoredCount) || 0;
+      ApiClient.invalidate(['bookings-all', 'public-schedule']);
+      if (typeof onProgress === 'function') {
+        onProgress(count, ids.length);
       }
-
-      try {
-        for (let i = 0; i < list.length; i += MAX_OPS) {
-          const slice = list.slice(i, i + MAX_OPS);
-          const mBatch = db.batch();
-          slice.forEach(b => {
-            mBatch.set(db.collection(PUBLIC_SCHEDULE_COLLECTION).doc(b.id), { archived: false }, { merge: true });
-          });
-          await mBatch.commit();
-        }
-      } catch (mirrorErr) {
-        Logger.warn(LAYER, 'Restore archive mirror update skipped:', mirrorErr?.code || mirrorErr);
-      }
-
-      return restoredCount;
+      return count;
     },
 
-    // Automatically purge Denied (status === 'Rejected') bookings >= 30 days after deniedAt.
-    // Legacy Denied bookings without deniedAt are stamped with serverTimestamp() to grant a full 30-day window.
-    async purgeExpiredDenied(bookings, nowMs = Date.now()) {
-      const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
-      const list = Array.isArray(bookings) ? bookings : [];
-      const toStamp = [];
-      const toPurge = [];
-
-      const getDeniedMs = (ts) => {
-        if (!ts) return NaN;
-        if (typeof ts.toMillis === 'function') return ts.toMillis();
-        if (typeof ts === 'object' && typeof ts.seconds === 'number') return ts.seconds * 1000;
-        const parsed = new Date(ts).getTime();
-        return Number.isNaN(parsed) ? NaN : parsed;
+    async purgeExpiredDenied() {
+      const res = await ApiClient.post('/api/bookings/purge-expired-denied', {});
+      ApiClient.invalidate(['bookings-all', 'public-schedule']);
+      return {
+        purgedCount:  Number(res && res.purgedCount) || 0,
+        purgedRefs:   Array.isArray(res && res.purgedRefs) ? res.purgedRefs : [],
+        stampedCount: Number(res && res.stampedCount) || 0
       };
-
-      list.forEach(b => {
-        if (!b || !b.id || b.status !== 'Rejected') return;
-        const deniedMs = getDeniedMs(b.deniedAt);
-        if (Number.isNaN(deniedMs)) {
-          toStamp.push(b);
-        } else if (nowMs - deniedMs >= THIRTY_DAYS_MS) {
-          toPurge.push(b);
-        }
-      });
-
-      const MAX_OPS = 400;
-      let stampedCount = 0;
-      if (toStamp.length > 0) {
-        for (let i = 0; i < toStamp.length; i += MAX_OPS) {
-          const slice = toStamp.slice(i, i + MAX_OPS);
-          const batch = db.batch();
-          slice.forEach(b => {
-            batch.update(db.collection('bookings').doc(b.id), {
-              deniedAt: firebase.firestore.FieldValue.serverTimestamp()
-            });
-          });
-          try {
-            await batch.commit();
-            stampedCount += slice.length;
-          } catch (stampErr) {
-            Logger.warn(LAYER, 'Could not backfill deniedAt on legacy Denied bookings:', stampErr?.code || stampErr);
-          }
-        }
-      }
-
-      let purgedCount = 0;
-      const purgedRefs = [];
-      if (toPurge.length > 0) {
-        // Delete bookings first, then clean up related mirror/receipt/LOI/lookup records
-        for (let i = 0; i < toPurge.length; i += MAX_OPS) {
-          const slice = toPurge.slice(i, i + MAX_OPS);
-          const batch = db.batch();
-          slice.forEach(b => {
-            batch.delete(db.collection('bookings').doc(b.id));
-          });
-          await batch.commit();
-          purgedCount += slice.length;
-          slice.forEach(b => purgedRefs.push(b.referenceId || b.id));
-        }
-
-        // Best-effort cleanup of related collections
-        try {
-          const cleanupRefs = [];
-          for (const b of toPurge) {
-            cleanupRefs.push(db.collection(PUBLIC_SCHEDULE_COLLECTION).doc(b.id));
-            if (b.hasReceipt || b.receiptUploadedAt) {
-              cleanupRefs.push(db.collection('receipts').doc(b.id));
-            }
-            if (b.hasLetterOfIntent) {
-              cleanupRefs.push(db.collection(LOI_COLLECTION).doc(b.id));
-              cleanupRefs.push(db.collection('receipts').doc('loi_' + b.id));
-            }
-            const key = b.lookupKey || (b.referenceId && b.email ? await computeLookupKey(b.referenceId, b.email) : '');
-            if (key) {
-              cleanupRefs.push(db.collection(BOOKING_LOOKUP_COLLECTION).doc(key));
-            }
-          }
-          for (let i = 0; i < cleanupRefs.length; i += MAX_OPS) {
-            const mBatch = db.batch();
-            cleanupRefs.slice(i, i + MAX_OPS).forEach(ref => mBatch.delete(ref));
-            await mBatch.commit();
-          }
-        } catch (cleanupErr) {
-          Logger.warn(LAYER, 'Auto-purge mirror cleanup skipped:', cleanupErr?.code || cleanupErr);
-        }
-      }
-
-      return { purgedCount, purgedRefs, stampedCount };
     },
 
-    // Mass deletes an array of booking objects and their corresponding receipts/mirrors
-    // in chunked batches of <= 450 Firestore operations.
     async bulkRemove(bookings, onProgress) {
-      if (!Array.isArray(bookings) || bookings.length === 0) return 0;
-
-      const ops = [];
-      const mirrorRefs = [];
-      for (const b of bookings) {
-        if (!b || !b.id) continue;
-        ops.push({ ref: db.collection('bookings').doc(b.id), isBooking: true });
-        if (b.hasReceipt || b.receiptUploadedAt) {
-          ops.push({ ref: db.collection('receipts').doc(b.id), isBooking: false });
-        }
-        if (b.hasLetterOfIntent) {
-          ops.push({ ref: db.collection('receipts').doc('loi_' + b.id), isBooking: false });
-          mirrorRefs.push(db.collection(LOI_COLLECTION).doc(b.id));
-        }
-        mirrorRefs.push(db.collection(PUBLIC_SCHEDULE_COLLECTION).doc(b.id));
-        const key = b.lookupKey || (b.referenceId && b.email ? await computeLookupKey(b.referenceId, b.email) : '');
-        if (key) {
-          mirrorRefs.push(db.collection(BOOKING_LOOKUP_COLLECTION).doc(key));
-        }
-      }
-
-      const MAX_OPS_PER_BATCH = 450;
-      let deletedBookings = 0;
+      const ids = (Array.isArray(bookings) ? bookings : [])
+        .filter(b => b && b.id)
+        .map(b => b.id);
+      if (ids.length === 0) return 0;
 
       try {
-        for (let i = 0; i < ops.length; i += MAX_OPS_PER_BATCH) {
-          const batch = db.batch();
-          const slice = ops.slice(i, i + MAX_OPS_PER_BATCH);
-          let batchBookingsCount = 0;
-
-          slice.forEach(op => {
-            batch.delete(op.ref);
-            if (op.isBooking) batchBookingsCount++;
-          });
-
-          await batch.commit();
-          deletedBookings += batchBookingsCount;
-          if (typeof onProgress === 'function') {
-            onProgress(deletedBookings, bookings.length);
-          }
+        const res = await ApiClient.post('/api/bookings/bulk-delete', { ids });
+        const count = Number(res && res.deletedCount) || 0;
+        ApiClient.invalidate(['bookings-all', 'public-schedule']);
+        if (typeof onProgress === 'function') {
+          onProgress(count, ids.length);
         }
-
-        // Best-effort cleanup of mirror collections
-        try {
-          for (let i = 0; i < mirrorRefs.length; i += MAX_OPS_PER_BATCH) {
-            const mBatch = db.batch();
-            mirrorRefs.slice(i, i + MAX_OPS_PER_BATCH).forEach(ref => mBatch.delete(ref));
-            await mBatch.commit();
-          }
-        } catch (mirrorErr) {
-          Logger.warn(LAYER, 'Bulk mirror cleanup skipped:', mirrorErr?.code || mirrorErr);
-        }
-
-        return deletedBookings;
+        return count;
       } catch (err) {
         Logger.error(LAYER, 'Bulk delete bookings failed:', err);
         throw err;
       }
     },
 
-    // Restores bookings from a JSON backup without altering settings/bookingId counter.
-    // Strictly whitelists booking fields and skips bookings whose ID or referenceId already exists.
-    async restoreMany(backupItems, existingBookings = [], onProgress) {
+    async restoreMany(backupItems, _existingBookings = [], onProgress) {
       if (!Array.isArray(backupItems) || backupItems.length === 0) {
         return { restoredCount: 0, skippedCount: 0 };
       }
-
-      const existingIds  = new Set(existingBookings.map(b => b.id).filter(Boolean));
-      const existingRefs = new Set(existingBookings.map(b => b.referenceId).filter(Boolean));
-
-      const toRestore = [];
-      let skippedCount = 0;
-
-      for (const raw of backupItems) {
-        if (!raw || typeof raw !== 'object') continue;
-        const docId = String(raw._docId || raw.id || '').trim();
-        const refId = String(raw.referenceId || '').trim();
-
-        if ((docId && existingIds.has(docId)) || (refId && existingRefs.has(refId))) {
-          skippedCount++;
-          continue;
-        }
-
-        // Strict field whitelist to prevent arbitrary field injection from tampered backup files
-        const clean = {};
-        Object.keys(raw).forEach(k => {
-          if (ALLOWED_RESTORE_FIELDS.has(k)) {
-            clean[k] = raw[k];
-          }
-        });
-
-        clean.createdAt = reviveTimestamp(raw._createdAtIso || raw.createdAt);
-        if (raw._receiptUploadedAtIso || raw.receiptUploadedAt) {
-          clean.receiptUploadedAt = reviveTimestamp(raw._receiptUploadedAtIso || raw.receiptUploadedAt);
-        }
-        if (refId && clean.email && !clean.lookupKey) {
-          clean.lookupKey = await computeLookupKey(refId, clean.email);
-        }
-
-        const targetDocRef = docId
-          ? db.collection('bookings').doc(docId)
-          : db.collection('bookings').doc();
-
-        if (docId) existingIds.add(docId);
-        if (refId) existingRefs.add(refId);
-
-        toRestore.push({ ref: targetDocRef, data: clean });
-      }
-
-      const MAX_OPS_PER_BATCH = 450;
-      let restoredCount = 0;
-
       try {
-        for (let i = 0; i < toRestore.length; i += MAX_OPS_PER_BATCH) {
-          const batch = db.batch();
-          const slice = toRestore.slice(i, i + MAX_OPS_PER_BATCH);
-          slice.forEach(item => {
-            batch.set(item.ref, item.data);
-          });
-          await batch.commit();
-          restoredCount += slice.length;
-          if (typeof onProgress === 'function') {
-            onProgress(restoredCount, toRestore.length);
-          }
+        const res = await ApiClient.post('/api/bookings/restore-backup', { items: backupItems });
+        const restoredCount = Number(res && res.restoredCount) || 0;
+        const skippedCount  = Number(res && res.skippedCount) || 0;
+        ApiClient.invalidate(['bookings-all', 'public-schedule']);
+        if (typeof onProgress === 'function') {
+          onProgress(restoredCount, backupItems.length);
         }
-
-        // Best-effort sync to public_schedule and booking_lookup
-        try {
-          const mirrorOps = [];
-          toRestore.forEach(item => {
-            mirrorOps.push({
-              ref:  db.collection(PUBLIC_SCHEDULE_COLLECTION).doc(item.ref.id),
-              data: toPublicSchedule(item.data)
-            });
-            if (item.data.lookupKey) {
-              mirrorOps.push({
-                ref:  db.collection(BOOKING_LOOKUP_COLLECTION).doc(item.data.lookupKey),
-                data: {
-                  bookingId:   item.ref.id,
-                  referenceId: String(item.data.referenceId || ''),
-                  userType:    String(item.data.userType || 'Internal'),
-                  createdAt:   firebase.firestore.FieldValue.serverTimestamp()
-                }
-              });
-            }
-          });
-          for (let i = 0; i < mirrorOps.length; i += MAX_OPS_PER_BATCH) {
-            const mBatch = db.batch();
-            mirrorOps.slice(i, i + MAX_OPS_PER_BATCH).forEach(op => mBatch.set(op.ref, op.data, { merge: true }));
-            await mBatch.commit();
-          }
-        } catch (mirrorErr) {
-          Logger.warn(LAYER, 'Restore mirror sync skipped:', mirrorErr?.code || mirrorErr);
-        }
-
         return { restoredCount, skippedCount };
       } catch (err) {
         Logger.error(LAYER, 'Restore bookings failed:', err);
@@ -1209,214 +651,86 @@
       }
     },
 
-    // One-click True Admin migration that populates public_schedule/{id} and booking_lookup/{hash}
-    // for all existing bookings so public read access on 'bookings' can be safely revoked.
-    async syncPublicSchedule(bookings, onProgress) {
-      if (!Array.isArray(bookings) || bookings.length === 0) return 0;
-
-      const ops = [];
-      for (const b of bookings) {
-        if (!b || !b.id) continue;
-        ops.push({
-          ref:  db.collection(PUBLIC_SCHEDULE_COLLECTION).doc(b.id),
-          data: toPublicSchedule(b),
-          isPrimary: true
-        });
-
-        const lookupKey = b.lookupKey || (b.referenceId && b.email ? await computeLookupKey(b.referenceId, b.email) : '');
-        if (lookupKey) {
-          ops.push({
-            ref:  db.collection(BOOKING_LOOKUP_COLLECTION).doc(lookupKey),
-            data: {
-              bookingId:   b.id,
-              referenceId: String(b.referenceId || ''),
-              userType:    String(b.userType || 'Internal'),
-              createdAt:   firebase.firestore.FieldValue.serverTimestamp()
-            },
-            isPrimary: false
-          });
-          if (!b.lookupKey) {
-            ops.push({
-              ref:  db.collection('bookings').doc(b.id),
-              data: { lookupKey },
-              isPrimary: false,
-              merge: true
-            });
-          }
-        }
-      }
-
-      const MAX_OPS_PER_BATCH = 400;
-      let syncedBookings = 0;
-
-      for (let i = 0; i < ops.length; i += MAX_OPS_PER_BATCH) {
-        const batch = db.batch();
-        const slice = ops.slice(i, i + MAX_OPS_PER_BATCH);
-        let batchPrimary = 0;
-
-        slice.forEach(op => {
-          if (op.merge) {
-            batch.set(op.ref, op.data, { merge: true });
-          } else {
-            batch.set(op.ref, op.data);
-          }
-          if (op.isPrimary) batchPrimary++;
-        });
-
-        await batch.commit();
-        syncedBookings += batchPrimary;
-        if (typeof onProgress === 'function') {
-          onProgress(syncedBookings, bookings.length);
-        }
-      }
-
-      return syncedBookings;
-    },
-
-    // Privacy-preserving lookup for External Receipt Upload:
-    // Uses SHA-256(ReferenceID|email) in booking_lookup + public_schedule status
-    // so unauthenticated users never need read access to the 'bookings' collection.
     async findForReceipt(refId, email) {
-      const lookupKey = await computeLookupKey(refId, email);
-      if (lookupKey) {
-        try {
-          const lookupSnap = await db.collection(BOOKING_LOOKUP_COLLECTION).doc(lookupKey).get();
-          if (lookupSnap.exists) {
-            const lookupData = lookupSnap.data() || {};
-            const bookingId = lookupData.bookingId;
-            if (bookingId) {
-              const schedSnap = await db.collection(PUBLIC_SCHEDULE_COLLECTION).doc(bookingId).get();
-              const status = schedSnap.exists ? (schedSnap.data()?.status || 'Pending Payment') : 'Pending Payment';
-              return {
-                id:          bookingId,
-                referenceId: lookupData.referenceId || refId,
-                status:      status,
-                lookupKey:   lookupKey
-              };
-            }
-          }
-          return null;
-        } catch (err) {
-          Logger.info(LAYER, 'booking_lookup unavailable, falling back to legacy query:', err?.code || err);
-        }
-      }
-      return this.findByReferenceAndEmail(refId, email);
-    },
+      const cleanRef   = String(refId || '').trim().toUpperCase();
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      if (!cleanRef || !cleanEmail) return null;
 
-    async findByReferenceAndEmail(refId, email) {
       try {
-        const snapshot = await db.collection('bookings')
-          .where('referenceId', '==', refId)
-          .where('email', '==', email)
-          .get();
+        const res = await ApiClient.post('/api/public/bookings/lookup-receipt', {
+          referenceId: cleanRef,
+          email: cleanEmail
+        }, { skipStaffRedirect: true });
 
-        if (snapshot.empty) return null;
-
-        const getDocCreatedMs = (docSnap) => {
-          const ts = docSnap.data()?.createdAt;
-          if (!ts) return 0;
-          if (typeof ts.toMillis === 'function') return ts.toMillis();
-          if (typeof ts.seconds === 'number') return ts.seconds * 1000;
-          const parsed = new Date(ts).getTime();
-          return Number.isNaN(parsed) ? 0 : parsed;
-        };
-
-        const sortedDocs = snapshot.docs.slice().sort((a, b) => {
-          const aPending = a.data()?.status === 'Pending Payment' ? 1 : 0;
-          const bPending = b.data()?.status === 'Pending Payment' ? 1 : 0;
-          if (aPending !== bPending) return bPending - aPending;
-          return getDocCreatedMs(b) - getDocCreatedMs(a);
-        });
-
-        const top = sortedDocs[0];
-        return { id: top.id, ...top.data() };
+        const found = res && res.booking ? res.booking : null;
+        if (found && found.id) {
+          receiptLookupCache.set(String(found.id), {
+            referenceId: found.referenceId || cleanRef,
+            email: cleanEmail
+          });
+        }
+        return found;
       } catch (err) {
-        Logger.error(LAYER, 'Query by referenceId and email failed:', err);
+        Logger.error(LAYER, 'Receipt booking lookup failed:', err);
         throw err;
       }
     },
 
+    async findByReferenceAndEmail(refId, email) {
+      return this.findForReceipt(refId, email);
+    },
+
     async getReceipt(docId, fallbackUrl = '') {
+      if (!docId) return Utils.sanitizeUrl(fallbackUrl);
       try {
-        const receiptDoc = await db.collection('receipts').doc(docId).get();
-        if (receiptDoc.exists) {
-          return Utils.sanitizeUrl(receiptDoc.data().imageData);
-        }
+        const res = await ApiClient.get(`/api/bookings/${encodeURIComponent(docId)}/receipt`);
+        return Utils.sanitizeUrl((res && res.dataUrl) || fallbackUrl);
       } catch (err) {
-        Logger.warn(LAYER, 'Could not load receipt from receipts collection:', err);
+        if (err && err.status !== 404) {
+          Logger.warn(LAYER, 'Could not load receipt:', err);
+        }
+        return Utils.sanitizeUrl(fallbackUrl);
       }
-      return Utils.sanitizeUrl(fallbackUrl);
     },
 
     async getLetterOfIntent(docId) {
       if (!docId) return null;
       try {
-        const loiDoc = await db.collection(LOI_COLLECTION).doc(docId).get();
-        if (loiDoc.exists) {
-          const data = loiDoc.data() || {};
-          const dataUrl = Utils.sanitizeUrl(data.imageData);
+        const res = await ApiClient.get(`/api/bookings/${encodeURIComponent(docId)}/letter-of-intent`);
+        if (res && res.dataUrl) {
+          const dataUrl = Utils.sanitizeUrl(res.dataUrl);
           if (dataUrl) {
             return {
               dataUrl,
-              fileName: data.fileName || 'Letter_of_Intent.pdf',
-              uploadedAt: data.uploadedAt || null
-            };
-          }
-        }
-      } catch (_) { /* fall back to legacy receipts/loi_<docId> */ }
-
-      try {
-        const legacyDoc = await db.collection('receipts').doc('loi_' + docId).get();
-        if (legacyDoc.exists) {
-          const data = legacyDoc.data() || {};
-          const dataUrl = Utils.sanitizeUrl(data.imageData);
-          if (dataUrl) {
-            return {
-              dataUrl,
-              fileName: data.fileName || 'Letter_of_Intent.pdf',
-              uploadedAt: data.uploadedAt || null
+              fileName:   res.fileName || 'Letter_of_Intent.pdf',
+              uploadedAt: res.uploadedAt || null
             };
           }
         }
       } catch (err) {
-        Logger.warn(LAYER, 'Could not load Letter of Intent PDF:', err);
+        if (err && err.status !== 404) {
+          Logger.warn(LAYER, 'Could not load Letter of Intent PDF:', err);
+        }
       }
       return null;
     },
 
-    async saveReceipt(bookingId, base64DataUrl) {
-      const receiptPayload = {
-        imageData:  base64DataUrl,
-        mimeType:   'image/jpeg',
-        uploadedAt: firebase.firestore.FieldValue.serverTimestamp()
-      };
-      const bookingUpdate = {
-        hasReceipt:        true,
-        status:            'Payment Under Review',
-        receiptUploadedAt: firebase.firestore.FieldValue.serverTimestamp()
-      };
+    async saveReceipt(bookingId, base64DataUrl, refIdOverride = '', emailOverride = '') {
+      const cached = receiptLookupCache.get(String(bookingId)) || {};
+      const domRefEl   = typeof document !== 'undefined' ? document.getElementById('receiptRefId') : null;
+      const domEmailEl = typeof document !== 'undefined' ? document.getElementById('receiptEmail') : null;
 
-      try {
-        const batch = db.batch();
-        batch.set(db.collection('receipts').doc(bookingId), receiptPayload);
-        batch.update(db.collection('bookings').doc(bookingId), bookingUpdate);
-        batch.update(db.collection(PUBLIC_SCHEDULE_COLLECTION).doc(bookingId), {
-          status: 'Payment Under Review'
-        });
-        await batch.commit();
-      } catch (err) {
-        // Fallback if public_schedule doc does not exist yet or rules not published yet
-        Logger.info(LAYER, 'Atomic receipt+public_schedule batch failed, using legacy receipt save:', err?.code || err);
-        try {
-          const legacyBatch = db.batch();
-          legacyBatch.set(db.collection('receipts').doc(bookingId), receiptPayload);
-          legacyBatch.update(db.collection('bookings').doc(bookingId), bookingUpdate);
-          await legacyBatch.commit();
-        } catch (legacyErr) {
-          Logger.error(LAYER, 'Save receipt failed:', legacyErr);
-          throw legacyErr;
-        }
-      }
+      const referenceId = String(refIdOverride || cached.referenceId || (domRefEl && domRefEl.value) || '').trim().toUpperCase();
+      const email       = String(emailOverride || cached.email || (domEmailEl && domEmailEl.value) || '').trim().toLowerCase();
+
+      const res = await ApiClient.post(`/api/public/bookings/${encodeURIComponent(bookingId)}/receipt`, {
+        referenceId,
+        email,
+        dataUrl: base64DataUrl
+      }, { skipStaffRedirect: true });
+
+      ApiClient.invalidate(['bookings-all', 'public-schedule', 'requester-bookings']);
+      return res;
     }
   };
 

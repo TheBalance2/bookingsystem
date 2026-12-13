@@ -1,7 +1,7 @@
 /* ============================================================
    Session State & Role Helpers — San Isidro College Reservation System
    Core Layer (js/core/session.js)
-   Holds the currently authenticated staff user's Firestore profile
+   Holds the currently authenticated staff user's profile
    (role: 'admin' | 'facility_incharge') and provides role guards.
    ============================================================ */
 

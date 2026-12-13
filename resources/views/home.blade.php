@@ -3,12 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <meta name="app-base-url" content="{{ rtrim(url('/'), '/') }}">
   <meta name="theme-color" content="#0a1628">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.sheetjs.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com https://api.emailjs.com https://psgc.gitlab.io https://cdn.jsdelivr.net; frame-src 'self' blob: data: https://*.firebaseapp.com; object-src 'self' blob: data:; base-uri 'self'; form-action 'self';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://psgc.gitlab.io https://cdn.jsdelivr.net; frame-src 'self' blob: data:; object-src 'self' blob: data:; base-uri 'self'; form-action 'self';">
   <meta name="description" content="San Isidro College Digital Reservation System — Book campus facilities, classrooms, equipment, and vehicles online with real-time schedule availability.">
   <title>Digital Reservation System — San Isidro College</title>
-  <link rel="icon" type="image/png" href="images/sic-header-logo.png">
+  <link rel="icon" type="image/png" href="{{ asset('images/sic-header-logo.png') }}">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,7 +19,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-grid.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-utilities.min.css">
 
-  <link rel="stylesheet" href="dist/home.min.css?v=22">
+  <link rel="stylesheet" href="{{ asset('dist/home.min.css?v=23') }}">
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -25,8 +27,8 @@
   <header>
     <nav class="navbar" id="navbar" aria-label="Primary navigation">
       <div class="nav-content d-flex align-items-center justify-content-between">
-        <a href="index.html" class="nav-brand d-flex align-items-center">
-          <img src="images/sic-header-logo.png" alt="San Isidro College Seal" width="40" height="40" class="nav-logo" style="background: transparent; object-fit: contain;">
+        <a href="{{ url('/') }}" class="nav-brand d-flex align-items-center">
+          <img src="{{ asset('images/sic-header-logo.png') }}" alt="San Isidro College Seal" width="40" height="40" class="nav-logo" style="background: transparent; object-fit: contain;">
           <div class="nav-brand-text">
             <span class="nav-brand-name">San Isidro College</span>
             <span class="nav-brand-sub">Reservation System</span>
@@ -34,10 +36,10 @@
         </a>
 
         <div class="nav-links" id="navLinks">
-          <a href="index.html" class="active" aria-current="page">Home</a>
+          <a href="{{ url('/') }}" class="active" aria-current="page">Home</a>
           <a href="#facilities-section">Facilities</a>
           <a href="#calendar-section">Calendar</a>
-          <a href="booking.html" class="nav-cta">Book Now</a>
+          <a href="{{ url('/booking') }}" class="nav-cta">Book Now</a>
         </div>
 
         <button type="button" class="nav-toggle" id="navToggle" aria-label="Toggle navigation" aria-expanded="false" aria-controls="navLinks">
@@ -50,7 +52,7 @@
   <main id="main-content">
     <section class="hero" id="hero" aria-labelledby="heroHeading">
       <div class="hero-bg" aria-hidden="true">
-        <img src="images/campus-bg.jpg" alt="" loading="eager" fetchpriority="high">
+        <img src="{{ asset('images/campus-bg.jpg') }}" alt="" loading="eager" fetchpriority="high">
       </div>
       <div class="hero-overlay" aria-hidden="true"></div>
 
@@ -66,11 +68,11 @@
           </h1>
 
           <p class="hero-lead">
-            Check real-time venue schedules, submit internal or external reservation requests online, and receive your official request form &mdash; no account required.
+            Browse real-time venue schedules publicly, then sign in or create a requester account to submit internal or external reservation requests online and download your official request form.
           </p>
 
           <div class="hero-actions">
-            <a href="booking.html" class="btn btn-primary hero-btn-primary">
+            <a href="{{ url('/booking') }}" class="btn btn-primary hero-btn-primary">
               Make a Reservation
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
             </a>
@@ -90,15 +92,15 @@
             <div class="hero-step">
               <span class="hero-step-num" aria-hidden="true">02</span>
               <div>
-                <strong>Submit Request Online</strong>
-                <span>Internal or External form</span>
+                <strong>Sign In &amp; Submit Request</strong>
+                <span>Internal or External account</span>
               </div>
             </div>
             <div class="hero-step">
               <span class="hero-step-num" aria-hidden="true">03</span>
               <div>
-                <strong>Receive Official PDF</strong>
-                <span>Sent straight to your email</span>
+                <strong>Track &amp; Download PDF</strong>
+                <span>Sent by email &amp; My Bookings</span>
               </div>
             </div>
           </div>
@@ -132,15 +134,15 @@
                     <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
                   </div>
                   <div class="facility-card-name">
-                    <h3>{{ f.name }}</h3>
-                    <span v-if="f.capacity" class="facility-card-capacity">{{ f.capacity }}</span>
+                    <h3>@{{ f.name }}</h3>
+                    <span v-if="f.capacity" class="facility-card-capacity">@{{ f.capacity }}</span>
                   </div>
                 </div>
                 <div class="facility-card-body">
-                  <p>{{ f.description || 'Available for scheduled campus and institutional activities.' }}</p>
+                  <p>@{{ f.description || 'Available for scheduled campus and institutional activities.' }}</p>
                   <div v-if="f.amenities && f.amenities.length > 0" class="facility-card-amenities">
-                    <span v-for="a in f.amenities.slice(0, 3)" :key="a" class="amenity-chip">{{ a }}</span>
-                    <span v-if="f.amenities.length > 3" class="amenity-chip-more">+{{ f.amenities.length - 3 }} more</span>
+                    <span v-for="a in f.amenities.slice(0, 3)" :key="a" class="amenity-chip">@{{ a }}</span>
+                    <span v-if="f.amenities.length > 3" class="amenity-chip-more">+@{{ f.amenities.length - 3 }} more</span>
                   </div>
                 </div>
                 <div class="facility-card-footer">
@@ -171,7 +173,7 @@
             <button type="button" class="fac-detail-close" aria-label="Close facility details" @click="closeFacilityDetailModal">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
-            <span v-if="galleryImages.length > 0" class="fac-gallery-counter" id="facGalleryCounter">{{ counterText }}</span>
+            <span v-if="galleryImages.length > 0" class="fac-gallery-counter" id="facGalleryCounter">@{{ counterText }}</span>
           </div>
 
           <div class="fac-detail-thumbs" id="facDetailThumbs" v-if="galleryImages.length > 1">
@@ -189,33 +191,33 @@
           </div>
 
           <div class="fac-detail-body">
-            <h2 class="fac-detail-title" id="facDetailTitle">{{ selectedFacility.name }}</h2>
+            <h2 class="fac-detail-title" id="facDetailTitle">@{{ selectedFacility.name }}</h2>
             <div class="fac-detail-status"><span class="dot" aria-hidden="true"></span> Available</div>
-            <p class="fac-detail-desc" id="facDetailDesc">{{ selectedFacility.description || 'No description available.' }}</p>
+            <p class="fac-detail-desc" id="facDetailDesc">@{{ selectedFacility.description || 'No description available.' }}</p>
 
             <div class="fac-detail-specs" id="facDetailSpecs">
               <div class="fac-spec-item" v-if="selectedFacility.capacity">
                 <span class="spec-label">Capacity</span>
-                <span class="spec-value">{{ selectedFacility.capacity }}</span>
+                <span class="spec-value">@{{ selectedFacility.capacity }}</span>
               </div>
               <div class="fac-spec-item">
                 <span class="spec-label">Status</span>
-                <span class="spec-value">{{ selectedFacility.status }}</span>
+                <span class="spec-value">@{{ selectedFacility.status }}</span>
               </div>
               <div class="fac-spec-item" v-if="galleryImages.length > 0">
                 <span class="spec-label">Photos</span>
-                <span class="spec-value">{{ galleryImages.length }}</span>
+                <span class="spec-value">@{{ galleryImages.length }}</span>
               </div>
               <div class="fac-spec-item" v-if="selectedFacility.amenities && selectedFacility.amenities.length > 0">
                 <span class="spec-label">Amenities</span>
-                <span class="spec-value">{{ selectedFacility.amenities.length }}</span>
+                <span class="spec-value">@{{ selectedFacility.amenities.length }}</span>
               </div>
             </div>
 
             <div id="facDetailAmenitiesSection" v-if="selectedFacility.amenities && selectedFacility.amenities.length > 0">
               <div class="fac-detail-amenities-title">Amenities &amp; Features</div>
               <div class="fac-detail-amenities-grid" id="facDetailAmenities">
-                <div class="fac-amenity-tag" v-for="a in selectedFacility.amenities" :key="a">{{ a }}</div>
+                <div class="fac-amenity-tag" v-for="a in selectedFacility.amenities" :key="a">@{{ a }}</div>
               </div>
             </div>
 
@@ -317,9 +319,9 @@
         </div>
         <div class="footer-links">
           <h4>Quick Links</h4>
-          <a href="index.html">Home</a>
-          <a href="booking.html">Make a Reservation</a>
-          <a href="admin.html">FIC and Admin Portal</a>
+          <a href="{{ url('/') }}">Home</a>
+          <a href="{{ url('/booking') }}">Make a Reservation</a>
+          <a href="{{ url('/admin') }}">FIC and Admin Portal</a>
         </div>
         <div class="footer-links">
           <h4>Office of Facility In-Charge</h4>
@@ -333,10 +335,8 @@
     </div>
   </footer>
 
-  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js"></script>
-  <script src="dist/home.min.js?v=22"></script>
+  <script src="{{ asset('dist/home.min.js?v=23') }}"></script>
 </body>
 </html>

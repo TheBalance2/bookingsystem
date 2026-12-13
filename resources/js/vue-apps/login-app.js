@@ -1,6 +1,6 @@
 /* ============================================================
    Digital Reservation System — San Isidro College
-   Vue.js 3 App: Admin & Facility-In-Charge Login (admin.html)
+   Vue.js 3 App: Admin & Facility-In-Charge Login (admin.blade.php)
    ============================================================ */
 
 (function () {
@@ -23,6 +23,10 @@
     return '';
   }
 
+  function dashboardUrl() {
+    return window.ApiClient ? ApiClient.url('dashboard.html') : 'dashboard.html';
+  }
+
   const loginApp = createApp({
     data() {
       return {
@@ -42,8 +46,11 @@
         this.errorMessage = reasonMsg;
       }
 
-      // If already authenticated, verify role profile before redirecting
-      AuthModel.onChange(async (user) => {
+      AuthModel.onChange(async (user, meta = {}) => {
+        if (meta && meta.revoked && !this.errorMessage) {
+          this.errorMessage = getReasonMessage('revoked');
+          return;
+        }
         if (!user || this.signingIn) return;
         try {
           const profile = await UserModel.getProfile(user.uid);
@@ -57,7 +64,7 @@
             this.errorMessage = getReasonMessage('inactive');
             return;
           }
-          window.location.href = 'dashboard.html';
+          window.location.href = dashboardUrl();
         } catch (err) {
           log.warn('Session profile check failed:', err);
         }
@@ -78,9 +85,9 @@
 
         try {
           const cred = await AuthModel.login(trimmedEmail, this.password);
-          const uid = cred && cred.user ? cred.user.uid : (auth && auth.currentUser ? auth.currentUser.uid : '');
+          const profile = cred && cred.user ? cred.user : await UserModel.getProfile('me');
+          const uid = profile && profile.uid ? profile.uid : '';
 
-          const profile = await UserModel.getProfile(uid);
           if (!profile) {
             await AuthModel.logout();
             this.errorMessage = getReasonMessage('unregistered');
@@ -109,15 +116,16 @@
             });
           }
 
-          window.location.href = 'dashboard.html';
+          window.location.href = dashboardUrl();
         } catch (err) {
           log.warn('Admin login failed:', err && err.code ? err.code : err);
-          // Generic message prevents account/email enumeration attacks
           let msg = 'Invalid email or password. Please try again.';
           if (err && err.code === 'auth/too-many-requests') {
             msg = 'Too many failed attempts. Please wait a few minutes and try again.';
-          } else if (err && err.code === 'permission-denied') {
-            msg = 'Database rules blocked profile lookup. Please publish the updated firestore.rules.';
+          } else if (err && err.code === 'staff-role-required') {
+            msg = err.message || 'Requester accounts must sign in through the Requester Portal.';
+          } else if (err && err.code === 'account-inactive') {
+            msg = getReasonMessage('inactive');
           }
           this.errorMessage = msg;
           this.loading = false;

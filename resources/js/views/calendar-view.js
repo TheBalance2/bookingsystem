@@ -3,7 +3,7 @@
    View Layer (js/views/calendar-view.js)
    Renders FullCalendar widget, synchronized facility/vehicle
    color map & legend, date availability popup, and event
-   details modal on index.html. Never touches Firestore.
+   details modal on index.html. Never calls the API directly.
    ============================================================ */
 
 (function () {

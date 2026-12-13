@@ -4,7 +4,8 @@
   "private": true,
   "description": "San Isidro College Digital Facility & Vehicle Reservation System",
   "scripts": {
-    "build": "node scripts/build-prod.js"
+    "build": "node scripts/build-prod.js",
+    "build:dev": "node scripts/build-prod.js --dev"
   },
   "devDependencies": {
     "clean-css": "^5.3.3",

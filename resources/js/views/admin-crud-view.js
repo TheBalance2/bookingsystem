@@ -3,7 +3,7 @@
    View Layer (js/views/admin-crud-view.js)
    Renders Facilities, Classrooms, Vehicles, Drivers, Departments,
    Accounts, and Activity Logs tables, amenity tag chips, and
-   facility image upload previews on dashboard.html. Never calls Firestore.
+   facility image upload previews on dashboard.html. Never calls the API.
    ============================================================ */
 
 (function () {

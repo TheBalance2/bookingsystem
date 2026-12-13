@@ -1,15 +1,14 @@
 /* ============================================================
    User Model — San Isidro College Reservation System
-   Model Layer (js/models/user-model.js)
-   Handles all Firestore operations for 'users/{uid}' role profiles
-   (True Admin and Facility-In-Charge accounts).
+   Model Layer (resources/js/models/user-model.js)
+   Handles staff & requester profile queries and Admin user
+   management (create, edit, status toggle, reset password, delete).
    ============================================================ */
 
 (function () {
   'use strict';
 
   const LAYER = 'UserModel';
-  const COLLECTION = 'users';
 
   function normalizeNameFields(data) {
     const rawFull = String(data.fullName || '').trim();
@@ -45,8 +44,12 @@
   function normalizeProfile(id, data) {
     if (!data) return null;
     const names = normalizeNameFields(data);
-    return {
-      uid:           id,
+    const resolvedRole = data.role === 'admin'
+      ? 'admin'
+      : (data.role === 'requester' ? 'requester' : 'facility_incharge');
+
+    const profile = {
+      uid:           String(id || data.uid || ''),
       email:         String(data.email || '').trim(),
       lastName:      names.lastName,
       firstName:     names.firstName,
@@ -54,22 +57,43 @@
       fullName:      names.fullName,
       contactNumber: String(data.contactNumber || '').trim(),
       position:      String(data.position || '').trim(),
-      role:          data.role === 'admin' ? 'admin' : 'facility_incharge',
+      role:          resolvedRole,
       status:        data.status === 'Inactive' ? 'Inactive' : 'Active',
       createdAt:     data.createdAt || null,
       createdBy:     data.createdBy || '',
       updatedAt:     data.updatedAt || null,
       lastLoginAt:   data.lastLoginAt || null
     };
+
+    if (data.requesterProfile && typeof data.requesterProfile === 'object') {
+      profile.requesterProfile = { ...data.requesterProfile };
+    }
+    if (data.requesterType !== undefined) {
+      profile.requesterType = data.requesterType;
+    }
+
+    return profile;
+  }
+
+  function sortUsers(users) {
+    return users.sort((a, b) => {
+      if (a.role !== b.role) {
+        if (a.role === 'admin') return -1;
+        if (b.role === 'admin') return 1;
+        if (a.role === 'facility_incharge') return -1;
+        if (b.role === 'facility_incharge') return 1;
+      }
+      return (a.fullName || a.email).localeCompare(b.fullName || b.email);
+    });
   }
 
   const UserModel = {
     async getProfile(uid) {
       if (!uid) return null;
       try {
-        const docSnap = await db.collection(COLLECTION).doc(uid).get();
-        if (!docSnap.exists) return null;
-        return normalizeProfile(docSnap.id, docSnap.data());
+        const res = await ApiClient.get('/api/auth/me');
+        if (!res || !res.user) return null;
+        return normalizeProfile(res.user.uid, res.user);
       } catch (err) {
         Logger.error(LAYER, 'Failed to get user profile:', err);
         throw err;
@@ -78,111 +102,94 @@
 
     listenProfile(uid, onUpdate, onError) {
       if (!uid) return () => {};
-      return db.collection(COLLECTION).doc(uid).onSnapshot(docSnap => {
-        if (!docSnap.exists) {
-          if (typeof onUpdate === 'function') onUpdate(null);
-          return;
-        }
-        if (typeof onUpdate === 'function') {
-          onUpdate(normalizeProfile(docSnap.id, docSnap.data()));
-        }
-      }, err => {
-        Logger.warn(LAYER, 'Profile listener error:', err);
-        if (typeof onError === 'function') onError(err);
-      });
+      return ApiClient.poll(
+        'staff-profile',
+        async () => {
+          const res = await ApiClient.get('/api/auth/me', { skipStaffRedirect: true });
+          return res && res.user && !res.revoked
+            ? normalizeProfile(res.user.uid, res.user)
+            : null;
+        },
+        (profile) => {
+          if (typeof onUpdate === 'function') onUpdate(profile);
+        },
+        (err) => {
+          Logger.warn(LAYER, 'Profile listener error:', err);
+          if (typeof onError === 'function') onError(err);
+        },
+        15000
+      );
     },
 
     listenAll(onUpdate, onError) {
-      return db.collection(COLLECTION).onSnapshot(snapshot => {
-        const users = [];
-        snapshot.forEach(doc => {
-          const normalized = normalizeProfile(doc.id, doc.data());
-          if (normalized) users.push(normalized);
-        });
-        users.sort((a, b) => {
-          if (a.role !== b.role) return a.role === 'admin' ? -1 : 1;
-          return (a.fullName || a.email).localeCompare(b.fullName || b.email);
-        });
-        if (typeof onUpdate === 'function') onUpdate(users);
-      }, err => {
-        Logger.error(LAYER, 'Users list listener error:', err);
-        if (typeof onError === 'function') onError(err);
-      });
+      return ApiClient.poll(
+        'users-staff',
+        () => this.getAll(),
+        (users) => {
+          if (typeof onUpdate === 'function') onUpdate(users);
+        },
+        (err) => {
+          Logger.error(LAYER, 'Users list listener error:', err);
+          if (typeof onError === 'function') onError(err);
+        },
+        30000
+      );
     },
 
     async getAll() {
       try {
-        const snapshot = await db.collection(COLLECTION).get();
-        const users = [];
-        snapshot.forEach(doc => {
-          const normalized = normalizeProfile(doc.id, doc.data());
-          if (normalized) users.push(normalized);
-        });
-        users.sort((a, b) => {
-          if (a.role !== b.role) return a.role === 'admin' ? -1 : 1;
-          return (a.fullName || a.email).localeCompare(b.fullName || b.email);
-        });
-        return users;
+        const res = await ApiClient.get('/api/users?role=staff');
+        const list = Array.isArray(res && res.users) ? res.users : [];
+        return sortUsers(list.map(u => normalizeProfile(u.uid || u.id, u)).filter(Boolean));
       } catch (err) {
-        Logger.error(LAYER, 'Failed to fetch all users:', err);
+        Logger.error(LAYER, 'Failed to fetch staff users:', err);
         throw err;
       }
     },
 
-    async createProfile(uid, payload) {
-      if (!uid) throw new Error('User UID is required.');
-      const cleanUid = String(uid).trim();
-      const actorUid = (window.Session && Session.profile && Session.profile.uid)
-        ? Session.profile.uid
-        : (auth && auth.currentUser ? auth.currentUser.uid : '');
+    listenRequesters(onUpdate, onError) {
+      return ApiClient.poll(
+        'users-requesters',
+        () => this.getRequesters(),
+        (requesters) => {
+          if (typeof onUpdate === 'function') onUpdate(requesters);
+        },
+        (err) => {
+          Logger.error(LAYER, 'Requester accounts listener error:', err);
+          if (typeof onError === 'function') onError(err);
+        },
+        30000
+      );
+    },
 
-      const names = normalizeNameFields(payload || {});
-      const docData = {
-        uid:           cleanUid,
-        email:         String(payload.email || '').trim().toLowerCase(),
-        lastName:      names.lastName,
-        firstName:     names.firstName,
-        middleInitial: names.middleInitial,
-        fullName:      names.fullName,
-        contactNumber: String(payload.contactNumber || '').trim(),
-        position:      String(payload.position || '').trim(),
-        role:          payload.role === 'admin' ? 'admin' : 'facility_incharge',
-        status:        payload.status === 'Inactive' ? 'Inactive' : 'Active',
-        createdBy:     actorUid,
-        createdAt:     firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt:     firebase.firestore.FieldValue.serverTimestamp()
-      };
-
+    async getRequesters() {
       try {
-        await db.collection(COLLECTION).doc(cleanUid).set(docData);
-        return normalizeProfile(cleanUid, docData);
+        const res = await ApiClient.get('/api/users?role=requester');
+        const list = Array.isArray(res && res.users) ? res.users : [];
+        return sortUsers(list.map(u => normalizeProfile(u.uid || u.id, u)).filter(Boolean));
       } catch (err) {
-        Logger.error(LAYER, 'Create user profile failed:', err);
+        Logger.error(LAYER, 'Failed to fetch requester users:', err);
+        throw err;
+      }
+    },
+
+    async create(payload) {
+      try {
+        const res = await ApiClient.post('/api/users', payload);
+        ApiClient.invalidate('users-staff');
+        return res && res.user ? normalizeProfile(res.user.uid, res.user) : null;
+      } catch (err) {
+        Logger.error(LAYER, 'Create staff account failed:', err);
         throw err;
       }
     },
 
     async update(uid, payload) {
       if (!uid) throw new Error('User UID is required.');
-      const updateData = {
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-      };
-      if (payload.lastName !== undefined || payload.firstName !== undefined || payload.middleInitial !== undefined) {
-        const names = normalizeNameFields(payload);
-        updateData.lastName      = names.lastName;
-        updateData.firstName     = names.firstName;
-        updateData.middleInitial = names.middleInitial;
-        updateData.fullName      = names.fullName;
-      } else if (payload.fullName !== undefined) {
-        updateData.fullName = String(payload.fullName).trim();
-      }
-      if (payload.contactNumber !== undefined) updateData.contactNumber = String(payload.contactNumber).trim();
-      if (payload.position !== undefined)      updateData.position      = String(payload.position).trim();
-      if (payload.email !== undefined)         updateData.email         = String(payload.email).trim().toLowerCase();
-      if (payload.status !== undefined)        updateData.status        = payload.status === 'Inactive' ? 'Inactive' : 'Active';
-
       try {
-        await db.collection(COLLECTION).doc(uid).update(updateData);
+        const res = await ApiClient.patch(`/api/users/${encodeURIComponent(uid)}`, payload);
+        ApiClient.invalidate(['users-staff', 'users-requesters', 'staff-profile', 'staff-auth']);
+        return res && res.user ? normalizeProfile(res.user.uid, res.user) : null;
       } catch (err) {
         Logger.error(LAYER, 'Update user profile failed:', err);
         throw err;
@@ -190,14 +197,27 @@
     },
 
     async setStatus(uid, status) {
+      if (!uid) throw new Error('User UID is required.');
       const cleanStatus = status === 'Inactive' ? 'Inactive' : 'Active';
       try {
-        await db.collection(COLLECTION).doc(uid).update({
-          status: cleanStatus,
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-        });
+        await ApiClient.patch(`/api/users/${encodeURIComponent(uid)}`, { status: cleanStatus });
+        ApiClient.invalidate(['users-staff', 'users-requesters', 'staff-profile', 'staff-auth']);
       } catch (err) {
         Logger.error(LAYER, 'Set user status failed:', err);
+        throw err;
+      }
+    },
+
+    async resetPassword(uid, adminPassword, newPassword) {
+      if (!uid) throw new Error('User UID is required.');
+      try {
+        await ApiClient.post(`/api/users/${encodeURIComponent(uid)}/reset-password`, {
+          adminPassword: String(adminPassword || ''),
+          newPassword: String(newPassword || '')
+        });
+        return true;
+      } catch (err) {
+        Logger.error(LAYER, 'Password reset failed:', err);
         throw err;
       }
     },
@@ -205,26 +225,19 @@
     async remove(uid) {
       if (!uid) throw new Error('User UID is required.');
       try {
-        await db.collection(COLLECTION).doc(uid).delete();
+        await ApiClient.del(`/api/users/${encodeURIComponent(uid)}`);
+        ApiClient.invalidate(['users-staff', 'users-requesters']);
       } catch (err) {
         Logger.error(LAYER, 'Delete user profile failed:', err);
         throw err;
       }
     },
 
-    async touchLastLogin(uid) {
-      if (!uid) return;
-      try {
-        await db.collection(COLLECTION).doc(uid).update({
-          lastLoginAt: firebase.firestore.FieldValue.serverTimestamp(),
-          updatedAt:   firebase.firestore.FieldValue.serverTimestamp()
-        });
-      } catch (err) {
-        Logger.warn(LAYER, 'Could not update lastLoginAt:', err);
-      }
+    async touchLastLogin() {
+      // Server stamps last_login_at automatically in AuthController::login().
+      return Promise.resolve();
     }
   };
 
   window.UserModel = UserModel;
 })();
-

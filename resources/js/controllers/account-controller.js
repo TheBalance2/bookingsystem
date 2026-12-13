@@ -1,11 +1,9 @@
 /* ============================================================
    Account Controller — San Isidro College Reservation System
-   Controller Layer (js/controllers/account-controller.js)
-   Handles True Admin CRUD for Facility-In-Charge accounts:
-   creating new Auth+Firestore accounts via secondary Firebase app,
-   registering existing Firebase Auth logins, editing details,
-   activating/deactivating, sending password reset emails,
-   viewing user activity logs, and soft-deleting profiles.
+   Controller Layer (resources/js/controllers/account-controller.js)
+   Handles True Admin management of Staff (Admin / Facility-In-Charge)
+   and Registered Requester (Internal / External) accounts, including
+   direct password resets and status activation/deactivation.
    ============================================================ */
 
 (function () {
@@ -13,17 +11,28 @@
 
   const LAYER = 'AccountController';
 
-  let allUsers         = [];
-  let unsubscribeUsers = null;
-  let editingUid       = null;
-  let deletingUid      = null;
+  let allUsers              = [];
+  let allRequesters         = [];
+  let activeAccountTab      = 'staff';
+  let unsubscribeUsers      = null;
+  let unsubscribeRequesters = null;
+  let editingUid            = null;
+  let deletingUid           = null;
+  let resettingPwdUid       = null;
 
-  const accountsTableBody         = document.getElementById('accountsTableBody');
-  const accountsEmptyState        = document.getElementById('accountsEmptyState');
-  const addAccountBtn             = document.getElementById('addAccountBtn');
-  const registerExistingLoginBtn  = document.getElementById('registerExistingLoginBtn');
+  const accountsTableBody           = document.getElementById('accountsTableBody');
+  const accountsEmptyState          = document.getElementById('accountsEmptyState');
+  const staffAccountsCard           = document.getElementById('staffAccountsCard');
+  const requesterAccountsCard       = document.getElementById('requesterAccountsCard');
+  const requesterAccountsTableBody  = document.getElementById('requesterAccountsTableBody');
+  const requesterAccountsEmptyState = document.getElementById('requesterAccountsEmptyState');
+  const tabStaffAccounts            = document.getElementById('tabStaffAccounts');
+  const tabRequesterAccounts        = document.getElementById('tabRequesterAccounts');
+  const countStaffAccounts          = document.getElementById('countStaffAccounts');
+  const countRequesterAccounts      = document.getElementById('countRequesterAccounts');
+  const addAccountBtn               = document.getElementById('addAccountBtn');
 
-  // Create / Edit Modal
+  // Create / Edit Staff Modal
   const accountModal              = document.getElementById('accountModal');
   const accountModalTitle         = document.getElementById('accountModalTitle');
   const accountForm               = document.getElementById('accountForm');
@@ -41,19 +50,17 @@
   const toggleAccPasswordBtn      = document.getElementById('toggleAccPasswordBtn');
   const accountSubmitBtn          = document.getElementById('accountSubmitBtn');
 
-  // Register Existing Login Modal
-  const registerExistingModal     = document.getElementById('registerExistingModal');
-  const registerExistingForm      = document.getElementById('registerExistingForm');
-  const regUidInput               = document.getElementById('regUid');
-  const regEmailInput             = document.getElementById('regEmail');
-  const regLastNameInput          = document.getElementById('regLastName');
-  const regFirstNameInput         = document.getElementById('regFirstName');
-  const regMiddleInitialInput     = document.getElementById('regMiddleInitial');
-  const regContactInput           = document.getElementById('regContact');
-  const regPositionInput          = document.getElementById('regPosition');
-  const regRoleSelect             = document.getElementById('regRole');
-  const regStatusSelect           = document.getElementById('regStatus');
-  const registerExistingSubmitBtn = document.getElementById('registerExistingSubmitBtn');
+  // Direct Password Reset Modal
+  const resetAccountPasswordModal = document.getElementById('resetAccountPasswordModal');
+  const resetAccountPasswordForm  = document.getElementById('resetAccountPasswordForm');
+  const resetPwdTargetLabel       = document.getElementById('resetPwdTargetLabel');
+  const resetPwdNewInput          = document.getElementById('resetPwdNewInput');
+  const resetPwdConfirmInput      = document.getElementById('resetPwdConfirmInput');
+  const resetPwdAdminInput        = document.getElementById('resetPwdAdminInput');
+  const resetPwdToggleBtn         = document.getElementById('resetPwdToggleBtn');
+  const resetPwdError             = document.getElementById('resetPwdError');
+  const resetPwdCancelBtn         = document.getElementById('resetPwdCancelBtn');
+  const resetPwdSubmitBtn         = document.getElementById('resetPwdSubmitBtn');
 
   // Delete Account Modal
   const deleteAccountConfirmModal = document.getElementById('deleteAccountConfirmModal');
@@ -85,9 +92,7 @@
   }
 
   bindPhMobileInput(accContactInput);
-  bindPhMobileInput(regContactInput);
   bindDefaultNAInput(accMiddleInitialInput);
-  bindDefaultNAInput(regMiddleInitialInput);
 
   if (toggleAccPasswordBtn && accPasswordInput) {
     toggleAccPasswordBtn.addEventListener('click', () => {
@@ -95,6 +100,15 @@
       accPasswordInput.type = isPwd ? 'text' : 'password';
       if (accPasswordConfirmInput) accPasswordConfirmInput.type = isPwd ? 'text' : 'password';
       toggleAccPasswordBtn.textContent = isPwd ? 'Hide' : 'Show';
+    });
+  }
+
+  if (resetPwdToggleBtn && resetPwdNewInput) {
+    resetPwdToggleBtn.addEventListener('click', () => {
+      const isPwd = resetPwdNewInput.type === 'password';
+      resetPwdNewInput.type = isPwd ? 'text' : 'password';
+      if (resetPwdConfirmInput) resetPwdConfirmInput.type = isPwd ? 'text' : 'password';
+      resetPwdToggleBtn.textContent = isPwd ? 'Hide' : 'Show';
     });
   }
 
@@ -117,7 +131,28 @@
     ).length;
   }
 
+  function findUserByUid(uid) {
+    return allUsers.find(u => u.uid === uid) || allRequesters.find(u => u.uid === uid) || null;
+  }
+
+  function switchAccountTab(tab) {
+    activeAccountTab = tab === 'requester' ? 'requester' : 'staff';
+    if (tabStaffAccounts) tabStaffAccounts.classList.toggle('active', activeAccountTab === 'staff');
+    if (tabRequesterAccounts) tabRequesterAccounts.classList.toggle('active', activeAccountTab === 'requester');
+    if (staffAccountsCard) staffAccountsCard.style.display = activeAccountTab === 'staff' ? 'block' : 'none';
+    if (requesterAccountsCard) requesterAccountsCard.style.display = activeAccountTab === 'requester' ? 'block' : 'none';
+    if (addAccountBtn) addAccountBtn.style.display = activeAccountTab === 'staff' ? 'inline-flex' : 'none';
+  }
+
+  if (tabStaffAccounts) {
+    tabStaffAccounts.addEventListener('click', () => switchAccountTab('staff'));
+  }
+  if (tabRequesterAccounts) {
+    tabRequesterAccounts.addEventListener('click', () => switchAccountTab('requester'));
+  }
+
   function renderAccountsTable() {
+    if (countStaffAccounts) countStaffAccounts.textContent = String(allUsers.length);
     if (!accountsTableBody) return;
 
     if (!allUsers || allUsers.length === 0) {
@@ -149,7 +184,7 @@
 
       const actionsHtml = [
         Utils.iconButton({ icon: 'edit', label: 'Edit Profile', onclick: `editAccount('${safeUid}')`, variant: 'edit' }),
-        Utils.iconButton({ icon: 'key',  label: 'Send Password Reset Email', onclick: `sendAccountPasswordReset('${safeUid}')`, variant: 'view' }),
+        Utils.iconButton({ icon: 'key',  label: 'Reset Password', onclick: `sendAccountPasswordReset('${safeUid}')`, variant: 'view' }),
         Utils.iconButton({ icon: 'logs', label: 'View Activity Logs', onclick: `viewAccountActivity('${safeUid}')`, variant: 'view' }),
         (!isSelf && !isLastAdmin)
           ? Utils.iconButton({
@@ -169,11 +204,75 @@
           <td>
             <strong style="color:var(--navy);">${fullName}</strong>
             ${isSelf ? '<span class="user-badge internal" style="margin-left:6px; font-size:0.7rem;">You</span>' : ''}
-            <br><small style="color:var(--gray-300); font-family:monospace;">UID: ${safeUid.slice(0, 10)}…</small>
+            <br><small style="color:var(--gray-300); font-family:monospace;">ID: ${safeUid}</small>
           </td>
           <td>${email}</td>
           <td>${position}<br><small style="color:var(--gray-400);">${contact}</small></td>
           <td>${roleBadge}</td>
+          <td><span class="status-badge ${statusClass}"><span class="status-dot"></span> ${statusText}</span></td>
+          <td><small style="color:var(--gray-400);">${lastLogin}</small></td>
+          <td>
+            <div class="table-actions">
+              ${actionsHtml}
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function renderRequesterAccountsTable() {
+    if (countRequesterAccounts) countRequesterAccounts.textContent = String(allRequesters.length);
+    if (!requesterAccountsTableBody) return;
+
+    if (!allRequesters || allRequesters.length === 0) {
+      requesterAccountsTableBody.innerHTML = '';
+      if (requesterAccountsEmptyState) requesterAccountsEmptyState.style.display = 'block';
+      return;
+    }
+
+    if (requesterAccountsEmptyState) requesterAccountsEmptyState.style.display = 'none';
+
+    requesterAccountsTableBody.innerHTML = allRequesters.map(u => {
+      const rp          = u.requesterProfile || {};
+      const reqType     = rp.requesterType === 'External' ? 'External' : 'Internal';
+      const typeClass   = reqType === 'External' ? 'external' : 'internal';
+      const affiliation = reqType === 'Internal'
+        ? (rp.collegeSchool || rp.department || rp.parentDepartment || u.position || '—')
+        : (rp.organization || rp.agencyName || rp.officeName || u.position || '—');
+      const fullName    = Utils.escapeHtml(u.fullName || '—');
+      const email       = Utils.escapeHtml(u.email || '—');
+      const contact     = Utils.escapeHtml(u.contactNumber || '—');
+      const safeAffil   = Utils.escapeHtml(affiliation);
+      const statusClass = u.status === 'Active' ? 'approved' : 'rejected';
+      const statusText  = Utils.escapeHtml(u.status || 'Active');
+      const lastLogin   = Utils.escapeHtml(formatTimestamp(u.lastLoginAt));
+      const safeUid     = Utils.escapeHtml(u.uid);
+      const isActive    = u.status === 'Active';
+
+      const actionsHtml = [
+        Utils.iconButton({ icon: 'key',  label: 'Reset Password', onclick: `sendAccountPasswordReset('${safeUid}')`, variant: 'view' }),
+        Utils.iconButton({
+          icon:    isActive ? 'deactivate' : 'activate',
+          label:   isActive ? 'Deactivate Requester' : 'Activate Requester',
+          onclick: `toggleAccountStatus('${safeUid}')`,
+          variant: isActive ? 'warning' : 'approve'
+        }),
+        Utils.iconButton({ icon: 'delete', label: 'Remove Requester Account', onclick: `deleteAccount('${safeUid}')`, variant: 'delete' })
+      ].join('');
+
+      return `
+        <tr>
+          <td>
+            <strong style="color:var(--navy);">${fullName}</strong>
+            <br><small style="color:var(--gray-300); font-family:monospace;">ID: ${safeUid}</small>
+          </td>
+          <td>${email}</td>
+          <td>
+            <span class="user-badge ${typeClass}" style="font-size:0.74rem;">${reqType}</span>
+            <br><small style="color:var(--gray-400);">${safeAffil}</small>
+          </td>
+          <td>${contact}</td>
           <td><span class="status-badge ${statusClass}"><span class="status-dot"></span> ${statusText}</span></td>
           <td><small style="color:var(--gray-400);">${lastLogin}</small></td>
           <td>
@@ -191,6 +290,10 @@
       unsubscribeUsers();
       unsubscribeUsers = null;
     }
+    if (unsubscribeRequesters) {
+      unsubscribeRequesters();
+      unsubscribeRequesters = null;
+    }
     if (!window.Session || !Session.isAdmin()) return;
 
     unsubscribeUsers = UserModel.listenAll(users => {
@@ -199,9 +302,17 @@
       renderAccountsTable();
       if (typeof onChanged === 'function') onChanged(allUsers);
     });
+
+    if (typeof UserModel.listenRequesters === 'function') {
+      unsubscribeRequesters = UserModel.listenRequesters(requesters => {
+        allRequesters = requesters;
+        window._allRequesters = allRequesters;
+        renderRequesterAccountsTable();
+      });
+    }
   }
 
-  // ---- Open Create Modal ----
+  // ---- Open Create Staff Modal ----
   if (addAccountBtn) {
     addAccountBtn.addEventListener('click', () => {
       if (!Session.requireAdmin('create staff accounts')) return;
@@ -224,7 +335,7 @@
     });
   }
 
-  // ---- Open Edit Modal ----
+  // ---- Open Edit Staff Modal ----
   window.editAccount = function (uid) {
     if (!Session.requireAdmin('edit accounts')) return;
     const user = allUsers.find(u => u.uid === uid);
@@ -252,7 +363,6 @@
     if (accPositionInput) accPositionInput.value = user.position || '';
     if (accRoleSelect) {
       accRoleSelect.value = user.role === 'admin' ? 'admin' : 'facility_incharge';
-      // Role cannot be changed after account creation (prevents privilege escalation)
       accRoleSelect.disabled = true;
     }
     if (accStatusSelect) {
@@ -316,9 +426,9 @@
         }
 
         try {
-          const newUid = await AuthModel.createLoginWithSecondaryApp(email, pwd);
-          await UserModel.createProfile(newUid, {
+          const created = await UserModel.create({
             email,
+            password: pwd,
             lastName,
             firstName,
             middleInitial,
@@ -328,6 +438,8 @@
             role,
             status
           });
+
+          const newUid = (created && created.uid) || email;
 
           if (window.ActivityLogModel) {
             ActivityLogModel.log('ACCOUNT_CREATE', 'Account', {
@@ -342,15 +454,7 @@
           window.closeAccountModal();
         } catch (err) {
           Logger.error(LAYER, 'Create account error:', err);
-          if (err && err.code === 'auth/email-already-in-use') {
-            UiView.showToast(
-              'warning',
-              'Email Already Exists in Firebase Auth',
-              'Use "Register Existing Login" and paste this user\'s UID from Firebase Console -> Authentication.'
-            );
-          } else {
-            UiView.showToast('error', 'Failed to Create Account', err?.message || 'Could not create account.');
-          }
+          UiView.showToast('error', 'Failed to Create Account', (err && err.message) || 'Could not create account.');
         } finally {
           if (accountSubmitBtn) {
             accountSubmitBtn.innerHTML = 'Create Account';
@@ -384,85 +488,13 @@
           window.closeAccountModal();
         } catch (err) {
           Logger.error(LAYER, 'Update account error:', err);
-          UiView.showToast('error', 'Error', 'Failed to update account details.');
+          UiView.showToast('error', 'Error', (err && err.message) || 'Failed to update account details.');
         } finally {
           if (accountSubmitBtn) {
             accountSubmitBtn.innerHTML = 'Save Changes';
             accountSubmitBtn.classList.remove('loading');
             accountSubmitBtn.disabled = false;
           }
-        }
-      }
-    });
-  }
-
-  // ---- Register Existing Firebase Auth Login ----
-  if (registerExistingLoginBtn) {
-    registerExistingLoginBtn.addEventListener('click', () => {
-      if (!Session.requireAdmin('register existing logins')) return;
-      if (registerExistingForm) registerExistingForm.reset();
-      if (regMiddleInitialInput) regMiddleInitialInput.value = 'N/A';
-      if (registerExistingModal) registerExistingModal.classList.add('visible');
-    });
-  }
-
-  window.closeRegisterExistingModal = function () {
-    if (registerExistingModal) registerExistingModal.classList.remove('visible');
-  };
-
-  if (registerExistingForm) {
-    registerExistingForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (!Session.requireAdmin('register existing logins')) return;
-
-      const uid           = (regUidInput ? regUidInput.value : '').trim();
-      const email         = (regEmailInput ? regEmailInput.value : '').trim().toLowerCase();
-      const lastName      = (regLastNameInput ? regLastNameInput.value : '').trim();
-      const firstName     = (regFirstNameInput ? regFirstNameInput.value : '').trim();
-      const rawMi         = (regMiddleInitialInput ? regMiddleInitialInput.value : '').trim().replace(/\.+$/, '');
-      const middleInitial = Utils.orNA(rawMi);
-      const fullName      = Utils.formatCombinedName(lastName, firstName, middleInitial);
-      const contactNumber = (regContactInput ? regContactInput.value : '').trim();
-      const position      = (regPositionInput ? regPositionInput.value : '').trim();
-      const role          = (regRoleSelect && regRoleSelect.value === 'admin') ? 'admin' : 'facility_incharge';
-      const status        = regStatusSelect ? regStatusSelect.value : 'Active';
-
-      if (!uid)       { alert('Please paste the User UID from Firebase Console -> Authentication.'); if (regUidInput) regUidInput.focus(); return; }
-      if (!email || !Utils.isValidEmail(email)) { alert('Please enter a valid email address.'); if (regEmailInput) regEmailInput.focus(); return; }
-      if (!lastName)  { alert('Please enter the last name.'); if (regLastNameInput) regLastNameInput.focus(); return; }
-      if (!firstName) { alert('Please enter the first name.'); if (regFirstNameInput) regFirstNameInput.focus(); return; }
-      if (!Utils.isValidPhMobile(contactNumber)) {
-        alert('Contact number must be a valid 11-digit Philippine mobile number starting with 09 (e.g. 09171234567).');
-        if (regContactInput) regContactInput.focus();
-        return;
-      }
-      if (!position) { alert('Please enter the position or title.'); if (regPositionInput) regPositionInput.focus(); return; }
-
-      if (registerExistingSubmitBtn) {
-        registerExistingSubmitBtn.innerHTML = '<span class="spinner"></span> Registering...';
-        registerExistingSubmitBtn.classList.add('loading');
-        registerExistingSubmitBtn.disabled = true;
-      }
-
-      try {
-        await UserModel.createProfile(uid, { email, lastName, firstName, middleInitial, fullName, contactNumber, position, role, status });
-        if (window.ActivityLogModel) {
-          ActivityLogModel.log('ACCOUNT_REGISTER_EXISTING', 'Account', {
-            targetId:    uid,
-            targetLabel: `${fullName} (${email})`,
-            details:     { uid, email, fullName, contactNumber, position, role, status }
-          });
-        }
-        UiView.showToast('success', 'Login Registered', `"${fullName}" now has ${role === 'admin' ? 'Administrator' : 'Facility-In-Charge'} access.`);
-        window.closeRegisterExistingModal();
-      } catch (err) {
-        Logger.error(LAYER, 'Register existing login error:', err);
-        UiView.showToast('error', 'Error', 'Failed to register existing login.');
-      } finally {
-        if (registerExistingSubmitBtn) {
-          registerExistingSubmitBtn.innerHTML = 'Register Profile';
-          registerExistingSubmitBtn.classList.remove('loading');
-          registerExistingSubmitBtn.disabled = false;
         }
       }
     });
@@ -477,7 +509,7 @@
       return;
     }
 
-    const user = allUsers.find(u => u.uid === uid);
+    const user = findUserByUid(uid);
     if (!user) return;
 
     const nextStatus = user.status === 'Active' ? 'Inactive' : 'Active';
@@ -495,7 +527,7 @@
         ActivityLogModel.log(nextStatus === 'Active' ? 'ACCOUNT_ACTIVATE' : 'ACCOUNT_DEACTIVATE', 'Account', {
           targetId:    uid,
           targetLabel: `${user.fullName} (${user.email})`,
-          details:     { previousStatus: user.status, newStatus: nextStatus }
+          details:     { previousStatus: user.status, newStatus: nextStatus, role: user.role }
         });
       }
       UiView.showToast(
@@ -505,33 +537,129 @@
       );
     } catch (err) {
       Logger.error(LAYER, 'Toggle status error:', err);
-      UiView.showToast('error', 'Error', 'Failed to update account status.');
+      UiView.showToast('error', 'Error', (err && err.message) || 'Failed to update account status.');
     }
   };
 
-  // ---- Send Password Reset Email ----
+  // ---- Direct Admin Password Reset ----
+  function closeResetPasswordModal() {
+    if (resetAccountPasswordModal) resetAccountPasswordModal.classList.remove('visible');
+    resettingPwdUid = null;
+    if (resetAccountPasswordForm) resetAccountPasswordForm.reset();
+    if (resetPwdError) {
+      resetPwdError.style.display = 'none';
+      resetPwdError.textContent = '';
+    }
+    if (resetPwdNewInput) resetPwdNewInput.type = 'password';
+    if (resetPwdConfirmInput) resetPwdConfirmInput.type = 'password';
+    if (resetPwdToggleBtn) resetPwdToggleBtn.textContent = 'Show';
+  }
+
+  window.closeResetAccountPasswordModal = closeResetPasswordModal;
+  if (resetPwdCancelBtn) {
+    resetPwdCancelBtn.addEventListener('click', closeResetPasswordModal);
+  }
+
   window.sendAccountPasswordReset = async function (uid) {
-    if (!Session.requireAdmin('send password reset emails')) return;
-    const user = allUsers.find(u => u.uid === uid);
+    if (!Session.requireAdmin('reset account passwords')) return;
+    const user = findUserByUid(uid);
     if (!user || !user.email) return;
 
-    if (!confirm(`Send a password reset email to ${user.email}?`)) return;
-
-    try {
-      await AuthModel.sendPasswordReset(user.email);
-      if (window.ActivityLogModel) {
-        ActivityLogModel.log('ACCOUNT_PASSWORD_RESET', 'Account', {
-          targetId:    uid,
-          targetLabel: `${user.fullName} (${user.email})`,
-          details:     { email: user.email }
-        });
+    if (!resetAccountPasswordModal || !resetAccountPasswordForm) {
+      const newPassword = prompt(`Enter a new password for ${user.email} (min 8 chars, letter + number):`);
+      if (!newPassword) return;
+      if (newPassword.length < 8 || !/[A-Za-z]/.test(newPassword) || !/\d/.test(newPassword)) {
+        UiView.showToast('error', 'Invalid Password', 'New password must be at least 8 characters and include a letter and a number.');
+        return;
       }
-      UiView.showToast('success', 'Reset Email Sent', `Password reset link sent to ${user.email}.`);
-    } catch (err) {
-      Logger.error(LAYER, 'Password reset email error:', err);
-      UiView.showToast('error', 'Error', err?.message || 'Failed to send password reset email.');
+      const adminPassword = prompt('Confirm your Administrator password:');
+      if (!adminPassword) return;
+      try {
+        await UserModel.resetPassword(uid, adminPassword, newPassword);
+        UiView.showToast('success', 'Password Reset', `Password updated for ${user.email}.`);
+      } catch (err) {
+        Logger.error(LAYER, 'Password reset error:', err);
+        UiView.showToast('error', 'Error', (err && err.message) || 'Failed to reset password.');
+      }
+      return;
     }
+
+    resettingPwdUid = uid;
+    if (resetAccountPasswordForm) resetAccountPasswordForm.reset();
+    if (resetPwdTargetLabel) resetPwdTargetLabel.textContent = `${user.fullName || user.email} (${user.email})`;
+    if (resetPwdError) {
+      resetPwdError.style.display = 'none';
+      resetPwdError.textContent = '';
+    }
+    if (resetPwdNewInput) resetPwdNewInput.type = 'password';
+    if (resetPwdConfirmInput) resetPwdConfirmInput.type = 'password';
+    if (resetPwdToggleBtn) resetPwdToggleBtn.textContent = 'Show';
+    resetAccountPasswordModal.classList.add('visible');
+    if (resetPwdNewInput) resetPwdNewInput.focus();
   };
+
+  if (resetAccountPasswordForm) {
+    resetAccountPasswordForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!resettingPwdUid || !Session.requireAdmin('reset account passwords')) return;
+
+      const user = findUserByUid(resettingPwdUid);
+      const newPassword   = resetPwdNewInput ? resetPwdNewInput.value : '';
+      const confirmPwd    = resetPwdConfirmInput ? resetPwdConfirmInput.value : '';
+      const adminPassword = resetPwdAdminInput ? resetPwdAdminInput.value : '';
+
+      const showModalError = (msg) => {
+        if (!resetPwdError) {
+          alert(msg);
+          return;
+        }
+        resetPwdError.textContent = msg;
+        resetPwdError.style.display = 'block';
+      };
+
+      if (!newPassword || newPassword.length < 8 || !/[A-Za-z]/.test(newPassword) || !/\d/.test(newPassword)) {
+        showModalError('New password must be at least 8 characters and include at least one letter and one number.');
+        if (resetPwdNewInput) resetPwdNewInput.focus();
+        return;
+      }
+      if (newPassword !== confirmPwd) {
+        showModalError('New password and confirmation do not match.');
+        if (resetPwdConfirmInput) resetPwdConfirmInput.focus();
+        return;
+      }
+      if (!adminPassword) {
+        showModalError('Please enter your Administrator password to confirm.');
+        if (resetPwdAdminInput) resetPwdAdminInput.focus();
+        return;
+      }
+
+      if (resetPwdError) {
+        resetPwdError.style.display = 'none';
+        resetPwdError.textContent = '';
+      }
+      if (resetPwdSubmitBtn) {
+        resetPwdSubmitBtn.innerHTML = '<span class="spinner"></span> Resetting...';
+        resetPwdSubmitBtn.classList.add('loading');
+        resetPwdSubmitBtn.disabled = true;
+      }
+
+      try {
+        await UserModel.resetPassword(resettingPwdUid, adminPassword, newPassword);
+        const label = user ? user.email : resettingPwdUid;
+        closeResetPasswordModal();
+        UiView.showToast('success', 'Password Reset', `Password updated successfully for ${label}.`);
+      } catch (err) {
+        Logger.error(LAYER, 'Password reset error:', err);
+        showModalError((err && err.message) || 'Failed to reset password.');
+      } finally {
+        if (resetPwdSubmitBtn) {
+          resetPwdSubmitBtn.innerHTML = 'Reset Password';
+          resetPwdSubmitBtn.classList.remove('loading');
+          resetPwdSubmitBtn.disabled = false;
+        }
+      }
+    });
+  }
 
   // ---- View Activity Logs for Specific User ----
   window.viewAccountActivity = function (uid) {
@@ -544,7 +672,7 @@
     }
   };
 
-  // ---- Soft-Delete Account Profile ----
+  // ---- Delete Account Profile ----
   window.deleteAccount = function (uid) {
     if (!Session.requireAdmin('delete accounts')) return;
     const currentUid = (Session.profile && Session.profile.uid) || '';
@@ -553,7 +681,7 @@
       return;
     }
 
-    const user = allUsers.find(u => u.uid === uid);
+    const user = findUserByUid(uid);
     if (!user) return;
 
     if (user.role === 'admin' && user.status === 'Active' && countActiveAdmins(uid) === 0) {
@@ -574,7 +702,7 @@
   if (confirmDeleteAccountBtn) {
     confirmDeleteAccountBtn.addEventListener('click', async () => {
       if (!deletingUid || !Session.requireAdmin('delete accounts')) return;
-      const user = allUsers.find(u => u.uid === deletingUid);
+      const user = findUserByUid(deletingUid);
       const targetUid = deletingUid;
       if (user && user.role === 'admin' && user.status === 'Active' && countActiveAdmins(targetUid) === 0) {
         window.closeDeleteAccountModal();
@@ -600,17 +728,17 @@
         UiView.showToast('warning', 'Account Access Removed', `"${user?.fullName || user?.email || 'Account'}" has been removed and can no longer sign in.`);
       } catch (err) {
         Logger.error(LAYER, 'Delete account error:', err);
-        UiView.showToast('error', 'Error', 'Failed to delete account profile.');
+        UiView.showToast('error', 'Error', (err && err.message) || 'Failed to delete account profile.');
       }
     });
   }
 
-  [accountModal, registerExistingModal, deleteAccountConfirmModal].forEach(modal => {
+  [accountModal, resetAccountPasswordModal, deleteAccountConfirmModal].forEach(modal => {
     if (!modal) return;
     modal.addEventListener('click', (e) => {
       if (e.target === modal) {
         if (modal === accountModal) window.closeAccountModal();
-        else if (modal === registerExistingModal) window.closeRegisterExistingModal();
+        else if (modal === resetAccountPasswordModal) closeResetPasswordModal();
         else if (modal === deleteAccountConfirmModal) window.closeDeleteAccountModal();
       }
     });
@@ -618,7 +746,7 @@
 
   window.AccountController = {
     startListening,
-    getAll: () => allUsers
+    getAll:        () => allUsers,
+    getRequesters: () => allRequesters
   };
 })();
-

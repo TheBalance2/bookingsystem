@@ -1,10 +1,9 @@
 /* ============================================================
    Email Service — San Isidro College Reservation System
-   Service Layer (js/services/email-service.js)
-   Dispatches reservation emails primarily through Hostinger's
-   native PHP Mail/SMTP endpoint (api/send-email.php) with rich
-   HTML + direct PDF attachments, falling back to EmailJS only
-   if PHP mail is unreachable.
+   Service Layer (resources/js/services/email-service.js)
+   Dispatches reservation confirmation & status emails through
+   Laravel's guarded Mail endpoint (/api/send-email) with rich
+   HTML + direct PDF attachments.
    ============================================================ */
 
 (function () {
@@ -16,11 +15,9 @@
     'www.sicreservations.com',
     'thebalance2.github.io',
     'localhost',
-    '127.0.0.1',
-    'sic-booking-system.web.app',
-    'sic-booking-system.firebaseapp.com'
+    '127.0.0.1'
   ]);
-  const SUBMISSION_COOLDOWN_MS = 3 * 1000; // 3s cooldown between duplicate clicks
+  const SUBMISSION_COOLDOWN_MS = 3 * 1000;
   const MAX_SESSION_SUBMISSION_EMAILS = 25;
   const SESSION_COUNT_KEY = 'sic_email_sub_count';
   const SESSION_LAST_TS_KEY = 'sic_email_last_ts';
@@ -60,15 +57,13 @@
     let configuredHost = '';
     try {
       if (window.APP_PUBLIC_BASE_URL) {
-        configuredHost = new URL(window.APP_PUBLIC_BASE_URL).hostname.toLowerCase();
+        configuredHost = new URL(window.APP_PUBLIC_BASE_URL, window.location.origin).hostname.toLowerCase();
       }
     } catch (_) {}
     return (
       ALLOWED_HOSTS.has(host) ||
       (configuredHost && host === configuredHost) ||
       host.endsWith('.github.io') ||
-      host.endsWith('.web.app') ||
-      host.endsWith('.firebaseapp.com') ||
       host.endsWith('.hostingersite.com')
     );
   }
@@ -89,79 +84,23 @@
   }
 
   function init() {
-    if (initialized) return;
-    if (!isAllowedOrigin()) return;
-    try {
-      if (typeof emailjs !== 'undefined' && typeof EMAILJS_PUBLIC_KEY !== 'undefined') {
-        emailjs.init(EMAILJS_PUBLIC_KEY);
-      }
-      initialized = true;
-    } catch (err) {
-      Logger.warn(LAYER, 'EmailJS fallback init warning:', err);
-    }
+    if (initialized || !isAllowedOrigin()) return;
+    initialized = true;
   }
 
-  function getHostingerEmailEndpoint() {
-    if (typeof window !== 'undefined' && window.location) {
-      const host = (window.location.hostname || '').toLowerCase();
-      // Use same-origin relative endpoint on Hostinger and local XAMPP so rate-limit tokens share storage
-      if (host === 'sicreservations.com' || host === 'www.sicreservations.com' || host.endsWith('.hostingersite.com') || host === 'localhost' || host === '127.0.0.1') {
-        return 'api/send-email.php';
-      }
-    }
-    const base = (typeof window !== 'undefined' && window.APP_PUBLIC_BASE_URL) || 'https://sicreservations.com/';
-    return (base.endsWith('/') ? base : base + '/') + 'api/send-email.php';
-  }
-
-  async function sendViaHostingerPhp(payload) {
-    if (typeof fetch !== 'function') return { sent: false, rejected: false };
-    const endpoint = getHostingerEmailEndpoint();
+  async function dispatchEmail(payload) {
+    if (!window.ApiClient) return { sent: false, rejected: false };
     try {
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      if (!response.ok) {
-        const errData = await response.json().catch(() => ({}));
-        Logger.warn(LAYER, 'Hostinger email endpoint returned HTTP ' + response.status + ':', errData.error || '');
-        // Do NOT fall back to EmailJS when the server intentionally blocked or rejected the request (4xx)
-        const isClientRejection = response.status >= 400 && response.status < 500;
-        return { sent: false, rejected: isClientRejection || Boolean(errData && errData.blocked) };
-      }
-      const res = await response.json();
+      const res = await ApiClient.post('/api/send-email', payload, { skipStaffRedirect: true });
       if (res && res.ok) {
-        Logger.info(LAYER, 'Email sent via Hostinger (' + (res.provider || 'php') + ') to', payload.to_email);
+        Logger.info(LAYER, 'Email dispatched (' + (res.provider || 'laravel-mail') + ') to', payload.to_email);
         return { sent: true, rejected: false };
       }
       return { sent: false, rejected: Boolean(res && res.blocked) };
     } catch (err) {
-      Logger.warn(LAYER, 'Hostinger PHP email endpoint unreachable, checking fallback:', err);
-      return { sent: false, rejected: false };
-    }
-  }
-
-  function sendViaEmailJsFallback(templateId, params) {
-    init();
-    if (
-      typeof emailjs === 'undefined' ||
-      typeof EMAILJS_SERVICE_ID === 'undefined' ||
-      !EMAILJS_SERVICE_ID ||
-      EMAILJS_SERVICE_ID.startsWith('YOUR_')
-    ) {
-      return;
-    }
-    try {
-      const cleanParams = { ...params };
-      delete cleanParams.pdf_base64;
-      delete cleanParams.pdf_filename;
-      emailjs.send(EMAILJS_SERVICE_ID, templateId, cleanParams).then(() => {
-        Logger.info(LAYER, 'Email sent via EmailJS fallback to', params.to_email);
-      }).catch(err => {
-        Logger.warn(LAYER, 'EmailJS fallback send failed:', err);
-      });
-    } catch (err) {
-      Logger.warn(LAYER, 'EmailJS fallback error:', err);
+      Logger.warn(LAYER, 'Email endpoint error:', err && err.message ? err.message : err);
+      const isClientRejection = err && err.status >= 400 && err.status < 500;
+      return { sent: false, rejected: isClientRejection || Boolean(err && err.data && err.data.blocked) };
     }
   }
 
@@ -175,8 +114,6 @@
     const isInternal = data.userType === 'Internal';
     const recipientName = (data.contactPerson || data.name) || Utils.getBookingRequesterName(data);
 
-    // For External users, include the PDF file attachment & download link early in the submission email
-    // so they can have their Office Head sign it and bring it to the Business Office for payment assessment.
     let pdfBase64 = '';
     let pdfFilename = '';
     let pdfDownloadUrl = '';
@@ -240,10 +177,7 @@
       booking_form_name: ''
     };
 
-    const result = await sendViaHostingerPhp(payload);
-    if (!result.sent && !result.rejected && typeof EMAILJS_TEMPLATE_APPROVE !== 'undefined') {
-      sendViaEmailJsFallback(EMAILJS_TEMPLATE_APPROVE, payload);
-    }
+    await dispatchEmail(payload);
   }
 
   async function sendStatusNotification(bookingData, status, pdfAttachment = null) {
@@ -281,7 +215,6 @@
       ? Utils.formatDateRange(bookingData.startDate, bookingData.endDate)
       : bookingData.date;
 
-    // Generate compact PDF (~14 KB) to attach directly to Hostinger email on Approval
     let pdfBase64 = pdfAttachment || '';
     let pdfFilename = '';
     if (status === 'Approved' && window.PdfService) {
@@ -328,11 +261,7 @@
       pdf_filename:     pdfFilename || 'SIC-Request-Form.pdf'
     };
 
-    const result = await sendViaHostingerPhp(payload);
-    if (!result.sent && !result.rejected && typeof EMAILJS_TEMPLATE_APPROVE !== 'undefined') {
-      const templateId = status === 'Approved' ? EMAILJS_TEMPLATE_APPROVE : EMAILJS_TEMPLATE_REJECT;
-      sendViaEmailJsFallback(templateId, payload);
-    }
+    await dispatchEmail(payload);
   }
 
   window.EmailService = {

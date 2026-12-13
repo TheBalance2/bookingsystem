@@ -190,11 +190,7 @@
         UiView.showToast('success', 'Booking ID Settings Saved', `Upcoming reservations will start at ${nextFormatted}.`);
       } catch (err) {
         Logger.error(LAYER, 'Failed to save Booking ID settings:', err);
-        if (err && err.code === 'permission-denied') {
-          UiView.showToast('error', 'Firestore Rules Needed', 'Publish the updated firestore.rules (settings/bookingId) in Firebase Console, then try again.');
-        } else {
-          UiView.showToast('error', 'Error', 'Failed to save Booking ID settings.');
-        }
+        UiView.showToast('error', 'Error', (err && err.message) || 'Failed to save Booking ID settings.');
       } finally {
         if (saveIdConfigBtn) {
           saveIdConfigBtn.innerHTML = 'Save ID Settings';
@@ -278,11 +274,7 @@
         UiView.showToast('success', 'Counter Reset to 001', `The next reservation submitted will be assigned ${resetId}.`);
       } catch (err) {
         Logger.error(LAYER, 'Failed to reset Booking ID counter:', err);
-        if (err && err.code === 'permission-denied') {
-          UiView.showToast('error', 'Firestore Rules Needed', 'Publish the updated firestore.rules (settings/bookingId) in Firebase Console, then try again.');
-        } else {
-          UiView.showToast('error', 'Error', 'Failed to reset Booking ID counter.');
-        }
+        UiView.showToast('error', 'Error', (err && err.message) || 'Failed to reset Booking ID counter.');
       } finally {
         confirmResetBookingIdBtn.innerHTML = 'Reset to 001';
         confirmResetBookingIdBtn.classList.remove('loading');
@@ -449,11 +441,7 @@
         UiView.showToast('success', 'Settings Saved', 'Booking PDFs and outgoing emails will now use the updated signatories and contact email.');
       } catch (err) {
         Logger.error(LAYER, 'Failed to save PDF signatories:', err);
-        if (err && err.code === 'permission-denied') {
-          UiView.showToast('error', 'Firestore Rules Needed', 'Publish the updated firestore.rules (settings/signatories) in Firebase Console, then try again.');
-        } else {
-          UiView.showToast('error', 'Error', 'Failed to save PDF signatories. Please try again.');
-        }
+        UiView.showToast('error', 'Error', (err && err.message) || 'Failed to save PDF signatories. Please try again.');
       } finally {
         if (saveSignatoriesBtn) {
           saveSignatoriesBtn.innerHTML = 'Save Signatories';

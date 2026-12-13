@@ -94,7 +94,12 @@
     }
   }
 
-  AuthModel.onChange(async (user) => {
+  function adminUrl(qs = '') {
+    const rel = qs ? `admin.html?${qs}` : 'admin.html';
+    return window.ApiClient ? ApiClient.url(rel) : rel;
+  }
+
+  AuthModel.onChange(async (user, meta = {}) => {
     if (unsubscribeSelfProfile) {
       unsubscribeSelfProfile();
       unsubscribeSelfProfile = null;
@@ -102,7 +107,7 @@
 
     if (!user) {
       if (window.Session) Session.clear();
-      window.location.href = 'admin.html';
+      window.location.href = adminUrl(meta && meta.revoked ? 'reason=revoked' : '');
       return;
     }
 
@@ -115,13 +120,13 @@
 
     if (!profile) {
       await AuthModel.logout();
-      window.location.href = 'admin.html?reason=unregistered';
+      window.location.href = adminUrl('reason=unregistered');
       return;
     }
 
     if (profile.status !== 'Active') {
       await AuthModel.logout();
-      window.location.href = 'admin.html?reason=inactive';
+      window.location.href = adminUrl('reason=inactive');
       return;
     }
 
@@ -142,7 +147,7 @@
         }
         Session.clear();
         await AuthModel.logout();
-        window.location.href = 'admin.html?reason=revoked';
+        window.location.href = adminUrl('reason=revoked');
         return;
       }
       Session.set(liveProfile);
@@ -190,7 +195,7 @@
       }
       if (window.Session) Session.clear();
       await AuthModel.logout();
-      window.location.href = 'admin.html';
+      window.location.href = adminUrl();
     });
   }
 
@@ -712,7 +717,7 @@
       }
     } catch (err) {
       Logger.error(LAYER, 'Status update failed:', err);
-      UiView.showToast('error', 'Error', 'Failed to update reservation status.');
+      UiView.showToast('error', 'Error', (err && err.message) || 'Failed to update reservation status.');
     }
   }
 
@@ -1234,7 +1239,7 @@
         UiView.showToast('warning', 'Booking Permanently Deleted', `Archived booking "${booking?.referenceId || ''}" has been permanently deleted.`);
       } catch (err) {
         Logger.error(LAYER, 'Delete booking error:', err);
-        UiView.showToast('error', 'Error', 'Failed to permanently delete archived booking. Please ensure updated firestore.rules are published.');
+        UiView.showToast('error', 'Error', (err && err.message) || 'Failed to permanently delete archived booking.');
       }
     });
   }

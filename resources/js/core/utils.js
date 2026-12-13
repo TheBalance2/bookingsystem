@@ -93,7 +93,7 @@
     return `${SHORT_MONTHS[s.m]} ${s.d}, ${s.y} - ${SHORT_MONTHS[e.m]} ${e.d}, ${e.y}`;
   }
 
-  // Format a date object, Firestore timestamp, or date string to "Oct 28, 2026"
+  // Format a date object, timestamp, or ISO date string to "Oct 28, 2026"
   function formatFilingDate(inputDate) {
     if (!inputDate) inputDate = new Date();
     let d;

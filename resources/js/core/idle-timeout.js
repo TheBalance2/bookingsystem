@@ -95,13 +95,13 @@
     } catch (err) {
       Logger.warn(LAYER, 'Idle logout cleanup error:', err);
     } finally {
-      window.location.href = 'admin.html?reason=idle';
+      window.location.href = window.ApiClient ? ApiClient.url('admin.html?reason=idle') : 'admin.html?reason=idle';
     }
   }
 
   function evaluateIdleState() {
     if (loggingOut) return;
-    if (typeof auth === 'undefined' || !auth || !auth.currentUser) return;
+    if (!window.Session || typeof Session.isStaff !== 'function' || !Session.isStaff()) return;
 
     try {
       const sharedMs = Number(localStorage.getItem(STORAGE_KEY) || 0);

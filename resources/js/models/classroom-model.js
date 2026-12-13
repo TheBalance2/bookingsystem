@@ -1,7 +1,7 @@
 /* ============================================================
    Classroom Model — San Isidro College Reservation System
-   Model Layer (js/models/classroom-model.js)
-   Handles all Firestore operations for 'classrooms'.
+   Model Layer (resources/js/models/classroom-model.js)
+   Handles API operations for classrooms.
    ============================================================ */
 
 (function () {
@@ -19,42 +19,27 @@
     DEFAULT_CLASSROOMS,
 
     listenAll(onUpdate, onError) {
-      return db.collection('classrooms')
-        .orderBy('order', 'asc')
-        .onSnapshot(async snapshot => {
-          if (snapshot.empty) {
-            Logger.info(LAYER, 'Seeding default classrooms...');
-            try {
-              const batch = db.batch();
-              DEFAULT_CLASSROOMS.forEach(c => {
-                const ref = db.collection('classrooms').doc();
-                batch.set(ref, { ...c, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
-              });
-              await batch.commit();
-              return;
-            } catch (seedErr) {
-              Logger.warn(LAYER, 'Could not seed default classrooms:', seedErr);
-            }
-          }
-
-          const classrooms = [];
-          snapshot.forEach(doc => {
-            classrooms.push({ id: doc.id, ...doc.data() });
-          });
-          if (typeof onUpdate === 'function') onUpdate(classrooms, snapshot);
-        }, err => {
+      return ApiClient.poll(
+        'classrooms',
+        async () => {
+          const res = await ApiClient.get('/api/classrooms', { skipStaffRedirect: true });
+          return Array.isArray(res && res.items) ? res.items : [];
+        },
+        (classrooms) => {
+          if (typeof onUpdate === 'function') onUpdate(classrooms);
+        },
+        (err) => {
           Logger.error(LAYER, 'Classrooms listener error:', err);
           if (typeof onError === 'function') onError(err);
-        });
+        },
+        30000
+      );
     },
 
     async getAll() {
       try {
-        const snapshot = await db.collection('classrooms').orderBy('order', 'asc').get();
-        const list = [];
-        snapshot.forEach(doc => {
-          list.push({ id: doc.id, ...doc.data() });
-        });
+        const res = await ApiClient.get('/api/classrooms', { skipStaffRedirect: true });
+        const list = Array.isArray(res && res.items) ? res.items : [];
         if (list.length === 0) {
           return DEFAULT_CLASSROOMS.map((c, idx) => ({ id: `default_${idx}`, ...c }));
         }
@@ -73,21 +58,20 @@
     async save(editingId, payload, nextOrder = 0) {
       try {
         const data = {
-          name:      payload.name,
-          capacity:  payload.capacity || '',
-          status:    payload.status || 'Active',
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          name:     payload.name,
+          capacity: payload.capacity || '',
+          status:   payload.status || 'Active'
         };
-
-        if (editingId) {
-          await db.collection('classrooms').doc(editingId).update(data);
-          return editingId;
-        } else {
+        if (!editingId) {
           data.order = nextOrder;
-          data.createdAt = firebase.firestore.FieldValue.serverTimestamp();
-          const docRef = await db.collection('classrooms').add(data);
-          return docRef.id;
         }
+
+        const res = editingId
+          ? await ApiClient.put(`/api/classrooms/${encodeURIComponent(editingId)}`, data)
+          : await ApiClient.post('/api/classrooms', data);
+
+        ApiClient.invalidate('classrooms');
+        return String((res && res.id) || (res && res.item && res.item.id) || editingId || '');
       } catch (err) {
         Logger.error(LAYER, 'Classroom save error:', err);
         throw err;
@@ -96,7 +80,8 @@
 
     async remove(classroomId) {
       try {
-        await db.collection('classrooms').doc(classroomId).delete();
+        await ApiClient.del(`/api/classrooms/${encodeURIComponent(classroomId)}`);
+        ApiClient.invalidate('classrooms');
       } catch (err) {
         Logger.error(LAYER, 'Classroom delete error:', err);
         throw err;
@@ -106,4 +91,3 @@
 
   window.ClassroomModel = ClassroomModel;
 })();
-

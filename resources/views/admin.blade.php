@@ -3,16 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <meta name="app-base-url" content="{{ rtrim(url('/'), '/') }}">
   <meta name="theme-color" content="#0a1628">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.sheetjs.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com https://api.emailjs.com https://psgc.gitlab.io https://cdn.jsdelivr.net; frame-src 'self' blob: data: https://*.firebaseapp.com; object-src 'self' blob: data:; base-uri 'self'; form-action 'self';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://psgc.gitlab.io https://cdn.jsdelivr.net; frame-src 'self' blob: data:; object-src 'self' blob: data:; base-uri 'self'; form-action 'self';">
   <meta name="description" content="Administrator and Facility-In-Charge login for the San Isidro College Digital Reservation System.">
   <title>FIC and Admin Portal Login — San Isidro College</title>
-  <link rel="icon" type="image/png" href="images/sic-header-logo.png">
+  <link rel="icon" type="image/png" href="{{ asset('images/sic-header-logo.png') }}">
   <!-- Bootstrap 5 Grid & Utilities -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-grid.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-utilities.min.css">
-  <link rel="stylesheet" href="dist/admin.min.css?v=20">
+  <link rel="stylesheet" href="{{ asset('dist/admin.min.css?v=21') }}">
 </head>
 <body>
 
@@ -22,14 +24,14 @@
   <div class="login-page d-flex align-items-center justify-content-center" id="loginApp" v-cloak>
     <div class="login-card">
       <div class="login-header text-center">
-        <img src="images/sic-header-logo.png" alt="San Isidro College Logo" width="68" height="68" class="login-logo" style="object-fit: contain;">
+        <img src="{{ asset('images/sic-header-logo.png') }}" alt="San Isidro College Logo" width="68" height="68" class="login-logo" style="object-fit: contain;">
         <span class="login-portal-badge">Official Staff Portal</span>
         <h1>Management Sign In</h1>
         <p class="login-subtitle">FIC and Admin Portal</p>
       </div>
 
       <div class="login-error" id="loginError" role="alert" aria-live="polite" :class="{ visible: errorMessage }">
-        {{ errorMessage || 'Invalid email or password. Please try again.' }}
+        @{{ errorMessage || 'Invalid email or password. Please try again.' }}
       </div>
 
       <form class="login-form" id="loginForm" @submit.prevent="login" novalidate>
@@ -64,7 +66,7 @@
       </form>
 
       <div class="text-center" style="margin-top:var(--space-lg);">
-        <a href="index.html" class="login-back-link">
+        <a href="{{ url('/') }}" class="login-back-link">
           &larr; Back to Public Reservation Site
         </a>
       </div>
@@ -72,13 +74,10 @@
   </div>
 
   <!-- ============================================================
-       SCRIPTS (Firebase + Vue 3 + MVC Core, Model & Vue App)
+       SCRIPTS (Vue 3 + MVC Core, Model & Vue App)
        ============================================================ -->
-  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js"></script>
 
-  <script src="dist/admin.min.js?v=20"></script>
+  <script src="{{ asset('dist/admin.min.js?v=21') }}"></script>
 </body>
 </html>

@@ -1,8 +1,7 @@
 /* ============================================================
    Authentication Model — San Isidro College Reservation System
-   Model Layer (js/models/auth-model.js)
-   Handles all Firebase Authentication interactions, including
-   secondary-app account creation so the Admin stays logged in.
+   Model Layer (resources/js/models/auth-model.js)
+   Handles staff session authentication against Laravel endpoints.
    ============================================================ */
 
 (function () {
@@ -11,18 +10,69 @@
   const LAYER = 'AuthModel';
 
   const AuthModel = {
-    onChange(callback) {
-      if (!auth) {
-        Logger.warn(LAYER, 'Firebase Auth is not loaded on this page.');
-        return () => {};
-      }
-      return auth.onAuthStateChanged(callback);
+    onChange(callback, intervalMs = 15000) {
+      let initialized = false;
+      let lastKey = '';
+
+      return ApiClient.poll(
+        'staff-auth',
+        async () => {
+          const res = await ApiClient.get('/api/auth/me', { skipStaffRedirect: true });
+          return {
+            user: res && res.user ? res.user : null,
+            revoked: Boolean(res && res.revoked)
+          };
+        },
+        (state) => {
+          const user = state && state.user ? state.user : null;
+          const revoked = Boolean(state && state.revoked);
+
+          if (revoked && typeof window !== 'undefined' && window.location) {
+            const pathname = String(window.location.pathname || '').toLowerCase();
+            if (pathname.includes('dashboard')) {
+              if (window.Session && typeof window.Session.clear === 'function') {
+                window.Session.clear();
+              }
+              window.location.href = ApiClient.url('admin.html?reason=revoked');
+              return;
+            }
+          }
+
+          const key = user
+            ? `${user.uid}|${user.status}|${user.role}|${user.email}`
+            : (revoked ? 'null|revoked' : 'null');
+
+          if (!initialized || key !== lastKey) {
+            initialized = true;
+            lastKey = key;
+            if (typeof callback === 'function') {
+              callback(user, { revoked });
+            }
+          }
+        },
+        (err) => {
+          Logger.warn(LAYER, 'Staff auth listener warning:', err);
+          if (!initialized) {
+            initialized = true;
+            lastKey = 'null';
+            if (typeof callback === 'function') {
+              callback(null, { revoked: false });
+            }
+          }
+        },
+        intervalMs
+      );
     },
 
     async login(email, password) {
-      if (!auth) throw new Error('Firebase Auth is not available.');
       try {
-        return await auth.signInWithEmailAndPassword(email, password);
+        const res = await ApiClient.post('/api/auth/login', {
+          email: String(email || '').trim().toLowerCase(),
+          password: String(password || '')
+        }, { skipStaffRedirect: true });
+        if (res && res.csrfToken) ApiClient.setCsrfToken(res.csrfToken);
+        ApiClient.invalidate('staff-auth');
+        return { user: res && res.user ? res.user : null };
       } catch (err) {
         Logger.error(LAYER, 'Login failed:', err);
         throw err;
@@ -30,69 +80,23 @@
     },
 
     async logout() {
-      if (!auth) return;
       try {
-        await auth.signOut();
+        await ApiClient.post('/api/auth/logout', {}, { skipStaffRedirect: true });
       } catch (err) {
         Logger.error(LAYER, 'Logout failed:', err);
         throw err;
-      }
-    },
-
-    // Creates a new Firebase Auth login using an isolated secondary Firebase app
-    // instance with Persistence.NONE so the currently logged-in Admin session is not disturbed.
-    async createLoginWithSecondaryApp(email, password) {
-      if (typeof firebase === 'undefined' || typeof firebaseConfig === 'undefined') {
-        throw new Error('Firebase SDK is not available.');
-      }
-      const appName = 'AccountCreator_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
-      const secondaryApp = firebase.initializeApp(firebaseConfig, appName);
-      try {
-        const secondaryAuth = secondaryApp.auth();
-        if (firebase.auth && firebase.auth.Auth && firebase.auth.Auth.Persistence) {
-          await secondaryAuth.setPersistence(firebase.auth.Auth.Persistence.NONE);
-        }
-        const userCred = await secondaryAuth.createUserWithEmailAndPassword(
-          String(email || '').trim(),
-          String(password || '')
-        );
-        const uid = userCred && userCred.user ? userCred.user.uid : '';
-        await secondaryAuth.signOut().catch(() => {});
-        return uid;
-      } catch (err) {
-        Logger.error(LAYER, 'Secondary app user creation failed:', err);
-        throw err;
       } finally {
-        await secondaryApp.delete().catch(() => {});
+        await ApiClient.refreshCsrfToken().catch(() => {});
+        ApiClient.invalidate(['staff-auth', 'staff-profile']);
       }
     },
 
-    async sendPasswordReset(email) {
-      if (!auth) throw new Error('Firebase Auth is not available.');
-      try {
-        await auth.sendPasswordResetEmail(String(email || '').trim());
-      } catch (err) {
-        Logger.error(LAYER, 'Password reset email failed:', err);
-        throw err;
-      }
-    },
-
-    // Re-authenticates the currently signed-in user with their password before
-    // destructive administrative actions (mass delete, account delete, restore, log purge).
     async reauthenticate(password) {
-      if (!auth || !auth.currentUser) {
-        throw new Error('No authenticated user session found.');
-      }
-      const user = auth.currentUser;
-      const email = user.email || (window.Session && Session.profile && Session.profile.email) || '';
-      if (!email) {
-        throw new Error('Current user email is unavailable for re-authentication.');
-      }
-      if (!password) {
+      const cleanPass = String(password || '');
+      if (!cleanPass) {
         throw new Error('Password is required.');
       }
-      const credential = firebase.auth.EmailAuthProvider.credential(email, String(password));
-      await user.reauthenticateWithCredential(credential);
+      await ApiClient.post('/api/auth/reauthenticate', { password: cleanPass });
       return true;
     }
   };

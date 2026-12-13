@@ -10,6 +10,7 @@ use App\Http\Controllers\EmailController;
 use App\Http\Controllers\EquipmentController;
 use App\Http\Controllers\FacilityController;
 use App\Http\Controllers\MediaController;
+use App\Http\Controllers\PageController;
 use App\Http\Controllers\PublicBookingController;
 use App\Http\Controllers\RateLimitController;
 use App\Http\Controllers\RequesterAuthController;
@@ -18,8 +19,17 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\VehicleController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
+Route::get('/', [PageController::class, 'home']);
+Route::get('/index.html', [PageController::class, 'home']);
+Route::get('/booking', [PageController::class, 'booking']);
+Route::get('/booking.html', [PageController::class, 'booking']);
+Route::get('/admin', [PageController::class, 'admin']);
+Route::get('/admin.html', [PageController::class, 'admin']);
+Route::get('/dashboard', [PageController::class, 'dashboard']);
+Route::get('/dashboard.html', [PageController::class, 'dashboard']);
+
+Route::get('/api/csrf-token', function () {
+    return response()->json(['csrfToken' => csrf_token()]);
 });
 
 Route::post('/api/auth/login', [AuthController::class, 'login']);

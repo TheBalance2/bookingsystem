@@ -3,16 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <meta name="app-base-url" content="{{ rtrim(url('/'), '/') }}">
   <meta name="theme-color" content="#0a1628">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.sheetjs.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com https://api.emailjs.com https://psgc.gitlab.io https://cdn.jsdelivr.net; frame-src 'self' blob: data: https://*.firebaseapp.com; object-src 'self' blob: data:; base-uri 'self'; form-action 'self';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://psgc.gitlab.io https://cdn.jsdelivr.net; frame-src 'self' blob: data:; object-src 'self' blob: data:; base-uri 'self'; form-action 'self';">
   <meta name="description" content="Admin & Facility-In-Charge Dashboard — Manage facility and equipment reservations at San Isidro College.">
   <title>Management Portal — San Isidro College</title>
-  <link rel="icon" type="image/png" href="images/sic-header-logo.png">
+  <link rel="icon" type="image/png" href="{{ asset('images/sic-header-logo.png') }}">
   <!-- Bootstrap 5 Grid & Utilities -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-grid.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-utilities.min.css">
-  <link rel="stylesheet" href="dist/dashboard.min.css?v=31">
+  <link rel="stylesheet" href="{{ asset('dist/dashboard.min.css?v=32') }}">
 </head>
 <body>
 
@@ -24,7 +26,7 @@
     <!-- Sidebar -->
     <aside class="sidebar" id="sidebar" aria-label="Portal Navigation">
       <div class="sidebar-brand">
-        <img src="images/sic-header-logo.png" alt="San Isidro College Logo" width="40" height="40" class="sidebar-logo" style="object-fit: contain;">
+        <img src="{{ asset('images/sic-header-logo.png') }}" alt="San Isidro College Logo" width="40" height="40" class="sidebar-logo" style="object-fit: contain;">
         <div class="sidebar-brand-text">
           <h2>San Isidro College</h2>
           <span>Management Portal</span>
@@ -113,7 +115,7 @@
       </nav>
 
       <div class="sidebar-footer">
-        <a href="index.html" class="sidebar-link">
+        <a href="{{ url('/') }}" class="sidebar-link">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
           Back to Site
         </a>
@@ -637,10 +639,10 @@
                 <option value="all">All Facilities &amp; Vehicles</option>
                 <option value="Vehicle">All Vehicles (Transportation)</option>
                 <optgroup label="Campus Facilities" v-if="facilities.length > 0">
-                  <option v-for="f in facilities" :key="f.id" :value="'fac:' + f.name">{{ f.name }}</option>
+                  <option v-for="f in facilities" :key="f.id" :value="'fac:' + f.name">@{{ f.name }}</option>
                 </optgroup>
                 <optgroup label="Campus Vehicles" v-if="vehicles.length > 0">
-                  <option v-for="v in vehicles" :key="v.id" :value="'veh:' + v.name">{{ v.name }}</option>
+                  <option v-for="v in vehicles" :key="v.id" :value="'veh:' + v.name">@{{ v.name }}</option>
                 </optgroup>
               </select>
             </div>
@@ -648,13 +650,13 @@
               <label for="reportMonth">Month</label>
               <select id="reportMonth" v-model.number="selectedMonth">
                 <option :value="-1">Entire Year (All Months)</option>
-                <option v-for="(m, idx) in MONTHS" :key="idx" :value="idx">{{ m }}</option>
+                <option v-for="(m, idx) in MONTHS" :key="idx" :value="idx">@{{ m }}</option>
               </select>
             </div>
             <div class="report-filter-group">
               <label for="reportYear">Year</label>
               <select id="reportYear" v-model.number="selectedYear">
-                <option v-for="y in years" :key="y" :value="y">{{ y }}</option>
+                <option v-for="y in years" :key="y" :value="y">@{{ y }}</option>
               </select>
             </div>
             <div class="report-filter-group report-filter-action report-export-actions">
@@ -682,8 +684,8 @@
         <!-- Report Preview -->
         <div class="table-card" id="reportPreviewCard">
           <div class="report-preview-header d-flex align-items-center justify-content-between">
-            <h3 id="reportPreviewTitle">{{ previewTitle }}</h3>
-            <span class="report-record-count" id="reportRecordCount">{{ recordCountText }}</span>
+            <h3 id="reportPreviewTitle">@{{ previewTitle }}</h3>
+            <span class="report-record-count" id="reportRecordCount">@{{ recordCountText }}</span>
           </div>
           <div class="table-responsive" v-if="filteredBookings.length > 0">
             <table class="bookings-table" id="reportPreviewTable">
@@ -702,21 +704,21 @@
               </thead>
               <tbody id="reportPreviewBody">
                 <tr v-for="b in paginatedBookings" :key="b.id">
-                  <td><strong style="color:var(--navy);">{{ b.referenceId || b.id }}</strong></td>
+                  <td><strong style="color:var(--navy);">@{{ b.referenceId || b.id }}</strong></td>
                   <td>
-                    {{ formatDateCell(b) }}<br>
-                    <small style="color:var(--gray-400);">{{ formatTimeCell(b) }}</small>
+                    @{{ formatDateCell(b) }}<br>
+                    <small style="color:var(--gray-400);">@{{ formatTimeCell(b) }}</small>
                   </td>
                   <td>
-                    <strong>{{ formatFacilityCell(b) }}</strong>
-                    <div v-if="b.assignedDriverName" style="font-size:0.76rem; color:var(--gray-400);">Driver: {{ b.assignedDriverName }}</div>
+                    <strong>@{{ formatFacilityCell(b) }}</strong>
+                    <div v-if="b.assignedDriverName" style="font-size:0.76rem; color:var(--gray-400);">Driver: @{{ b.assignedDriverName }}</div>
                   </td>
-                  <td>{{ formatRequesterName(b) }}</td>
-                  <td><span class="user-badge" :class="(b.userType || 'Internal').toLowerCase()">{{ b.userType || 'Internal' }}</span></td>
-                  <td>{{ formatDeptOrg(b) }}</td>
-                  <td style="max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" :title="b.purpose || ''">{{ b.purpose || '—' }}</td>
-                  <td style="font-variant-numeric:tabular-nums;">{{ b.numPersons || '—' }}</td>
-                  <td><span class="status-badge" :class="formatStatusClass(b.status)"><span class="status-dot"></span> {{ formatStatusLabel(b.status) }}</span></td>
+                  <td>@{{ formatRequesterName(b) }}</td>
+                  <td><span class="user-badge" :class="(b.userType || 'Internal').toLowerCase()">@{{ b.userType || 'Internal' }}</span></td>
+                  <td>@{{ formatDeptOrg(b) }}</td>
+                  <td style="max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" :title="b.purpose || ''">@{{ b.purpose || '—' }}</td>
+                  <td style="font-variant-numeric:tabular-nums;">@{{ b.numPersons || '—' }}</td>
+                  <td><span class="status-badge" :class="formatStatusClass(b.status)"><span class="status-dot"></span> @{{ formatStatusLabel(b.status) }}</span></td>
                 </tr>
               </tbody>
             </table>
@@ -729,8 +731,8 @@
           <!-- Reports Pagination (10 per page) -->
           <div class="table-pagination" v-if="filteredBookings.length > 0" role="navigation" aria-label="Report preview pagination">
             <div class="pagination-info">
-              Showing <strong>{{ pageStart }}&ndash;{{ pageEnd }}</strong> of <strong>{{ filteredBookings.length }}</strong> {{ filteredBookings.length === 1 ? 'record' : 'records' }}
-              <span class="pagination-page-indicator">(Page {{ currentPage }} of {{ totalPages }})</span>
+              Showing <strong>@{{ pageStart }}&ndash;@{{ pageEnd }}</strong> of <strong>@{{ filteredBookings.length }}</strong> @{{ filteredBookings.length === 1 ? 'record' : 'records' }}
+              <span class="pagination-page-indicator">(Page @{{ currentPage }} of @{{ totalPages }})</span>
             </div>
             <div class="pagination-controls">
               <button type="button" class="pagination-btn pagination-nav-btn" @click="goToPage(currentPage - 1)" :disabled="currentPage <= 1" aria-label="Previous report page">
@@ -745,7 +747,7 @@
                 :disabled="p === '...'"
                 @click="p !== '...' && goToPage(p)"
               >
-                {{ p }}
+                @{{ p }}
               </button>
               <button type="button" class="pagination-btn pagination-nav-btn" @click="goToPage(currentPage + 1)" :disabled="currentPage >= totalPages" aria-label="Next report page">
                 Next &rarr;
@@ -844,7 +846,7 @@
             <div class="id-reset-info-box">
               <ul class="id-reset-list">
                 <li>Resets the next booking number back to <strong>001</strong> using the Prefix and Year in the form (<strong id="resetCardTargetPreview">SIC-2026-001</strong>).</li>
-                <li>Existing bookings in Firestore keep their already-issued Reference IDs untouched.</li>
+                <li>Existing bookings in MySQL keep their already-issued Reference IDs untouched.</li>
                 <li>All subsequent Internal, External, and Special bookings will continue from <strong>001</strong>, <strong>002</strong>, <strong>003</strong>, and so on.</li>
               </ul>
             </div>
@@ -1081,25 +1083,31 @@
       <div id="accountsSection" style="display:none;">
         <div class="facility-mgmt-header">
           <div>
-            <h2 class="facility-mgmt-title">Manage Staff &amp; Admin Accounts</h2>
-            <p style="color:var(--gray-400); font-size:0.9rem; margin-top:2px;">Create, edit, activate/deactivate, send password resets, or remove Administrator and Facility-In-Charge accounts</p>
+            <h2 class="facility-mgmt-title">Manage Accounts</h2>
+            <p style="color:var(--gray-400); font-size:0.9rem; margin-top:2px;">Create, edit, activate/deactivate, reset passwords, or remove Staff/Admin and Requester accounts</p>
           </div>
           <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-            <button type="button" class="btn btn-outline btn-sm" id="registerExistingLoginBtn" title="Link an existing Firebase Auth login by UID">
-              Register Existing Login
-            </button>
             <button type="button" class="btn btn-primary btn-sm" id="addAccountBtn">
               + Add Staff / Admin
             </button>
           </div>
         </div>
 
-        <div class="table-card">
+        <div class="filter-tabs" id="accountRoleTabs" style="margin-bottom:var(--space-lg);">
+          <button type="button" class="filter-tab active" data-account-tab="staff" id="tabStaffAccounts">
+            Staff &amp; Admin Accounts <span class="count" id="countStaffAccounts">0</span>
+          </button>
+          <button type="button" class="filter-tab" data-account-tab="requester" id="tabRequesterAccounts">
+            Requester Accounts <span class="count" id="countRequesterAccounts">0</span>
+          </button>
+        </div>
+
+        <div class="table-card" id="staffAccountsCard">
           <div class="table-responsive">
             <table class="bookings-table" id="accountsTable">
               <thead>
                 <tr>
-                  <th>Full Name / UID</th>
+                  <th>Full Name / ID</th>
                   <th>Email Address</th>
                   <th>Position &amp; Contact</th>
                   <th>Role</th>
@@ -1115,8 +1123,34 @@
           </div>
 
           <div class="empty-state" id="accountsEmptyState" style="display:none;">
-            <h3>No accounts found</h3>
+            <h3>No staff accounts found</h3>
             <p>Click "+ Add Staff / Admin" to create a new Administrator or Facility-In-Charge account.</p>
+          </div>
+        </div>
+
+        <div class="table-card" id="requesterAccountsCard" style="display:none;">
+          <div class="table-responsive">
+            <table class="bookings-table" id="requesterAccountsTable">
+              <thead>
+                <tr>
+                  <th>Full Name / ID</th>
+                  <th>Email Address</th>
+                  <th>Type &amp; Affiliation</th>
+                  <th>Contact</th>
+                  <th>Status</th>
+                  <th>Last Login</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="requesterAccountsTableBody">
+                <!-- Rows inserted dynamically -->
+              </tbody>
+            </table>
+          </div>
+
+          <div class="empty-state" id="requesterAccountsEmptyState" style="display:none;">
+            <h3>No requester accounts found</h3>
+            <p>Registered Internal and External requester accounts will appear here automatically.</p>
           </div>
         </div>
       </div>
@@ -1258,7 +1292,7 @@
           <div class="dm-page-title-group">
             <span class="dm-eyebrow">Administration &bull; Data Governance</span>
             <h2 class="facility-mgmt-title">Backup, Restore &amp; Mass Cleanup</h2>
-            <p class="dm-page-subtitle">Manage system submission mode, synchronize the confidential public schedule index, export or restore reservation backups, and perform monthly cleanup.</p>
+            <p class="dm-page-subtitle">Manage system submission mode, export or restore reservation backups, and perform yearly archiving and denied-booking cleanup.</p>
           </div>
         </div>
 
@@ -1267,8 +1301,8 @@
           <div class="dm-section-heading">
             <span class="dm-section-num">01</span>
             <div>
-              <h3>Security &amp; Privacy Controls</h3>
-              <p>Control public form submission hours and keep the unauthenticated calendar index synchronized.</p>
+              <h3>Security &amp; Scheduling Controls</h3>
+              <p>Control public form submission hours and 3-day advance notice enforcement.</p>
             </div>
           </div>
 
@@ -1285,7 +1319,7 @@
                       <h4 id="dmTitleSubmissionMode">System Submission Mode</h4>
                       <span class="status-badge pending" id="testingModeStatusBadge" aria-live="polite"><span class="status-dot"></span> Loading&hellip;</span>
                     </div>
-                    <p>Enforced simultaneously in the browser and <code>firestore.rules</code> (<code>settings/system.testingMode</code>).</p>
+                    <p>Enforced simultaneously in the browser and Laravel backend (<code>settings/system.testingMode</code>).</p>
                   </div>
                 </div>
               </div>
@@ -1300,45 +1334,6 @@
                 <span class="dm-footer-hint">Changes apply immediately across all clients</span>
                 <button type="button" class="btn btn-primary btn-sm" id="toggleTestingModeBtn">
                   Toggle Testing Mode
-                </button>
-              </div>
-            </section>
-
-            <!-- Card B: Sync Public Schedule & Privacy Index -->
-            <section class="dm-card" aria-labelledby="dmTitlePublicSync">
-              <div class="dm-card-head">
-                <div class="dm-card-title-row">
-                  <div class="dm-card-icon dm-icon-blue" aria-hidden="true">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                  </div>
-                  <div class="dm-card-title-wrap">
-                    <div class="dm-title-badge-flex">
-                      <h4 id="dmTitlePublicSync">Confidential Schedule Sync</h4>
-                      <span class="dm-code-pill">public_schedule</span>
-                    </div>
-                    <p>Mirrors sanitized schedule dates and SHA-256 receipt lookup keys so personal booking details remain private.</p>
-                  </div>
-                </div>
-              </div>
-
-              <div class="dm-card-body">
-                <div class="dm-callout dm-callout-blue" aria-live="polite">
-                  <p id="syncPublicScheduleCountText" class="dm-callout-strong">Ready to synchronize existing bookings.</p>
-                  <small class="dm-callout-sub">Run once after updating <code>firestore.rules</code> or importing legacy records so all bookings appear on the public calendar.</small>
-                </div>
-
-                <div id="syncPublicScheduleProgressWrap" class="dm-progress-box" style="display:none;" aria-live="polite">
-                  <small id="syncPublicScheduleProgressText" style="color:var(--navy); font-weight:600;">Syncing&hellip;</small>
-                  <div class="progress-track">
-                    <div class="progress-fill" id="syncPublicScheduleProgressBar" style="background:var(--success);"></div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="dm-card-footer">
-                <span class="dm-footer-hint">Updates calendar &amp; receipt index</span>
-                <button type="button" class="btn btn-primary btn-sm" id="syncPublicScheduleBtn">
-                  Sync Public Schedule &amp; Lookup Index
                 </button>
               </div>
             </section>
@@ -1740,7 +1735,7 @@
           <div class="form-group full-width">
             <label>Equipment Needed (optional)</label>
             <div class="equipment-grid" id="sbEquipmentOptions">
-              <!-- Equipments are loaded dynamically from Firestore -->
+              <!-- Equipments are loaded dynamically -->
             </div>
           </div>
 
@@ -2286,75 +2281,36 @@
   </div>
 
   <!-- ============================================================
-       REGISTER EXISTING FIREBASE AUTH LOGIN MODAL (True Admin Only)
+       RESET ACCOUNT PASSWORD MODAL (True Admin Only)
        ============================================================ -->
-  <div class="modal-overlay" id="registerExistingModal">
-    <div class="modal" style="max-width:520px; text-align:left; max-height:90vh; overflow-y:auto;">
-      <h2>Register Existing Firebase Login</h2>
+  <div class="modal-overlay" id="resetAccountPasswordModal">
+    <div class="modal" style="max-width:480px; text-align:left;">
+      <h2>Reset Account Password</h2>
       <p style="color:var(--gray-400); font-size:0.86rem; margin-bottom:var(--space-md);">
-        If an email already exists in <strong>Firebase Console &rarr; Authentication</strong>, paste its <strong>User UID</strong> below to grant it access.
+        Set a new password for <strong id="resetPwdTargetLabel" style="color:var(--navy);">this user</strong> and confirm with your Administrator password.
       </p>
-
-      <form id="registerExistingForm" novalidate>
+      <form id="resetAccountPasswordForm" novalidate>
         <div class="form-grid" style="grid-template-columns:1fr; gap:var(--space-md);">
           <div class="form-group">
-            <label for="regUid">Firebase Auth User UID <span class="required">*</span></label>
-            <input type="text" id="regUid" placeholder="Paste User UID from Firebase Console" required>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <label for="resetPwdNewInput" style="margin-bottom:0;">New Password <span class="required">*</span></label>
+              <button type="button" class="id-inline-link-btn" id="resetPwdToggleBtn">Show</button>
+            </div>
+            <input type="password" id="resetPwdNewInput" autocomplete="new-password" minlength="8" placeholder="At least 8 chars (with letter &amp; number)" required>
           </div>
-
           <div class="form-group">
-            <label for="regEmail">Email Address <span class="required">*</span></label>
-            <input type="email" id="regEmail" placeholder="e.g. staff@sic.edu.ph" required>
+            <label for="resetPwdConfirmInput">Confirm New Password <span class="required">*</span></label>
+            <input type="password" id="resetPwdConfirmInput" autocomplete="new-password" minlength="8" placeholder="Re-enter new password" required>
           </div>
-
-          <div class="name-grid">
-            <div class="form-group">
-              <label for="regLastName">Last Name <span class="required">*</span></label>
-              <input type="text" id="regLastName" placeholder="e.g. Santos" required>
-            </div>
-            <div class="form-group">
-              <label for="regFirstName">First Name <span class="required">*</span></label>
-              <input type="text" id="regFirstName" placeholder="e.g. Maria" required>
-            </div>
-            <div class="form-group">
-              <label for="regMiddleInitial">Middle Initial</label>
-              <input type="text" id="regMiddleInitial" maxlength="5" value="N/A" placeholder="N/A">
-            </div>
+          <div class="form-group">
+            <label for="resetPwdAdminInput">Your Administrator Password <span class="required">*</span></label>
+            <input type="password" id="resetPwdAdminInput" autocomplete="current-password" placeholder="Confirm your current admin password" required>
           </div>
-
-          <div class="form-grid" style="gap:var(--space-md);">
-            <div class="form-group">
-              <label for="regContact">Contact Number <span class="required">*</span></label>
-              <input type="tel" id="regContact" inputmode="numeric" pattern="09[0-9]{9}" maxlength="11" placeholder="09XXXXXXXXX (11 digits)" required>
-              <small style="color:var(--gray-400); font-size:0.75rem;">PH mobile number starting with 09 (11 digits)</small>
-            </div>
-            <div class="form-group">
-              <label for="regPosition">Position / Title <span class="required">*</span></label>
-              <input type="text" id="regPosition" placeholder="e.g. Facility In-Charge" required>
-            </div>
-          </div>
-
-          <div class="form-grid" style="gap:var(--space-md);">
-            <div class="form-group">
-              <label for="regRole">Role</label>
-              <select id="regRole">
-                <option value="facility_incharge" selected>Facility-In-Charge</option>
-                <option value="admin">Administrator (Full Access)</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="regStatus">Status</label>
-              <select id="regStatus">
-                <option value="Active">Active</option>
-                <option value="Inactive">Inactive</option>
-              </select>
-            </div>
-          </div>
+          <p id="resetPwdError" style="display:none; color:var(--danger); font-size:0.82rem; font-weight:600; margin:0;"></p>
         </div>
-
         <div class="form-actions" style="margin-top:var(--space-lg); display:flex; gap:10px; justify-content:flex-end;">
-          <button type="button" class="btn btn-outline btn-sm" onclick="closeRegisterExistingModal()">Cancel</button>
-          <button type="submit" class="btn btn-primary btn-sm" id="registerExistingSubmitBtn">Register Profile</button>
+          <button type="button" class="btn btn-outline btn-sm" id="resetPwdCancelBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm" id="resetPwdSubmitBtn">Reset Password</button>
         </div>
       </form>
     </div>
@@ -2368,7 +2324,7 @@
       <h2>Remove Account Access?</h2>
       <p>Are you sure you want to remove <strong id="deleteAccountName"></strong>?</p>
       <p style="font-size:0.82rem; color:var(--gray-400); margin-top:8px;">
-        This immediately deletes their role profile and blocks them from signing in or accessing the database. (To re-enable this email later, use <em>Register Existing Login</em>.)
+        This immediately deletes their account access and blocks them from signing in or accessing the database.
       </p>
       <div style="margin-top:var(--space-lg); display:flex; gap:var(--space-sm); justify-content:center;">
         <button type="button" class="btn btn-outline btn-sm" onclick="closeDeleteAccountModal()">Cancel</button>
@@ -2445,15 +2401,8 @@
   <div class="toast-container" id="toastContainer"></div>
 
   <!-- ============================================================
-       SCRIPTS (Firebase + EmailJS + SheetJS + Vue 3 + MVC Modules)
+       SCRIPTS (jsPDF + AutoTable + SheetJS + Vue 3 + MVC Modules)
        ============================================================ -->
-  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
-
-  <!-- EmailJS SDK (pinned version) -->
-  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4.4.1/dist/email.min.js"></script>
-
   <!-- jsPDF & AutoTable for Booking Form & Integrity Report PDFs -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
@@ -2464,6 +2413,6 @@
   <!-- Vue.js 3 -->
   <script src="https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js"></script>
 
-  <script src="dist/dashboard.min.js?v=31"></script>
+  <script src="{{ asset('dist/dashboard.min.js?v=32') }}"></script>
 </body>
 </html>

@@ -72,7 +72,8 @@
 
   window.goToBooking = function (date, facilityEncoded) {
     const facility = decodeURIComponent(facilityEncoded);
-    window.location.href = `booking.html?date=${date}&facility=${encodeURIComponent(facility)}`;
+    const rel = `booking.html?date=${date}&facility=${encodeURIComponent(facility)}`;
+    window.location.href = window.ApiClient ? ApiClient.url(rel) : rel;
   };
 
   const calendarEl = document.getElementById('calendar');
@@ -151,7 +152,7 @@
       }
     );
   } catch (err) {
-    Logger.warn(LAYER, 'Firestore not configured yet. Calendar will run in demo mode.', err);
+    Logger.warn(LAYER, 'Calendar listener unavailable. Calendar will run in demo mode.', err);
     CalendarView.renderDemoEvents(calendar, colorMap);
   }
 

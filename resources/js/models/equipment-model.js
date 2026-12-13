@@ -1,16 +1,14 @@
 /* ============================================================
    Equipment Model — San Isidro College Reservation System
-   Model Layer (js/models/equipment-model.js)
-   Handles all Firestore operations for 'equipments' catalog
-   (Admin-managed equipment list dynamically rendered on Internal,
-   External, and Special Booking forms).
+   Model Layer (resources/js/models/equipment-model.js)
+   Handles API operations for the equipment catalog rendered on
+   Internal, External, and Special Booking forms.
    ============================================================ */
 
 (function () {
   'use strict';
 
-  const LAYER    = 'EquipmentModel';
-  const SEED_KEY = 'sic_equipments_seeded_v1';
+  const LAYER = 'EquipmentModel';
 
   const DEFAULT_EQUIPMENTS = [
     { name: 'Tables',          visibility: 'both', maxQty: null, status: 'Active', order: 0 },
@@ -32,8 +30,8 @@
       : (d.visibility === 'internal' || d.visibility === 'external' ? d.visibility : 'both');
 
     return {
-      id,
       ...d,
+      id:         String(id || d.id || ''),
       name:       String(d.name || '').trim(),
       visibility: vis,
       maxQty,
@@ -46,58 +44,31 @@
     DEFAULT_EQUIPMENTS,
 
     listenAll(onUpdate, onError) {
-      return db.collection('equipments')
-        .orderBy('order', 'asc')
-        .onSnapshot(async snapshot => {
-          let alreadySeeded = false;
-          try {
-            alreadySeeded = localStorage.getItem(SEED_KEY) === '1';
-          } catch (_) {}
-
-          const canSeed = !window.Session || typeof Session.isAdmin !== 'function' || Session.isAdmin();
-          if (snapshot.empty && !alreadySeeded && canSeed) {
-            Logger.info(LAYER, 'Seeding default equipments in Firestore...');
-            try {
-              const batch = db.batch();
-              DEFAULT_EQUIPMENTS.forEach(eq => {
-                const ref = db.collection('equipments').doc();
-                batch.set(ref, {
-                  ...eq,
-                  createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-                  updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-                });
-              });
-              await batch.commit();
-              try { localStorage.setItem(SEED_KEY, '1'); } catch (_) {}
-              return;
-            } catch (seedErr) {
-              Logger.warn(LAYER, 'Could not seed default equipments (Admin write required):', seedErr?.code || seedErr);
-            }
-          } else if (!snapshot.empty && !alreadySeeded) {
-            try { localStorage.setItem(SEED_KEY, '1'); } catch (_) {}
-          }
-
-          const list = [];
-          snapshot.forEach(doc => {
-            list.push(normalizeEquipment(doc.id, doc.data()));
-          });
-          if (typeof onUpdate === 'function') onUpdate(list, snapshot);
-        }, err => {
+      return ApiClient.poll(
+        'equipments',
+        async () => {
+          const res = await ApiClient.get('/api/equipments', { skipStaffRedirect: true });
+          const raw = Array.isArray(res && res.items) ? res.items : [];
+          return raw.map(item => normalizeEquipment(item.id, item));
+        },
+        (list) => {
+          if (typeof onUpdate === 'function') onUpdate(list);
+        },
+        (err) => {
           Logger.error(LAYER, 'Equipments listener error:', err);
           if (typeof onError === 'function') onError(err);
-        });
+        },
+        30000
+      );
     },
 
     async getAll() {
       try {
-        const snapshot = await db.collection('equipments').orderBy('order', 'asc').get();
-        const list = [];
-        snapshot.forEach(doc => {
-          list.push(normalizeEquipment(doc.id, doc.data()));
-        });
-        return list;
+        const res = await ApiClient.get('/api/equipments', { skipStaffRedirect: true });
+        const raw = Array.isArray(res && res.items) ? res.items : [];
+        return raw.map(item => normalizeEquipment(item.id, item));
       } catch (err) {
-        Logger.warn(LAYER, 'Could not fetch equipments from Firestore (check published firestore.rules):', err?.code || err);
+        Logger.warn(LAYER, 'Could not fetch equipments:', err);
         return [];
       }
     },
@@ -120,21 +91,19 @@
         name:       String(payload.name || '').trim(),
         visibility: vis,
         maxQty,
-        status:     payload.status === 'Inactive' ? 'Inactive' : 'Active',
-        updatedAt:  firebase.firestore.FieldValue.serverTimestamp()
+        status:     payload.status === 'Inactive' ? 'Inactive' : 'Active'
       };
+      if (!editingId) {
+        data.order = Number.isFinite(Number(nextOrder)) ? Number(nextOrder) : 0;
+      }
 
       try {
-        if (editingId) {
-          await db.collection('equipments').doc(editingId).update(data);
-          return editingId;
-        } else {
-          data.order = Number.isFinite(Number(nextOrder)) ? Number(nextOrder) : 0;
-          data.createdAt = firebase.firestore.FieldValue.serverTimestamp();
-          const docRef = await db.collection('equipments').add(data);
-          try { localStorage.setItem(SEED_KEY, '1'); } catch (_) {}
-          return docRef.id;
-        }
+        const res = editingId
+          ? await ApiClient.put(`/api/equipments/${encodeURIComponent(editingId)}`, data)
+          : await ApiClient.post('/api/equipments', data);
+
+        ApiClient.invalidate('equipments');
+        return String((res && res.id) || (res && res.item && res.item.id) || editingId || '');
       } catch (err) {
         Logger.error(LAYER, 'Equipment save error:', err);
         throw err;
@@ -143,8 +112,8 @@
 
     async remove(equipmentId) {
       try {
-        try { localStorage.setItem(SEED_KEY, '1'); } catch (_) {}
-        await db.collection('equipments').doc(equipmentId).delete();
+        await ApiClient.del(`/api/equipments/${encodeURIComponent(equipmentId)}`);
+        ApiClient.invalidate('equipments');
       } catch (err) {
         Logger.error(LAYER, 'Equipment delete error:', err);
         throw err;

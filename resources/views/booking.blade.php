@@ -3,16 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <meta name="app-base-url" content="{{ rtrim(url('/'), '/') }}">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.sheetjs.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com https://api.emailjs.com https://psgc.gitlab.io https://cdn.jsdelivr.net; frame-src 'self' blob: data: https://*.firebaseapp.com; object-src 'self' blob: data:; base-uri 'self'; form-action 'self';">
-  <meta name="description" content="Book a facility or equipment at San Isidro College. Choose between Internal and External user forms.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://psgc.gitlab.io https://cdn.jsdelivr.net; frame-src 'self' blob: data:; object-src 'self' blob: data:; base-uri 'self'; form-action 'self';">
+  <meta name="description" content="Book a facility or equipment at San Isidro College. Sign in or create a requester account to submit Internal and External reservation forms.">
   <title>Make a Reservation — San Isidro College</title>
-  <link rel="icon" type="image/png" href="images/sic-header-logo.png">
+  <link rel="icon" type="image/png" href="{{ asset('images/sic-header-logo.png') }}">
   <!-- Bootstrap 5 Grid & Utilities -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-grid.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-utilities.min.css">
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="dist/booking.min.css?v=27">
+  <link rel="stylesheet" href="{{ asset('dist/booking.min.css?v=28') }}">
 </head>
 <body>
 
@@ -21,18 +23,18 @@
        ============================================================ -->
   <nav class="navbar scrolled" id="navbar">
     <div class="nav-content d-flex align-items-center justify-content-between">
-      <a href="index.html" class="nav-brand d-flex align-items-center">
-        <img src="images/sic-header-logo.png" alt="San Isidro College Seal" width="40" height="40" class="nav-logo" style="background: transparent; object-fit: contain;">
+      <a href="{{ url('/') }}" class="nav-brand d-flex align-items-center">
+        <img src="{{ asset('images/sic-header-logo.png') }}" alt="San Isidro College Seal" width="40" height="40" class="nav-logo" style="background: transparent; object-fit: contain;">
         <div class="nav-brand-text">
           <span class="nav-brand-name">San Isidro College</span>
           <span class="nav-brand-sub">Reservation System</span>
         </div>
       </a>
       <div class="nav-links" id="navLinks">
-        <a href="index.html">Home</a>
-        <a href="index.html#calendar-section">Calendar</a>
-        <a href="booking.html" class="active">Book</a>
-        <a href="booking.html" class="nav-cta">Book Now</a>
+        <a href="{{ url('/') }}">Home</a>
+        <a href="{{ url('/') }}#calendar-section">Calendar</a>
+        <a href="{{ url('/booking') }}" class="active">Book</a>
+        <a href="{{ url('/booking') }}" class="nav-cta">Book Now</a>
       </div>
       <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation">
         <span></span><span></span><span></span>
@@ -46,7 +48,7 @@
   <div class="page-header text-center">
     <div class="container">
       <h1>Make a Reservation</h1>
-      <p>Select your user type and fill out the form below to request a facility or equipment.</p>
+      <p>Sign in with your requester account to submit facility reservations, upload receipts, and track booking status.</p>
     </div>
   </div>
 
@@ -56,7 +58,7 @@
   <div class="container" id="emailPdfDownloadSection" style="display:none; max-width:640px; margin-top:var(--space-lg); margin-bottom:var(--space-xl);">
     <div class="form-card" style="text-align:center; padding:var(--space-xl) var(--space-lg);">
       <div style="display:inline-flex; align-items:center; gap:6px; background:rgba(22,163,74,0.12); color:#15803d; border:1px solid rgba(22,163,74,0.3); padding:5px 14px; border-radius:999px; font-size:0.78rem; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:var(--space-md);">
-        ✓ Approved Reservation Form
+        &#10003; Approved Reservation Form
       </div>
       <h2 id="emailPdfCardTitle" style="margin-bottom:6px;">Official Request Form (PDF)</h2>
       <p id="emailPdfCardSubtitle" class="form-subtitle" style="margin-bottom:var(--space-md);">Your reservation has been approved. Click the button below to download or view your official Request for the Use of Facilities, Vehicles &amp; Equipment form.</p>
@@ -69,24 +71,194 @@
 
       <div style="display:flex; flex-direction:column; gap:10px; align-items:center; max-width:380px; margin:0 auto;">
         <button type="button" class="btn-download-pdf" id="emailDownloadPdfBtn" style="width:100%; justify-content:center;">
-          📥 Download Booking Form (PDF)
+          Download Booking Form (PDF)
         </button>
         <button type="button" class="btn btn-outline" id="emailOpenPdfNewTabBtn" style="width:100%; justify-content:center;">
-          📄 View PDF Form in New Tab
+          View PDF Form in New Tab
         </button>
         <p id="emailPdfCopyNote" style="font-size:0.8rem; color:var(--gray-400); text-align:center; line-height:1.5; margin-top:6px;">
           Please print the required copies of this form and secure the necessary signatures before your scheduled use.
         </p>
-        <a href="index.html" class="btn btn-primary" style="margin-top:var(--space-xs); width:100%; justify-content:center;">Back to Home</a>
+        <a href="{{ url('/') }}" class="btn btn-primary" style="margin-top:var(--space-xs); width:100%; justify-content:center;">Back to Home</a>
       </div>
     </div>
   </div>
 
   <!-- ============================================================
-       USER TYPE TOGGLE
+       REQUESTER AUTH GATE (Sign In / Create Requester Account)
+       ============================================================ -->
+  <div class="container" id="requesterAuthGate" style="margin-top:var(--space-lg); margin-bottom:var(--space-2xl);">
+    <div class="form-card requester-auth-card">
+      <div class="requester-auth-header">
+        <span class="requester-portal-pill">Requester Portal</span>
+        <h2>Sign In to Reserve</h2>
+        <p class="form-subtitle" style="margin-bottom:var(--space-md); padding-bottom:var(--space-md);">
+          Sign in or register an Internal or External requester account to submit bookings, upload payment receipts, and track approvals.
+        </p>
+      </div>
+
+      <div class="requester-auth-tabs" role="tablist" aria-label="Requester Authentication Mode">
+        <button type="button" class="toggle-btn active" id="reqAuthTabLogin" data-auth-tab="login" role="tab" aria-selected="true">
+          Sign In
+        </button>
+        <button type="button" class="toggle-btn" id="reqAuthTabRegister" data-auth-tab="register" role="tab" aria-selected="false">
+          Create Account
+        </button>
+      </div>
+
+      <div class="requester-auth-alert" id="requesterAuthAlert" role="alert" aria-live="polite" style="display:none;"></div>
+
+      <!-- Sign In Panel -->
+      <div id="reqLoginPanel">
+        <form id="requesterLoginForm" novalidate>
+          <div class="form-grid" style="grid-template-columns:1fr; gap:var(--space-md);">
+            <div class="form-group">
+              <label for="reqLoginEmail">Email Address <span class="required">*</span></label>
+              <input type="email" id="reqLoginEmail" autocomplete="email" placeholder="e.g. jdelacruz@sic.edu.ph or contact@org.com" required>
+            </div>
+            <div class="form-group">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <label for="reqLoginPassword" style="margin-bottom:0;">Password <span class="required">*</span></label>
+                <button type="button" class="id-inline-link-btn" id="reqToggleLoginPwdBtn">Show</button>
+              </div>
+              <input type="password" id="reqLoginPassword" autocomplete="current-password" placeholder="Enter your password" required>
+            </div>
+          </div>
+          <div class="form-actions" style="margin-top:var(--space-lg);">
+            <button type="submit" class="btn btn-primary" id="reqLoginSubmitBtn" style="width:100%; justify-content:center;">
+              Sign In &amp; Continue
+            </button>
+          </div>
+        </form>
+        <p class="requester-staff-note">
+          Administrator or Facility-In-Charge? <a href="{{ url('/admin') }}">Sign in at the Staff Portal &rarr;</a>
+        </p>
+      </div>
+
+      <!-- Create Account Panel -->
+      <div id="reqRegisterPanel" style="display:none;">
+        <form id="requesterRegisterForm" novalidate>
+          <div class="form-grid">
+            <div class="form-group full-width">
+              <label for="reqRegType">Account Type <span class="required">*</span></label>
+              <select id="reqRegType" required>
+                <option value="Internal">Internal — SIC Faculty, Staff, or Organization</option>
+                <option value="External">External — Outside Agency, LGU, or Visitor</option>
+              </select>
+            </div>
+
+            <div class="form-group full-width">
+              <label class="form-section-title">Full Name</label>
+              <div class="name-grid">
+                <div class="form-group">
+                  <label for="reqRegFirstName">First Name <span class="required">*</span></label>
+                  <input type="text" id="reqRegFirstName" class="input-uppercase" autocapitalize="characters" placeholder="e.g. JUAN" required>
+                </div>
+                <div class="form-group">
+                  <label for="reqRegLastName">Last Name <span class="required">*</span></label>
+                  <input type="text" id="reqRegLastName" class="input-uppercase" autocapitalize="characters" placeholder="e.g. DELA CRUZ" required>
+                </div>
+                <div class="form-group">
+                  <label for="reqRegMiddleInitial">Middle Initial</label>
+                  <input type="text" id="reqRegMiddleInitial" class="input-uppercase" autocapitalize="characters" maxlength="5" placeholder="N/A">
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="reqRegEmail">Email Address <span class="required">*</span></label>
+              <input type="email" id="reqRegEmail" autocomplete="email" placeholder="e.g. jdelacruz@sic.edu.ph" required>
+              <small id="reqRegEmailHint" style="display:block; margin-top:4px; font-size:0.76rem; color:var(--gray-400);">
+                Internal accounts typically use <strong>@sic.edu.ph</strong> or <strong>@gmail.com</strong>.
+              </small>
+            </div>
+
+            <div class="form-group">
+              <label for="reqRegContact">Contact Number <span class="required">*</span></label>
+              <input type="tel" id="reqRegContact" inputmode="numeric" pattern="09\d{9}" maxlength="11" placeholder="e.g. 09171234567" required>
+              <small style="display:block; margin-top:4px; font-size:0.76rem; color:var(--gray-400);">11-digit PH mobile starting with 09</small>
+            </div>
+
+            <!-- Optional Internal Defaults -->
+            <div class="form-group" id="reqRegDeptGroup">
+              <label for="reqRegDepartment">Department (Optional)</label>
+              <select id="reqRegDepartment">
+                <option value="">Select Department</option>
+                <option value="College">College</option>
+                <option value="IBED">IBED</option>
+                <option value="Non-teaching Personnel">Non-teaching Personnel</option>
+                <option value="Administration">Administration</option>
+              </select>
+            </div>
+
+            <div class="form-group" id="reqRegOfficeGroup" style="display:none;">
+              <label for="reqRegCollegeSchool">Office / School (Optional)</label>
+              <select id="reqRegCollegeSchool">
+                <option value="">Select Office / School</option>
+              </select>
+            </div>
+
+            <!-- Optional External Defaults -->
+            <div class="form-group" id="reqRegAgencyGroup" style="display:none;">
+              <label for="reqRegAgencyName">Agency / Organization (Optional)</label>
+              <input type="text" id="reqRegAgencyName" class="input-uppercase" autocapitalize="characters" placeholder="e.g. LGU MALAYBALAY">
+            </div>
+
+            <div class="form-group" id="reqRegExtOfficeGroup" style="display:none;">
+              <label for="reqRegOfficeName">Office / Division (Optional)</label>
+              <input type="text" id="reqRegOfficeName" class="input-uppercase" autocapitalize="characters" placeholder="e.g. TOURISM OFFICE">
+            </div>
+
+            <div class="form-group full-width">
+              <label for="reqRegPosition">Position / Designation (Optional)</label>
+              <input type="text" id="reqRegPosition" class="input-uppercase" autocapitalize="characters" placeholder="e.g. Faculty / Coordinator / Representative">
+            </div>
+
+            <div class="form-group">
+              <label for="reqRegPassword">Password <span class="required">*</span></label>
+              <input type="password" id="reqRegPassword" autocomplete="new-password" minlength="8" placeholder="Min. 8 chars (letter &amp; number)" required>
+              <small style="display:block; margin-top:4px; font-size:0.76rem; color:var(--gray-400);">At least 8 characters with at least one letter and one number.</small>
+            </div>
+
+            <div class="form-group">
+              <label for="reqRegPasswordConfirm">Confirm Password <span class="required">*</span></label>
+              <input type="password" id="reqRegPasswordConfirm" autocomplete="new-password" minlength="8" placeholder="Re-enter password" required>
+            </div>
+          </div>
+
+          <div class="form-actions" style="margin-top:var(--space-lg);">
+            <button type="submit" class="btn btn-primary" id="reqRegisterSubmitBtn" style="width:100%; justify-content:center;">
+              Create Account &amp; Continue
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       AUTHENTICATED REQUESTER ACCOUNT BAR
+       ============================================================ -->
+  <div class="container" id="requesterAccountBarWrap" style="display:none;">
+    <div class="requester-account-bar" id="requesterAccountBar">
+      <div class="requester-account-info">
+        <span class="user-badge internal" id="reqBarTypeBadge">Internal</span>
+        <div>
+          <strong id="reqBarName">Requester</strong>
+          <div class="requester-account-email" id="reqBarEmail">—</div>
+        </div>
+      </div>
+      <div class="requester-account-actions">
+        <button type="button" class="btn btn-outline btn-sm" id="reqSignOutBtn">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       USER TYPE TOGGLE (Authenticated Requesters Only)
        ============================================================ -->
   <div class="container">
-    <div class="user-type-toggle d-flex justify-content-center" id="userTypeToggle" role="tablist" aria-label="Reservation Mode">
+    <div class="user-type-toggle justify-content-center" id="userTypeToggle" role="tablist" aria-label="Reservation Mode" style="display:none;">
       <button type="button" class="toggle-btn active" data-type="internal" id="toggleInternal" role="tab" aria-selected="true">
         Internal User
       </button>
@@ -96,6 +268,9 @@
       <button type="button" class="toggle-btn" data-type="receipt" id="toggleReceipt" role="tab" aria-selected="false">
         Upload Receipt
       </button>
+      <button type="button" class="toggle-btn" data-type="myBookings" id="toggleMyBookings" role="tab" aria-selected="false">
+        My Bookings
+      </button>
     </div>
   </div>
 
@@ -103,7 +278,7 @@
        INTERNAL USER FORM
        ============================================================ -->
   <div class="container">
-    <div class="form-card" id="internalForm">
+    <div class="form-card" id="internalForm" style="display:none;">
       <h2>Internal User Reservation</h2>
       <p class="form-subtitle">For Faculty, Staff, and Department Heads of San Isidro College</p>
 
@@ -170,8 +345,8 @@
           <!-- II.5 Email Address -->
           <div class="form-group">
             <label for="intEmail">Email Address <span class="required">*</span></label>
-            <input type="email" id="intEmail" name="email" placeholder="e.g. jdelacruz@sic.edu.ph or @gmail.com" required>
-            <small style="display:block; margin-top:4px; font-size:0.76rem; color:var(--gray-400);">Accepted domains: <strong>@sic.edu.ph</strong> or <strong>@gmail.com</strong></small>
+            <input type="email" id="intEmail" name="email" placeholder="e.g. jdelacruz@sic.edu.ph or @gmail.com" readonly style="background:var(--off-white); color:var(--gray-500); cursor:not-allowed;" required>
+            <small style="display:block; margin-top:4px; font-size:0.76rem; color:var(--gray-400);">Bound to your signed-in requester account (accepted domains: <strong>@sic.edu.ph</strong> or <strong>@gmail.com</strong> in production).</small>
             <span class="error-message" id="intEmailError">Please enter a valid @sic.edu.ph or @gmail.com email address</span>
           </div>
 
@@ -205,11 +380,11 @@
             <label>Vehicle Requested <span class="required">*</span></label>
             <p class="form-subtitle" style="margin-bottom:var(--space-sm);">Select one or more vehicles.</p>
             <div class="equipment-grid" id="vehicleOptions">
-              <!-- Vehicles are loaded dynamically from Firestore -->
+              <!-- Vehicles are loaded dynamically -->
             </div>
             <span class="error-message" id="intFacilityVehicleError">Please select at least one vehicle</span>
           </div>
-          
+
           <!-- Vehicle Destination -->
           <div class="form-group full-width vehicle-field" id="intDestinationGroup" style="display:none;">
             <label for="intDestination">Destination <span class="required">*</span></label>
@@ -263,7 +438,7 @@
           <div class="form-group full-width">
             <label>Equipment Needed (optional)</label>
             <div class="equipment-grid" id="intEquipmentOptions">
-              <!-- Equipments are loaded dynamically from Firestore -->
+              <!-- Equipments are loaded dynamically -->
             </div>
           </div>
 
@@ -398,7 +573,8 @@
           <!-- II.5 Email Address -->
           <div class="form-group full-width">
             <label for="extEmail">Email Address <span class="required">*</span></label>
-            <input type="email" id="extEmail" name="email" placeholder="e.g. contact@org.com" required>
+            <input type="email" id="extEmail" name="email" placeholder="e.g. contact@org.com" readonly style="background:var(--off-white); color:var(--gray-500); cursor:not-allowed;" required>
+            <small style="display:block; margin-top:4px; font-size:0.76rem; color:var(--gray-400);">Bound to your signed-in requester account.</small>
             <span class="error-message" id="extEmailError">Please enter a valid email address</span>
           </div>
 
@@ -513,7 +689,7 @@
           <div class="form-group full-width">
             <label>Equipment Needed (optional)</label>
             <div class="equipment-grid" id="extEquipmentOptions">
-              <!-- Equipments are loaded dynamically from Firestore -->
+              <!-- Equipments are loaded dynamically -->
             </div>
           </div>
 
@@ -551,9 +727,9 @@
 
             <div class="receipt-file-upload loi-file-upload" id="extLoiDropZone" tabindex="0" role="button" aria-label="Upload Letter of Intent in PDF format">
               <input type="file" id="extLoiFileInput" accept=".pdf,application/pdf" style="display:none;">
-              <div class="upload-icon" aria-hidden="true">📄</div>
+              <div class="upload-icon" aria-hidden="true">&#128196;</div>
               <div class="upload-text"><strong>Click to upload Letter of Intent (PDF)</strong> or drag &amp; drop here</div>
-              <div class="upload-text" style="font-size:0.78rem; margin-top:4px;"> strictly <strong>.PDF format only</strong> (Max 700 KB)</div>
+              <div class="upload-text" style="font-size:0.78rem; margin-top:4px;">strictly <strong>.PDF format only</strong> (Max 5 MB)</div>
               <div class="loi-file-selected" id="extLoiFileSelected" style="display:none;">
                 <span class="receipt-file-name" id="extLoiFileName"></span>
                 <button type="button" class="loi-remove-btn" id="extLoiRemoveBtn" aria-label="Remove selected PDF file">Remove PDF</button>
@@ -625,15 +801,15 @@
             </div>
             <div class="form-group">
               <label for="receiptEmail">Email Address <span class="required">*</span></label>
-              <input type="email" id="receiptEmail" name="email" placeholder="e.g. contact@org.com" required>
+              <input type="email" id="receiptEmail" name="email" placeholder="e.g. contact@org.com" readonly style="background:var(--off-white); color:var(--gray-500); cursor:not-allowed;" required>
               <span class="error-message" id="receiptEmailError">Please enter the email used during booking</span>
             </div>
             <div class="form-group full-width">
               <label>Payment Receipt <span class="required">*</span></label>
               <div class="receipt-file-upload" id="receiptDropZone" onclick="document.getElementById('receiptFileInput').click()">
-                <div class="upload-icon">📄</div>
-                <p class="upload-text"><strong>Click to upload</strong> or drag & drop your receipt</p>
-                <p style="font-size:0.78rem; color:var(--gray-300); margin-top:4px;">Supports: JPG, PNG (Max 5MB)</p>
+                <div class="upload-icon">&#128196;</div>
+                <p class="upload-text"><strong>Click to upload</strong> or drag &amp; drop your receipt</p>
+                <p style="font-size:0.78rem; color:var(--gray-300); margin-top:4px;">Supports: JPG, PNG, WebP (Max 5 MB)</p>
                 <div class="receipt-file-name" id="receiptFileName" style="display:none;"></div>
               </div>
               <input type="file" id="receiptFileInput" accept="image/*" style="display:none;">
@@ -649,6 +825,25 @@
         </form>
       </div>
     </div>
+
+    <!-- ============================================================
+         MY BOOKINGS SECTION (Signed-In Requester's Reservations)
+         ============================================================ -->
+    <div class="form-card" id="myBookingsSection" style="display:none;">
+      <div class="my-bookings-header">
+        <div>
+          <h2>My Bookings</h2>
+          <p class="form-subtitle" style="margin-bottom:0; padding-bottom:0; border-bottom:none;">
+            View the status of reservations submitted under your account, upload receipts, or download approved official forms.
+          </p>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="refreshMyBookingsBtn">Refresh</button>
+      </div>
+
+      <div id="myBookingsBody" style="margin-top:var(--space-lg);">
+        <p style="color:var(--gray-400); text-align:center; padding:var(--space-lg) 0;">Loading your reservations...</p>
+      </div>
+    </div>
   </div>
 
   <!-- ============================================================
@@ -662,7 +857,10 @@
       <p style="font-size:0.82rem;color:var(--gray-300);margin-bottom:var(--space-md);">Save this reference ID for your records.</p>
       <div class="ext-success-actions">
         <p style="font-size:0.8rem; color:var(--gray-400); max-width:340px; text-align:center; line-height:1.5;">Your request is now pending review by the <strong>Facility-In-Charge</strong>. Once approved, you will receive another email with your downloadable <strong>Official Request Form (PDF)</strong>.</p>
-        <a href="index.html" class="btn btn-primary" style="margin-top:var(--space-sm);">Back to Home</a>
+        <div style="display:flex; gap:var(--space-sm); flex-wrap:wrap; justify-content:center; margin-top:var(--space-sm);">
+          <button type="button" class="btn btn-outline" id="goToMyBookingsFromIntBtn">View My Bookings</button>
+          <a href="{{ url('/') }}" class="btn btn-primary">Back to Home</a>
+        </div>
       </div>
     </div>
   </div>
@@ -677,11 +875,11 @@
       <div class="reference-id" id="extBookingRefId">—</div>
       <p style="font-size:0.82rem;color:var(--gray-300);margin-bottom:var(--space-sm);">Save this reference ID for your records.</p>
       <div class="ext-success-actions">
-        <button class="btn-download-pdf" id="downloadPdfBtn">📥 Download Booking PDF</button>
+        <button class="btn-download-pdf" id="downloadPdfBtn">Download Booking PDF</button>
         <p style="font-size:0.8rem; color:var(--gray-400); max-width:340px; text-align:center; line-height:1.5;">Please print and accomplish <strong>FOUR (4) COPIES</strong> of this form, attach the <strong>ORIGINAL COPY of the Letter of Intent</strong>, and present it to the <strong>Business Office</strong> for payment assessment. Once paid, return here and select the <strong>Upload Receipt</strong> tab to submit your receipt.</p>
         <div style="display:flex; gap:var(--space-sm); flex-wrap:wrap; justify-content:center; margin-top:var(--space-sm);">
           <button type="button" class="btn btn-outline" id="goToReceiptTabBtn">Go to Upload Receipt Tab</button>
-          <a href="index.html" class="btn btn-primary">Back to Home</a>
+          <a href="{{ url('/') }}" class="btn btn-primary">Back to Home</a>
         </div>
       </div>
     </div>
@@ -695,7 +893,10 @@
       <h2>Receipt Uploaded!</h2>
       <p>Your payment receipt has been submitted for review. The admin will verify your payment and approve your booking shortly.</p>
       <p style="font-size:0.82rem;color:var(--gray-300);margin-bottom:var(--space-md);">You will receive an email notification once your booking is approved.</p>
-      <a href="index.html" class="btn btn-primary">Back to Home</a>
+      <div style="display:flex; gap:var(--space-sm); flex-wrap:wrap; justify-content:center;">
+        <button type="button" class="btn btn-outline" id="goToMyBookingsFromReceiptBtn">View My Bookings</button>
+        <a href="{{ url('/') }}" class="btn btn-primary">Back to Home</a>
+      </div>
     </div>
   </div>
 
@@ -711,9 +912,9 @@
         </div>
         <div class="footer-links">
           <h4>Quick Links</h4>
-          <a href="index.html">Home</a>
-          <a href="booking.html">Make a Reservation</a>
-          <a href="admin.html">FIC and Admin Portal</a>
+          <a href="{{ url('/') }}">Home</a>
+          <a href="{{ url('/booking') }}">Make a Reservation</a>
+          <a href="{{ url('/admin') }}">FIC and Admin Portal</a>
         </div>
       </div>
       <div class="footer-bottom">
@@ -723,17 +924,10 @@
   </footer>
 
   <!-- ============================================================
-       SCRIPTS (Firebase + jsPDF + EmailJS + MVC Modules)
+       SCRIPTS (jsPDF + MVC Core, Models, Services, Views, Controllers)
        ============================================================ -->
-  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
-
-  <!-- jsPDF for PDF generation -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
-  <!-- EmailJS SDK -->
-  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4.4.1/dist/email.min.js"></script>
-
-  <script src="dist/booking.min.js?v=27"></script>
+  <script src="{{ asset('dist/booking.min.js?v=28') }}"></script>
 </body>
 </html>

@@ -784,9 +784,9 @@
           fallbackImg.crossOrigin = 'anonymous';
           fallbackImg.onload  = () => resolve(rasterizeLogoToCompressedDataUrl(fallbackImg));
           fallbackImg.onerror = () => resolve({ img: null, format: null });
-          fallbackImg.src = 'images/logo.jpg';
+          fallbackImg.src = window.ApiClient ? ApiClient.url('images/logo.jpg') : 'images/logo.jpg';
         };
-        logoImg.src = 'images/sic-header-logo.png';
+        logoImg.src = window.ApiClient ? ApiClient.url('images/sic-header-logo.png') : 'images/sic-header-logo.png';
       } catch (err) {
         Logger.warn(LAYER, 'Could not load logo for PDF:', err);
         resolve({ img: null, format: null });
@@ -1030,8 +1030,8 @@
     let base = (typeof window !== 'undefined' && window.APP_PUBLIC_BASE_URL) || 'https://sicreservations.com/';
     if (typeof window !== 'undefined' && window.location) {
       const host = (window.location.hostname || '').toLowerCase();
-      // If running on any live hosted domain (GitHub Pages, Firebase, Hostinger, etc.), use the active origin & path
-      if (host && host !== 'localhost' && host !== '127.0.0.1') {
+      // Use the active origin & path when running outside localhost or rely on ApiClient base URL
+      if (host && host !== 'localhost' && host !== '127.0.0.1' && !window.APP_PUBLIC_BASE_URL) {
         const basePath = window.location.pathname.replace(/\/[^/]*$/, '/');
         base = `${window.location.origin}${basePath}`;
       }

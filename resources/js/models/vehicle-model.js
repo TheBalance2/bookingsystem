@@ -1,7 +1,7 @@
 /* ============================================================
    Vehicle Model — San Isidro College Reservation System
-   Model Layer (js/models/vehicle-model.js)
-   Handles all Firestore operations for 'vehicles'.
+   Model Layer (resources/js/models/vehicle-model.js)
+   Handles API operations for vehicles.
    ============================================================ */
 
 (function () {
@@ -18,43 +18,24 @@
     DEFAULT_VEHICLES,
 
     listenAll(onUpdate, onError) {
-      return db.collection('vehicles')
-        .orderBy('order', 'asc')
-        .onSnapshot(async snapshot => {
-          if (snapshot.empty) {
-            Logger.info(LAYER, 'Seeding default vehicles...');
-            try {
-              const batch = db.batch();
-              DEFAULT_VEHICLES.forEach(v => {
-                const ref = db.collection('vehicles').doc();
-                batch.set(ref, { ...v, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
-              });
-              await batch.commit();
-              return;
-            } catch (seedErr) {
-              Logger.warn(LAYER, 'Could not seed default vehicles:', seedErr);
-            }
-          }
-
-          const vehicles = [];
-          snapshot.forEach(doc => {
-            vehicles.push({ id: doc.id, ...doc.data() });
-          });
-          if (typeof onUpdate === 'function') onUpdate(vehicles, snapshot);
-        }, err => {
+      return ApiClient.poll(
+        'vehicles',
+        () => this.getAll(),
+        (vehicles) => {
+          if (typeof onUpdate === 'function') onUpdate(vehicles);
+        },
+        (err) => {
           Logger.error(LAYER, 'Vehicles listener error:', err);
           if (typeof onError === 'function') onError(err);
-        });
+        },
+        30000
+      );
     },
 
     async getAll() {
       try {
-        const snapshot = await db.collection('vehicles').orderBy('order', 'asc').get();
-        const list = [];
-        snapshot.forEach(doc => {
-          list.push({ id: doc.id, ...doc.data() });
-        });
-        return list;
+        const res = await ApiClient.get('/api/vehicles', { skipStaffRedirect: true });
+        return Array.isArray(res && res.items) ? res.items : [];
       } catch (err) {
         Logger.warn(LAYER, 'Could not fetch vehicles:', err);
         throw err;
@@ -72,19 +53,18 @@
           name:        payload.name,
           description: payload.description,
           capacity:    payload.capacity,
-          status:      payload.status,
-          updatedAt:   firebase.firestore.FieldValue.serverTimestamp()
+          status:      payload.status
         };
-
-        if (editingId) {
-          await db.collection('vehicles').doc(editingId).update(data);
-          return editingId;
-        } else {
+        if (!editingId) {
           data.order = nextOrder;
-          data.createdAt = firebase.firestore.FieldValue.serverTimestamp();
-          const docRef = await db.collection('vehicles').add(data);
-          return docRef.id;
         }
+
+        const res = editingId
+          ? await ApiClient.put(`/api/vehicles/${encodeURIComponent(editingId)}`, data)
+          : await ApiClient.post('/api/vehicles', data);
+
+        ApiClient.invalidate('vehicles');
+        return String((res && res.id) || (res && res.item && res.item.id) || editingId || '');
       } catch (err) {
         Logger.error(LAYER, 'Vehicle save error:', err);
         throw err;
@@ -93,7 +73,8 @@
 
     async remove(vehicleId) {
       try {
-        await db.collection('vehicles').doc(vehicleId).delete();
+        await ApiClient.del(`/api/vehicles/${encodeURIComponent(vehicleId)}`);
+        ApiClient.invalidate('vehicles');
       } catch (err) {
         Logger.error(LAYER, 'Vehicle delete error:', err);
         throw err;
@@ -103,4 +84,3 @@
 
   window.VehicleModel = VehicleModel;
 })();
-

@@ -30,8 +30,10 @@
         return `Photo ${this.galleryIndex + 1} of ${this.galleryImages.length}`;
       },
       bookUrl() {
-        if (!this.selectedFacility) return 'booking.html';
-        return `booking.html?facility=${encodeURIComponent(this.selectedFacility.name)}`;
+        const rel = !this.selectedFacility
+          ? 'booking.html'
+          : `booking.html?facility=${encodeURIComponent(this.selectedFacility.name)}`;
+        return window.ApiClient ? ApiClient.url(rel) : rel;
       }
     },
 

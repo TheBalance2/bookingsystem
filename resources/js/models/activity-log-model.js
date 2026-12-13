@@ -1,15 +1,13 @@
 /* ============================================================
    Activity Log Model — San Isidro College Reservation System
-   Model Layer (js/models/activity-log-model.js)
-   Handles tamper-proof audit trail writes and monthly queries/deletes
-   for Facility-In-Charge and Administrator actions.
+   Model Layer (resources/js/models/activity-log-model.js)
+   Handles audit trail writes and monthly queries/deletes via Laravel API.
    ============================================================ */
 
 (function () {
   'use strict';
 
   const LAYER = 'ActivityLogModel';
-  const COLLECTION = 'activity_logs';
 
   function getCurrentMonthKey() {
     const now = new Date();
@@ -34,56 +32,33 @@
     async log(action, category, options = {}) {
       try {
         const profile = options.actorOverride || (window.Session && Session.profile) || null;
-        const currentUser = (typeof auth !== 'undefined' && auth) ? auth.currentUser : null;
-
-        const actorUid   = (profile && profile.uid) || (currentUser && currentUser.uid) || '';
-        if (!actorUid) return null;
-
-        const actorEmail = (profile && profile.email) || (currentUser && currentUser.email) || '';
-        const actorName  = (profile && profile.fullName) || actorEmail || 'Staff';
-        const actorRole  = (profile && profile.role) || 'facility_incharge';
+        if (!profile || !profile.uid) return null;
 
         const payload = {
-          actorUid,
-          actorEmail,
-          actorName,
-          actorRole,
           action:      String(action || '').trim(),
           category:    String(category || 'General').trim(),
           targetId:    String(options.targetId || '').trim(),
           targetLabel: String(options.targetLabel || '').trim(),
-          details:     options.details && typeof options.details === 'object' ? options.details : {},
-          monthKey:    options.monthKey || getCurrentMonthKey(),
-          createdAt:   firebase.firestore.FieldValue.serverTimestamp()
+          details:     options.details && typeof options.details === 'object' ? options.details : {}
         };
 
-        const docRef = await db.collection(COLLECTION).add(payload);
-        return docRef.id;
+        const res = await ApiClient.post('/api/activity-logs', payload);
+        return res && res.id ? String(res.id) : null;
       } catch (err) {
         Logger.warn(LAYER, 'Could not write activity log:', err);
         return null;
       }
     },
 
-    // Queries logs for a specific YYYY-MM monthKey and sorts newest-first in memory
-    // (avoids requiring a composite Firestore index on monthKey + createdAt).
     async listByMonth(monthKey) {
       const targetMonth = String(monthKey || getCurrentMonthKey()).trim();
       try {
-        const snapshot = await db.collection(COLLECTION)
-          .where('monthKey', '==', targetMonth)
-          .get();
-
-        const logs = [];
-        snapshot.forEach(doc => {
-          const d = doc.data() || {};
-          logs.push({
-            id: doc.id,
-            ...d,
-            _createdMs: toMillis(d.createdAt)
-          });
-        });
-
+        const res = await ApiClient.get(`/api/activity-logs?month=${encodeURIComponent(targetMonth)}`);
+        const rawLogs = Array.isArray(res && res.logs) ? res.logs : [];
+        const logs = rawLogs.map(item => ({
+          ...item,
+          _createdMs: toMillis(item.createdAt)
+        }));
         logs.sort((a, b) => b._createdMs - a._createdMs);
         return logs;
       } catch (err) {
@@ -92,33 +67,13 @@
       }
     },
 
-    // Deletes all log documents for a given YYYY-MM monthKey in chunked batches of <= 450.
     async deleteByMonth(monthKey) {
       const targetMonth = String(monthKey || '').trim();
       if (!targetMonth) throw new Error('Month key is required.');
 
       try {
-        const snapshot = await db.collection(COLLECTION)
-          .where('monthKey', '==', targetMonth)
-          .get();
-
-        if (snapshot.empty) return 0;
-
-        const docs = snapshot.docs;
-        const CHUNK_SIZE = 450;
-        let deleted = 0;
-
-        for (let i = 0; i < docs.length; i += CHUNK_SIZE) {
-          const batch = db.batch();
-          const slice = docs.slice(i, i + CHUNK_SIZE);
-          slice.forEach(docSnap => {
-            batch.delete(docSnap.ref);
-          });
-          await batch.commit();
-          deleted += slice.length;
-        }
-
-        return deleted;
+        const res = await ApiClient.del(`/api/activity-logs/${encodeURIComponent(targetMonth)}`);
+        return Number(res && res.deletedCount) || 0;
       } catch (err) {
         Logger.error(LAYER, 'Failed to delete activity logs for month ' + targetMonth + ':', err);
         throw err;
@@ -128,4 +83,3 @@
 
   window.ActivityLogModel = ActivityLogModel;
 })();
-

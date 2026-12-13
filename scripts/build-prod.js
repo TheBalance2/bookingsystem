@@ -1,8 +1,9 @@
 /* ============================================================
    Production Build Script — San Isidro College Reservation System
-   Bundles, minifies, and obfuscates page JS & CSS into /dist
-   without emitting source maps. Run `npm run build` after any
-   edit to files inside js/ or css/.
+   Bundles, minifies, and obfuscates page JS & CSS into
+   public/dist without emitting source maps. Run `npm run build`
+   after any edit to files inside resources/js/ or resources/css/.
+   Use `npm run build:dev` for fast non-obfuscated builds.
    ============================================================ */
 
 'use strict';
@@ -14,117 +15,119 @@ const JavaScriptObfuscator = require('javascript-obfuscator');
 const CleanCSS = require('clean-css');
 
 const ROOT = path.resolve(__dirname, '..');
-const DIST_DIR = path.join(ROOT, 'dist');
+const DIST_DIR = path.join(ROOT, 'public', 'dist');
+const IS_DEV = process.argv.includes('--dev');
 
 const JS_BUNDLES = {
   home: [
-    'js/core/protect.js',
-    'js/core/firebase-config.js',
-    'js/core/logger.js',
-    'js/core/utils.js',
-    'js/core/navbar.js',
-    'js/models/settings-model.js',
-    'js/models/facility-model.js',
-    'js/models/booking-model.js',
-    'js/views/calendar-view.js',
-    'js/controllers/calendar-controller.js',
-    'js/vue-apps/facilities-app.js'
+    'resources/js/core/protect.js',
+    'resources/js/core/api-client.js',
+    'resources/js/core/logger.js',
+    'resources/js/core/utils.js',
+    'resources/js/core/navbar.js',
+    'resources/js/models/settings-model.js',
+    'resources/js/models/facility-model.js',
+    'resources/js/models/booking-model.js',
+    'resources/js/views/calendar-view.js',
+    'resources/js/controllers/calendar-controller.js',
+    'resources/js/vue-apps/facilities-app.js'
   ],
   booking: [
-    'js/core/protect.js',
-    'js/core/firebase-config.js',
-    'js/core/logger.js',
-    'js/core/utils.js',
-    'js/core/navbar.js',
-    'js/models/facility-model.js',
-    'js/models/classroom-model.js',
-    'js/models/vehicle-model.js',
-    'js/models/department-model.js',
-    'js/models/equipment-model.js',
-    'js/models/settings-model.js',
-    'js/models/booking-model.js',
-    'js/services/address-service.js',
-    'js/services/pdf-service.js',
-    'js/services/email-service.js',
-    'js/services/rate-limit-service.js',
-    'js/views/booking-form-view.js',
-    'js/controllers/booking-controller.js'
+    'resources/js/core/protect.js',
+    'resources/js/core/api-client.js',
+    'resources/js/core/logger.js',
+    'resources/js/core/utils.js',
+    'resources/js/core/navbar.js',
+    'resources/js/models/requester-auth-model.js',
+    'resources/js/models/facility-model.js',
+    'resources/js/models/classroom-model.js',
+    'resources/js/models/vehicle-model.js',
+    'resources/js/models/department-model.js',
+    'resources/js/models/equipment-model.js',
+    'resources/js/models/settings-model.js',
+    'resources/js/models/booking-model.js',
+    'resources/js/services/address-service.js',
+    'resources/js/services/pdf-service.js',
+    'resources/js/services/email-service.js',
+    'resources/js/services/rate-limit-service.js',
+    'resources/js/views/booking-form-view.js',
+    'resources/js/controllers/booking-controller.js'
   ],
   admin: [
-    'js/core/protect.js',
-    'js/core/firebase-config.js',
-    'js/core/logger.js',
-    'js/core/utils.js',
-    'js/core/session.js',
-    'js/models/auth-model.js',
-    'js/models/user-model.js',
-    'js/models/activity-log-model.js',
-    'js/vue-apps/login-app.js'
+    'resources/js/core/protect.js',
+    'resources/js/core/api-client.js',
+    'resources/js/core/logger.js',
+    'resources/js/core/utils.js',
+    'resources/js/core/session.js',
+    'resources/js/models/auth-model.js',
+    'resources/js/models/user-model.js',
+    'resources/js/models/activity-log-model.js',
+    'resources/js/vue-apps/login-app.js'
   ],
   dashboard: [
-    'js/core/protect.js',
-    'js/core/firebase-config.js',
-    'js/core/logger.js',
-    'js/core/utils.js',
-    'js/core/session.js',
-    'js/core/idle-timeout.js',
-    'js/models/auth-model.js',
-    'js/models/user-model.js',
-    'js/models/activity-log-model.js',
-    'js/models/facility-model.js',
-    'js/models/classroom-model.js',
-    'js/models/vehicle-model.js',
-    'js/models/driver-model.js',
-    'js/models/department-model.js',
-    'js/models/equipment-model.js',
-    'js/models/settings-model.js',
-    'js/models/booking-model.js',
-    'js/services/pdf-service.js',
-    'js/services/email-service.js',
-    'js/services/notification-service.js',
-    'js/views/ui-view.js',
-    'js/views/dashboard-view.js',
-    'js/views/admin-crud-view.js',
-    'js/controllers/facility-controller.js',
-    'js/controllers/vehicle-controller.js',
-    'js/controllers/department-controller.js',
-    'js/controllers/equipment-controller.js',
-    'js/controllers/special-booking-controller.js',
-    'js/controllers/settings-controller.js',
-    'js/controllers/account-controller.js',
-    'js/controllers/activity-log-controller.js',
-    'js/controllers/data-management-controller.js',
-    'js/controllers/dashboard-controller.js',
-    'js/vue-apps/reports-app.js'
+    'resources/js/core/protect.js',
+    'resources/js/core/api-client.js',
+    'resources/js/core/logger.js',
+    'resources/js/core/utils.js',
+    'resources/js/core/session.js',
+    'resources/js/core/idle-timeout.js',
+    'resources/js/models/auth-model.js',
+    'resources/js/models/user-model.js',
+    'resources/js/models/activity-log-model.js',
+    'resources/js/models/facility-model.js',
+    'resources/js/models/classroom-model.js',
+    'resources/js/models/vehicle-model.js',
+    'resources/js/models/driver-model.js',
+    'resources/js/models/department-model.js',
+    'resources/js/models/equipment-model.js',
+    'resources/js/models/settings-model.js',
+    'resources/js/models/booking-model.js',
+    'resources/js/services/pdf-service.js',
+    'resources/js/services/email-service.js',
+    'resources/js/services/notification-service.js',
+    'resources/js/views/ui-view.js',
+    'resources/js/views/dashboard-view.js',
+    'resources/js/views/admin-crud-view.js',
+    'resources/js/controllers/facility-controller.js',
+    'resources/js/controllers/vehicle-controller.js',
+    'resources/js/controllers/department-controller.js',
+    'resources/js/controllers/equipment-controller.js',
+    'resources/js/controllers/special-booking-controller.js',
+    'resources/js/controllers/settings-controller.js',
+    'resources/js/controllers/account-controller.js',
+    'resources/js/controllers/activity-log-controller.js',
+    'resources/js/controllers/data-management-controller.js',
+    'resources/js/controllers/dashboard-controller.js',
+    'resources/js/vue-apps/reports-app.js'
   ]
 };
 
 const CSS_BUNDLES = {
   home: [
-    'css/core.css',
-    'css/layout.css',
-    'css/components.css',
-    'css/landing.css',
-    'css/responsive.css'
+    'resources/css/core.css',
+    'resources/css/layout.css',
+    'resources/css/components.css',
+    'resources/css/landing.css',
+    'resources/css/responsive.css'
   ],
   booking: [
-    'css/core.css',
-    'css/layout.css',
-    'css/components.css',
-    'css/booking.css',
-    'css/responsive.css'
+    'resources/css/core.css',
+    'resources/css/layout.css',
+    'resources/css/components.css',
+    'resources/css/booking.css',
+    'resources/css/responsive.css'
   ],
   admin: [
-    'css/core.css',
-    'css/components.css',
-    'css/admin.css',
-    'css/responsive.css'
+    'resources/css/core.css',
+    'resources/css/components.css',
+    'resources/css/admin.css',
+    'resources/css/responsive.css'
   ],
   dashboard: [
-    'css/core.css',
-    'css/components.css',
-    'css/admin.css',
-    'css/responsive.css'
+    'resources/css/core.css',
+    'resources/css/components.css',
+    'resources/css/admin.css',
+    'resources/css/responsive.css'
   ]
 };
 
@@ -163,8 +166,8 @@ function readProjectFile(relPath) {
 }
 
 async function buildJsBundle(name, files) {
-  // Wrap all concatenated scripts inside a single IIFE so firebaseConfig,
-  // db, auth, and EMAILJS_* remain private and inaccessible from Console.
+  // Wrap all concatenated scripts inside a single IIFE so internal module
+  // helpers remain scoped cleanly out of the global namespace.
   const combined = [
     '(function(){',
     ...files.map(f => readProjectFile(f) + ';'),
@@ -190,13 +193,16 @@ async function buildJsBundle(name, files) {
     throw new Error(`Terser failed for bundle: ${name}`);
   }
 
-  const obfuscated = JavaScriptObfuscator.obfuscate(terserResult.code, OBFUSCATOR_OPTIONS);
-  const finalCode = obfuscated.getObfuscatedCode();
+  let finalCode = terserResult.code;
+  if (!IS_DEV) {
+    const obfuscated = JavaScriptObfuscator.obfuscate(terserResult.code, OBFUSCATOR_OPTIONS);
+    finalCode = obfuscated.getObfuscatedCode();
+  }
 
   const outPath = path.join(DIST_DIR, `${name}.min.js`);
   fs.writeFileSync(outPath, finalCode, 'utf8');
   const kb = (Buffer.byteLength(finalCode, 'utf8') / 1024).toFixed(1);
-  console.log(`  [JS]  dist/${name}.min.js (${files.length} files -> ${kb} KB)`);
+  console.log(`  [JS]  public/dist/${name}.min.js (${files.length} files -> ${kb} KB${IS_DEV ? ' [dev]' : ''})`);
 }
 
 function buildCssBundle(name, files) {
@@ -214,7 +220,7 @@ function buildCssBundle(name, files) {
   const outPath = path.join(DIST_DIR, `${name}.min.css`);
   fs.writeFileSync(outPath, clean.styles, 'utf8');
   const kb = (Buffer.byteLength(clean.styles, 'utf8') / 1024).toFixed(1);
-  console.log(`  [CSS] dist/${name}.min.css (${files.length} files -> ${kb} KB)`);
+  console.log(`  [CSS] public/dist/${name}.min.css (${files.length} files -> ${kb} KB)`);
 }
 
 async function main() {
@@ -222,14 +228,14 @@ async function main() {
     fs.mkdirSync(DIST_DIR, { recursive: true });
   }
 
-  console.log('Building production bundles into dist/ ...');
+  console.log(`Building ${IS_DEV ? 'development' : 'production'} bundles into public/dist/ ...`);
   for (const [name, files] of Object.entries(JS_BUNDLES)) {
     await buildJsBundle(name, files);
   }
   for (const [name, files] of Object.entries(CSS_BUNDLES)) {
     buildCssBundle(name, files);
   }
-  console.log('Production build complete.');
+  console.log('Build complete.');
 }
 
 main().catch(err => {

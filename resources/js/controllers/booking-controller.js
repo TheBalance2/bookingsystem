@@ -14,20 +14,67 @@
   const VEHICLE_OPTION = BookingFormView.VEHICLE_OPTION;
 
   // ---- DOM References ----
-  const toggleBtns           = document.querySelectorAll('.toggle-btn');
-  const internalForm         = document.getElementById('internalForm');
-  const externalForm         = document.getElementById('externalForm');
-  const intForm              = document.getElementById('internalBookingForm');
-  const extForm              = document.getElementById('externalBookingForm');
-  const successModal         = document.getElementById('successModal');
-  const bookingRefId         = document.getElementById('bookingRefId');
-  const extSuccessModal      = document.getElementById('extSuccessModal');
-  const extBookingRefId      = document.getElementById('extBookingRefId');
-  const downloadPdfBtn       = document.getElementById('downloadPdfBtn');
+  const toggleBtns             = document.querySelectorAll('#userTypeToggle .toggle-btn');
+  const userTypeToggleEl       = document.getElementById('userTypeToggle');
+  const internalForm           = document.getElementById('internalForm');
+  const externalForm           = document.getElementById('externalForm');
+  const intForm                = document.getElementById('internalBookingForm');
+  const extForm                = document.getElementById('externalBookingForm');
+  const successModal           = document.getElementById('successModal');
+  const bookingRefId           = document.getElementById('bookingRefId');
+  const extSuccessModal        = document.getElementById('extSuccessModal');
+  const extBookingRefId        = document.getElementById('extBookingRefId');
+  const downloadPdfBtn         = document.getElementById('downloadPdfBtn');
   const downloadInternalPdfBtn = document.getElementById('downloadInternalPdfBtn');
-  const receiptUploadSection = document.getElementById('receiptUploadSection');
-  const receiptForm          = document.getElementById('receiptUploadForm');
-  const receiptSuccessModal  = document.getElementById('receiptSuccessModal');
+  const receiptUploadSection   = document.getElementById('receiptUploadSection');
+  const receiptForm            = document.getElementById('receiptUploadForm');
+  const receiptSuccessModal    = document.getElementById('receiptSuccessModal');
+  const myBookingsSection      = document.getElementById('myBookingsSection');
+  const myBookingsBody         = document.getElementById('myBookingsBody');
+  const refreshMyBookingsBtn   = document.getElementById('refreshMyBookingsBtn');
+
+  // Requester Auth Gate & Account Bar DOM
+  const requesterAuthGate      = document.getElementById('requesterAuthGate');
+  const reqAuthTabLogin        = document.getElementById('reqAuthTabLogin');
+  const reqAuthTabRegister     = document.getElementById('reqAuthTabRegister');
+  const reqLoginPanel          = document.getElementById('reqLoginPanel');
+  const reqRegisterPanel       = document.getElementById('reqRegisterPanel');
+  const requesterAuthAlert     = document.getElementById('requesterAuthAlert');
+  const requesterLoginForm     = document.getElementById('requesterLoginForm');
+  const reqLoginEmail          = document.getElementById('reqLoginEmail');
+  const reqLoginPassword       = document.getElementById('reqLoginPassword');
+  const reqToggleLoginPwdBtn   = document.getElementById('reqToggleLoginPwdBtn');
+  const reqLoginSubmitBtn      = document.getElementById('reqLoginSubmitBtn');
+  const requesterRegisterForm  = document.getElementById('requesterRegisterForm');
+  const reqRegType             = document.getElementById('reqRegType');
+  const reqRegFirstName        = document.getElementById('reqRegFirstName');
+  const reqRegLastName         = document.getElementById('reqRegLastName');
+  const reqRegMiddleInitial    = document.getElementById('reqRegMiddleInitial');
+  const reqRegEmail            = document.getElementById('reqRegEmail');
+  const reqRegEmailHint        = document.getElementById('reqRegEmailHint');
+  const reqRegContact          = document.getElementById('reqRegContact');
+  const reqRegDeptGroup        = document.getElementById('reqRegDeptGroup');
+  const reqRegDepartment       = document.getElementById('reqRegDepartment');
+  const reqRegOfficeGroup      = document.getElementById('reqRegOfficeGroup');
+  const reqRegCollegeSchool    = document.getElementById('reqRegCollegeSchool');
+  const reqRegAgencyGroup      = document.getElementById('reqRegAgencyGroup');
+  const reqRegExtOfficeGroup   = document.getElementById('reqRegExtOfficeGroup');
+  const reqRegAgencyName       = document.getElementById('reqRegAgencyName');
+  const reqRegOfficeName       = document.getElementById('reqRegOfficeName');
+  const reqRegPosition         = document.getElementById('reqRegPosition');
+  const reqRegPassword         = document.getElementById('reqRegPassword');
+  const reqRegPasswordConfirm  = document.getElementById('reqRegPasswordConfirm');
+  const reqRegisterSubmitBtn   = document.getElementById('reqRegisterSubmitBtn');
+  const requesterAccountBarWrap = document.getElementById('requesterAccountBarWrap');
+  const reqBarTypeBadge        = document.getElementById('reqBarTypeBadge');
+  const reqBarName             = document.getElementById('reqBarName');
+  const reqBarEmail            = document.getElementById('reqBarEmail');
+  const reqSignOutBtn          = document.getElementById('reqSignOutBtn');
+
+  let currentRequester = null;
+  let loadedDepartments = [];
+  let activeBookingTab = 'internal';
+  let userSelectedBookingTab = false;
 
   // Mobile nav toggle is handled centrally by js/core/navbar.js
 
@@ -37,31 +84,29 @@
   AddressService.init(extForm);
 
   // ---- User Type Toggle ----
-  function switchBookingTab(type) {
+  function switchBookingTab(type, markManual = false) {
+    if (markManual) userSelectedBookingTab = true;
+    activeBookingTab = type;
+
     toggleBtns.forEach(b => {
       const isMatch = b.dataset.type === type;
       b.classList.toggle('active', isMatch);
       b.setAttribute('aria-selected', isMatch ? 'true' : 'false');
     });
 
-    if (type === 'internal') {
-      if (internalForm) internalForm.style.display = 'block';
-      if (externalForm) externalForm.style.display = 'none';
-      if (receiptUploadSection) receiptUploadSection.style.display = 'none';
-    } else if (type === 'external') {
-      if (internalForm) internalForm.style.display = 'none';
-      if (externalForm) externalForm.style.display = 'block';
-      if (receiptUploadSection) receiptUploadSection.style.display = 'none';
-    } else if (type === 'receipt') {
-      if (internalForm) internalForm.style.display = 'none';
-      if (externalForm) externalForm.style.display = 'none';
-      if (receiptUploadSection) receiptUploadSection.style.display = 'block';
+    if (internalForm) internalForm.style.display = type === 'internal' ? 'block' : 'none';
+    if (externalForm) externalForm.style.display = type === 'external' ? 'block' : 'none';
+    if (receiptUploadSection) receiptUploadSection.style.display = type === 'receipt' ? 'block' : 'none';
+    if (myBookingsSection) myBookingsSection.style.display = type === 'myBookings' ? 'block' : 'none';
+
+    if (type === 'myBookings' && currentRequester) {
+      loadMyBookings();
     }
   }
 
   toggleBtns.forEach(btn => {
     btn.addEventListener('click', () => {
-      switchBookingTab(btn.dataset.type);
+      switchBookingTab(btn.dataset.type, true);
     });
   });
 
@@ -70,14 +115,39 @@
     goToReceiptTabBtn.addEventListener('click', () => {
       const generatedRef = extBookingRefId ? extBookingRefId.textContent.trim() : '';
       if (extSuccessModal) extSuccessModal.classList.remove('visible');
-      switchBookingTab('receipt');
+      switchBookingTab('receipt', true);
       const receiptRefInput = document.getElementById('receiptRefId');
       if (receiptRefInput && generatedRef && generatedRef !== '—') {
         receiptRefInput.value = generatedRef;
       }
+      if (currentRequester) {
+        const receiptEmailEl = document.getElementById('receiptEmail');
+        if (receiptEmailEl) {
+          receiptEmailEl.value = currentRequester.email || '';
+          receiptEmailEl.readOnly = true;
+        }
+      }
       if (receiptUploadSection) {
         receiptUploadSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
+    });
+  }
+
+  const goToMyBookingsFromIntBtn = document.getElementById('goToMyBookingsFromIntBtn');
+  if (goToMyBookingsFromIntBtn) {
+    goToMyBookingsFromIntBtn.addEventListener('click', () => {
+      if (successModal) successModal.classList.remove('visible');
+      switchBookingTab('myBookings', true);
+      if (myBookingsSection) myBookingsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+
+  const goToMyBookingsFromReceiptBtn = document.getElementById('goToMyBookingsFromReceiptBtn');
+  if (goToMyBookingsFromReceiptBtn) {
+    goToMyBookingsFromReceiptBtn.addEventListener('click', () => {
+      if (receiptSuccessModal) receiptSuccessModal.classList.remove('visible');
+      switchBookingTab('myBookings', true);
+      if (myBookingsSection) myBookingsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   }
 
@@ -94,7 +164,7 @@
         }
       })
       .catch(err => {
-        Logger.warn(LAYER, 'Could not load facilities from Firestore, using hardcoded defaults:', err);
+        Logger.warn(LAYER, 'Could not load facilities from server, using defaults:', err);
       });
   }
 
@@ -105,7 +175,7 @@
         BookingFormView.populateClassroomSelects(activeClassrooms);
       })
       .catch(err => {
-        Logger.warn(LAYER, 'Could not load classrooms from Firestore:', err);
+        Logger.warn(LAYER, 'Could not load classrooms from server:', err);
       });
   }
 
@@ -117,21 +187,25 @@
         BookingFormView.populateVehicleCheckboxes(names.length > 0 ? names : fallbackVehicles);
       })
       .catch(err => {
-        Logger.warn(LAYER, 'Could not load vehicles from Firestore, using fallback defaults:', err);
+        Logger.warn(LAYER, 'Could not load vehicles from server, using fallback defaults:', err);
         BookingFormView.populateVehicleCheckboxes(fallbackVehicles);
       });
   }
 
   function loadDepartments() {
     if (!window.DepartmentModel) return;
+    const handleDepts = (departments) => {
+      loadedDepartments = Array.isArray(departments) ? departments : [];
+      BookingFormView.setDepartmentsData(loadedDepartments);
+      if (typeof populateRegOffices === 'function') populateRegOffices();
+      if (currentRequester) {
+        applyRequesterDepartmentDefaults(currentRequester);
+      }
+    };
     if (typeof DepartmentModel.listenAll === 'function') {
-      DepartmentModel.listenAll(departments => {
-        BookingFormView.setDepartmentsData(departments);
-      });
+      DepartmentModel.listenAll(handleDepts);
     } else if (typeof DepartmentModel.getAll === 'function') {
-      DepartmentModel.getAll()
-        .then(departments => BookingFormView.setDepartmentsData(departments))
-        .catch(() => {});
+      DepartmentModel.getAll().then(handleDepts).catch(() => {});
     }
   }
 
@@ -145,7 +219,7 @@
         BookingFormView.populateEquipmentCheckboxes(Array.isArray(activeEquipments) ? activeEquipments : []);
       })
       .catch(err => {
-        Logger.warn(LAYER, 'Could not load equipments from Firestore:', err);
+        Logger.warn(LAYER, 'Could not load equipments from server:', err);
         BookingFormView.populateEquipmentCheckboxes([]);
       });
   }
@@ -180,10 +254,13 @@
   const urlParams       = new URLSearchParams(window.location.search);
   const prefillDate     = urlParams.get('date');
   const prefillFacility = urlParams.get('facility');
-  const prefillTab      = (urlParams.get('tab') || urlParams.get('type') || '').toLowerCase();
+  const prefillTabRaw   = (urlParams.get('tab') || urlParams.get('type') || '').toLowerCase();
+  const isEmailPdfMode  = Boolean(urlParams.get('form') || urlParams.get('pdf'));
+  const hasExplicitTab  = prefillTabRaw === 'receipt' || prefillTabRaw === 'external' || prefillTabRaw === 'internal' || prefillTabRaw === 'mybookings';
 
-  if (prefillTab === 'receipt' || prefillTab === 'external' || prefillTab === 'internal') {
-    switchBookingTab(prefillTab);
+  if (hasExplicitTab) {
+    activeBookingTab = prefillTabRaw === 'mybookings' ? 'myBookings' : prefillTabRaw;
+    userSelectedBookingTab = true;
   }
 
   function applyPrefillFacilityIfNeeded() {
@@ -194,12 +271,12 @@
     const matchedFac = loadedFacilities.find(f => f.name === prefillFacility);
     const vis = matchedFac ? Utils.normalizeFacilityVisibility(matchedFac.visibility) : 'both';
 
-    if (vis === 'external') {
-      const extBtn = document.getElementById('toggleExternal');
-      if (extBtn) extBtn.click();
-    } else if (vis === 'internal') {
-      const intBtn = document.getElementById('toggleInternal');
-      if (intBtn) intBtn.click();
+    if (currentRequester) {
+      if (vis === 'external') {
+        switchBookingTab('external');
+      } else if (vis === 'internal') {
+        switchBookingTab('internal');
+      }
     }
 
     [intFacility, extFacility].forEach(select => {
@@ -218,7 +295,7 @@
   }
 
   (function prefillFromURL() {
-    if (!prefillDate && !prefillFacility) return;
+    if (isEmailPdfMode || (!prefillDate && !prefillFacility)) return;
 
     if (prefillDate) {
       ['intStartDate', 'intEndDate', 'extStartDate', 'extEndDate'].forEach(id => {
@@ -233,10 +310,14 @@
       setTimeout(applyPrefillFacilityIfNeeded, 1500);
     }
 
-    setTimeout(() => {
-      const activeForm = (externalForm && externalForm.style.display !== 'none') ? externalForm : internalForm;
-      if (activeForm) activeForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 350);
+    if (currentRequester) {
+      setTimeout(() => {
+        const activeForm = (externalForm && externalForm.style.display !== 'none') ? externalForm : internalForm;
+        if (activeForm && activeForm.style.display !== 'none') {
+          activeForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 350);
+    }
   })();
 
   // ---- Schedule & Input Validation Helpers ----
@@ -558,7 +639,7 @@
   const extLoiFileName     = document.getElementById('extLoiFileName');
   const extLoiFileSelected = document.getElementById('extLoiFileSelected');
   const extLoiRemoveBtn    = document.getElementById('extLoiRemoveBtn');
-  const MAX_LOI_PDF_BYTES  = 700 * 1024; // 700 KB raw (~935 KB base64, safely under Firestore 1 MiB limit)
+  const MAX_LOI_PDF_BYTES  = 5 * 1024 * 1024; // 5 MB max raw PDF size
 
   function isPdfFile(file) {
     if (!file) return false;
@@ -623,7 +704,7 @@
 
     if (file.size > MAX_LOI_PDF_BYTES) {
       resetExtLoiUploadUi();
-      BookingFormView.showError('extLoiFileError', 'PDF file size must be 700 KB or smaller so it can be stored in the system.');
+      BookingFormView.showError('extLoiFileError', 'PDF file size must be 5 MB or smaller.');
       return;
     }
 
@@ -723,8 +804,9 @@
         BookingFormView.updateIntDepartmentSchoolVisibility();
         BookingFormView.clearErrors('int');
         document.getElementById('intConflictWarning').classList.remove('visible', 'blocked');
-    setSubmitConflictLock('int', false);
+        setSubmitConflictLock('int', false);
         hideRateLimitBanner('int');
+        if (currentRequester) prefillRequesterFields(currentRequester, true);
       }, 0);
     });
   }
@@ -736,8 +818,22 @@
         resetExtLoiUploadUi();
         BookingFormView.clearErrors('ext');
         document.getElementById('extConflictWarning').classList.remove('visible', 'blocked');
-    setSubmitConflictLock('ext', false);
+        setSubmitConflictLock('ext', false);
         hideRateLimitBanner('ext');
+        if (currentRequester) prefillRequesterFields(currentRequester, true);
+      }, 0);
+    });
+  }
+  if (receiptForm) {
+    receiptForm.addEventListener('reset', () => {
+      setTimeout(() => {
+        if (currentRequester) {
+          const rEmailEl = document.getElementById('receiptEmail');
+          if (rEmailEl) {
+            rEmailEl.value = currentRequester.email || '';
+            rEmailEl.readOnly = true;
+          }
+        }
       }, 0);
     });
   }
@@ -771,7 +867,10 @@
   });
   bindLiveFieldClear('intPosition', 'intPositionError', () => Boolean(document.getElementById('intPosition').value.trim()));
   bindLiveFieldClear('intContact', 'intContactError', () => Utils.isValidPhMobile(document.getElementById('intContact').value.trim()));
-  bindLiveFieldClear('intEmail', 'intEmailError', () => Utils.isAllowedInternalEmail(document.getElementById('intEmail').value.trim()));
+  bindLiveFieldClear('intEmail', 'intEmailError', () => {
+    const val = document.getElementById('intEmail').value.trim();
+    return TESTING_MODE ? Utils.isValidEmail(val) : Utils.isAllowedInternalEmail(val);
+  });
   bindLiveFieldClear('intFacility', 'intFacilityError', () => Boolean(document.getElementById('intFacility').value));
   bindLiveFieldClear(['intFacility', 'intClassroom'], 'intClassroomError', () => {
     const fac = document.getElementById('intFacility').value;
@@ -938,7 +1037,10 @@
       if (!position)                      { BookingFormView.showError('intPositionError');      valid = false; }
       if (!contact)                       { BookingFormView.showError('intContactError', 'Please enter your 11-digit contact number (e.g. 09171234567)'); valid = false; }
       else if (!Utils.isValidPhMobile(contact)) { BookingFormView.showError('intContactError', 'Contact number must be 11 digits starting with 09 (e.g. 09171234567)'); valid = false; }
-      if (!email || !Utils.isAllowedInternalEmail(email)) { BookingFormView.showError('intEmailError', 'Please enter a valid @sic.edu.ph or @gmail.com email address'); valid = false; }
+      if (!email || !Utils.isValidEmail(email) || (!TESTING_MODE && !Utils.isAllowedInternalEmail(email))) {
+        BookingFormView.showError('intEmailError', TESTING_MODE ? 'Please enter a valid email address' : 'Please enter a valid @sic.edu.ph or @gmail.com email address');
+        valid = false;
+      }
       if (!facilityChoice)                    { BookingFormView.showError('intFacilityError');   valid = false; }
       if (isClassroom && !classroom)          { BookingFormView.showError('intClassroomError');  valid = false; }
       if (!validateSchedule('int', startDate, endDate, startTime, endTime)) valid = false;
@@ -1059,10 +1161,15 @@
         setSubmitConflictLock('int', false);
       } catch (err) {
         Logger.error(LAYER, 'Internal submission error:', err);
-        if (err && err.code === 'permission-denied') {
-          alert('Failed to submit reservation due to Firestore permissions. Please make sure the updated firestore.rules (settings/bookingId) has been published in Firebase Console.');
+        if (err && (err.status === 401 || err.code === 'unauthenticated')) {
+          handleRequesterSignedOut(false, 'Your session expired. Please sign in again to submit your reservation.');
+        } else if (err && err.code === 'account-inactive') {
+          handleRequesterSignedOut(true);
+        } else if (err && err.status === 409) {
+          runIntConflictCheck();
+          alert((err && err.message) || 'Schedule conflict detected. Please pick another date, time, or facility.');
         } else {
-          alert('Failed to submit reservation. Please make sure Firebase is configured correctly.');
+          alert((err && err.message) || 'Failed to submit reservation. Please review your details and try again.');
         }
       } finally {
         isIntSubmitting = false;
@@ -1138,7 +1245,7 @@
         BookingFormView.showError('extLoiFileError', 'Invalid file format. Please upload your Letter of Intent in PDF format (.pdf) only.');
         valid = false;
       } else if (loiFile.size > MAX_LOI_PDF_BYTES) {
-        BookingFormView.showError('extLoiFileError', 'PDF file size must be 700 KB or smaller so it can be stored in the system.');
+        BookingFormView.showError('extLoiFileError', 'PDF file size must be 5 MB or smaller.');
         valid = false;
       } else if (!(await hasPdfMagicBytes(loiFile))) {
         BookingFormView.showError('extLoiFileError', 'The selected file is not a valid PDF document (invalid %PDF header).');
@@ -1287,10 +1394,15 @@
         setSubmitConflictLock('ext', false);
       } catch (err) {
         Logger.error(LAYER, 'External submission error:', err);
-        if (err && err.code === 'permission-denied') {
-          alert('Failed to submit reservation due to Firestore permissions. Please make sure the updated firestore.rules (settings/bookingId) has been published in Firebase Console.');
+        if (err && (err.status === 401 || err.code === 'unauthenticated')) {
+          handleRequesterSignedOut(false, 'Your session expired. Please sign in again to submit your reservation.');
+        } else if (err && err.code === 'account-inactive') {
+          handleRequesterSignedOut(true);
+        } else if (err && err.status === 409) {
+          runExtConflictCheck();
+          alert((err && err.message) || 'Schedule conflict detected. Please pick another date, time, or facility.');
         } else {
-          alert('Failed to submit reservation. Please make sure Firebase is configured correctly.');
+          alert((err && err.message) || 'Failed to submit reservation. Please review your details and try again.');
         }
       } finally {
         isExtSubmitting = false;
@@ -1332,11 +1444,14 @@
       const emailOpenPdfNewTabBtn = document.getElementById('emailOpenPdfNewTabBtn');
       const emailPdfCopyNoteEl   = document.getElementById('emailPdfCopyNote');
 
-      // Switch page into dedicated PDF Form Download mode
+      // Switch page into dedicated PDF Form Download mode (no login required)
+      if (requesterAuthGate) requesterAuthGate.style.display = 'none';
+      if (requesterAccountBarWrap) requesterAccountBarWrap.style.display = 'none';
       if (userTypeToggleEl) userTypeToggleEl.style.display = 'none';
       if (internalForm) internalForm.style.display = 'none';
       if (externalForm) externalForm.style.display = 'none';
       if (receiptUploadSection) receiptUploadSection.style.display = 'none';
+      if (myBookingsSection) myBookingsSection.style.display = 'none';
       if (emailPdfSection) emailPdfSection.style.display = 'block';
       if (pageHeaderTitleEl) pageHeaderTitleEl.textContent = 'Download Official Booking Form';
       if (pageHeaderSubEl) pageHeaderSubEl.textContent = 'View or download your official San Isidro College Request for the Use of Facilities, Vehicles & Equipment PDF.';
@@ -1536,7 +1651,13 @@
         if (receiptDropZone) receiptDropZone.classList.remove('has-file');
       } catch (err) {
         Logger.error(LAYER, 'Receipt upload error:', err);
-        alert('Failed to upload receipt. Please try again. Error: ' + err.message);
+        if (err && (err.status === 401 || err.code === 'unauthenticated')) {
+          handleRequesterSignedOut(false, 'Your session expired. Please sign in again to upload your receipt.');
+        } else if (err && err.code === 'account-inactive') {
+          handleRequesterSignedOut(true);
+        } else {
+          alert((err && err.message) || 'Failed to upload receipt. Please try again.');
+        }
       } finally {
         isReceiptSubmitting = false;
         btn.disabled = false;
@@ -1554,5 +1675,512 @@
       });
     }
   });
+
+  // ============================================================
+  // REQUESTER AUTHENTICATION GATE, PROFILE AUTO-FILL & MY BOOKINGS
+  // ============================================================
+
+  function showRequesterAlert(message, type = 'error') {
+    if (!requesterAuthAlert) return;
+    if (!message) {
+      requesterAuthAlert.style.display = 'none';
+      requesterAuthAlert.textContent = '';
+      requesterAuthAlert.classList.remove('is-info', 'is-warning');
+      return;
+    }
+    requesterAuthAlert.textContent = message;
+    requesterAuthAlert.classList.remove('is-info', 'is-warning');
+    if (type === 'info') requesterAuthAlert.classList.add('is-info');
+    else if (type === 'warning') requesterAuthAlert.classList.add('is-warning');
+    requesterAuthAlert.style.display = 'block';
+  }
+
+  function switchAuthGateTab(tab) {
+    const isRegister = tab === 'register';
+    if (reqAuthTabLogin) {
+      reqAuthTabLogin.classList.toggle('active', !isRegister);
+      reqAuthTabLogin.setAttribute('aria-selected', String(!isRegister));
+    }
+    if (reqAuthTabRegister) {
+      reqAuthTabRegister.classList.toggle('active', isRegister);
+      reqAuthTabRegister.setAttribute('aria-selected', String(isRegister));
+    }
+    if (reqLoginPanel) reqLoginPanel.style.display = isRegister ? 'none' : 'block';
+    if (reqRegisterPanel) reqRegisterPanel.style.display = isRegister ? 'block' : 'none';
+    showRequesterAlert('');
+  }
+
+  if (reqAuthTabLogin) reqAuthTabLogin.addEventListener('click', () => switchAuthGateTab('login'));
+  if (reqAuthTabRegister) reqAuthTabRegister.addEventListener('click', () => switchAuthGateTab('register'));
+
+  if (reqToggleLoginPwdBtn && reqLoginPassword) {
+    reqToggleLoginPwdBtn.addEventListener('click', () => {
+      const isPwd = reqLoginPassword.type === 'password';
+      reqLoginPassword.type = isPwd ? 'text' : 'password';
+      reqToggleLoginPwdBtn.textContent = isPwd ? 'Hide' : 'Show';
+    });
+  }
+
+  if (reqRegContact) {
+    Utils.stripNonDigitsInput(reqRegContact);
+    reqRegContact.addEventListener('input', () => {
+      const cleaned = reqRegContact.value.replace(/\D+/g, '').slice(0, 11);
+      if (reqRegContact.value !== cleaned) reqRegContact.value = cleaned;
+    });
+  }
+
+  [reqRegFirstName, reqRegLastName, reqRegMiddleInitial, reqRegAgencyName, reqRegOfficeName, reqRegPosition].forEach(el => {
+    if (!el) return;
+    el.addEventListener('input', () => {
+      const upper = el.value.toUpperCase();
+      if (upper === el.value) return;
+      const start = el.selectionStart;
+      const end = el.selectionEnd;
+      el.value = upper;
+      try { el.setSelectionRange(start, end); } catch (_) {}
+    });
+  });
+
+  function populateRegOffices() {
+    if (!reqRegCollegeSchool || !reqRegOfficeGroup) return;
+    const cat = reqRegDepartment ? reqRegDepartment.value : '';
+    const isInternal = !reqRegType || reqRegType.value === 'Internal';
+    if (!isInternal || !cat) {
+      reqRegOfficeGroup.style.display = 'none';
+      reqRegCollegeSchool.innerHTML = '<option value="">Select Office / School</option>';
+      return;
+    }
+
+    const matches = (loadedDepartments || []).filter(d => d && d.status === 'Active' && d.category === cat && d.name);
+    if (matches.length === 0) {
+      reqRegOfficeGroup.style.display = 'none';
+      reqRegCollegeSchool.innerHTML = '<option value="">Select Office / School</option>';
+      return;
+    }
+
+    reqRegCollegeSchool.innerHTML = '<option value="">Select Office / School</option>' + matches
+      .map(d => `<option value="${Utils.escapeHtml(d.name)}" data-head-name="${Utils.escapeHtml(d.headName || '')}">${Utils.escapeHtml(d.name)}</option>`)
+      .join('');
+    reqRegOfficeGroup.style.display = 'block';
+  }
+
+  function updateRegTypeVisibility() {
+    const isExternal = reqRegType && reqRegType.value === 'External';
+    if (reqRegDeptGroup) reqRegDeptGroup.style.display = isExternal ? 'none' : 'block';
+    if (reqRegAgencyGroup) reqRegAgencyGroup.style.display = isExternal ? 'block' : 'none';
+    if (reqRegExtOfficeGroup) reqRegExtOfficeGroup.style.display = isExternal ? 'block' : 'none';
+    if (reqRegEmailHint) {
+      reqRegEmailHint.innerHTML = isExternal
+        ? 'Enter an active email address where your External booking updates and PDFs will be sent.'
+        : 'Internal accounts typically use <strong>@sic.edu.ph</strong> or <strong>@gmail.com</strong>.';
+    }
+    populateRegOffices();
+  }
+
+  if (reqRegType) reqRegType.addEventListener('change', updateRegTypeVisibility);
+  if (reqRegDepartment) reqRegDepartment.addEventListener('change', populateRegOffices);
+  updateRegTypeVisibility();
+
+  function applyRequesterDepartmentDefaults(requester) {
+    if (!requester) return;
+    const rp = requester.requesterProfile || {};
+    const intDeptEl = document.getElementById('intDepartment');
+    const savedParent = rp.parentDepartment || rp.department || '';
+    if (intDeptEl && savedParent && !intDeptEl.value) {
+      const hasOption = Array.from(intDeptEl.options).some(o => o.value === savedParent);
+      if (hasOption) {
+        intDeptEl.value = savedParent;
+        BookingFormView.updateIntDepartmentSchoolVisibility();
+      }
+    }
+    if (intCollegeSchoolEl && rp.collegeSchool && !intCollegeSchoolEl.value) {
+      const hasOfficeOpt = Array.from(intCollegeSchoolEl.options).some(o => o.value === rp.collegeSchool);
+      if (hasOfficeOpt) {
+        intCollegeSchoolEl.value = rp.collegeSchool;
+      }
+    }
+  }
+
+  function prefillRequesterFields(requester, forceResetDefaults = false) {
+    if (!requester) return;
+    const rp = requester.requesterProfile || {};
+
+    const setField = (id, value, force = false) => {
+      const el = document.getElementById(id);
+      if (!el || value === undefined || value === null) return;
+      const valStr = String(value);
+      if (force || !String(el.value || '').trim()) {
+        el.value = valStr;
+      }
+    };
+
+    const setLockedEmail = (id, email) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.value = String(email || '').trim();
+      el.readOnly = true;
+    };
+
+    setLockedEmail('intEmail', requester.email);
+    setLockedEmail('extEmail', requester.email);
+    setLockedEmail('receiptEmail', requester.email);
+
+    const mi = requester.middleInitial && requester.middleInitial !== 'N/A'
+      ? requester.middleInitial
+      : 'N/A';
+
+    setField('intFirstName', (requester.firstName || '').toUpperCase(), forceResetDefaults);
+    setField('intLastName', (requester.lastName || '').toUpperCase(), forceResetDefaults);
+    setField('intMiddleInitial', mi, forceResetDefaults);
+    setField('intContact', requester.contactNumber || '', forceResetDefaults);
+    if (requester.position && requester.position !== 'Internal Requester' && requester.position !== 'External Requester') {
+      setField('intPosition', requester.position.toUpperCase(), forceResetDefaults);
+      setField('extPosition', requester.position.toUpperCase(), forceResetDefaults);
+    }
+
+    setField('extFirstName', (requester.firstName || '').toUpperCase(), forceResetDefaults);
+    setField('extLastName', (requester.lastName || '').toUpperCase(), forceResetDefaults);
+    setField('extMiddleInitial', mi, forceResetDefaults);
+    setField('extContact', requester.contactNumber || '', forceResetDefaults);
+    if (rp.agencyName) setField('extAgencyName', String(rp.agencyName).toUpperCase(), forceResetDefaults);
+    if (rp.officeName) setField('extOfficeName', String(rp.officeName).toUpperCase(), forceResetDefaults);
+
+    applyRequesterDepartmentDefaults(requester);
+  }
+
+  function applyAuthenticatedRequester(requester, options = {}) {
+    const wasSignedOut = !currentRequester;
+    currentRequester = requester;
+    if (isEmailPdfMode) return;
+
+    if (requesterAuthGate) requesterAuthGate.style.display = 'none';
+    if (requesterAccountBarWrap) requesterAccountBarWrap.style.display = 'block';
+    if (userTypeToggleEl) userTypeToggleEl.style.display = 'flex';
+
+    const rp = requester.requesterProfile || {};
+    const reqType = rp.requesterType === 'External' ? 'External' : 'Internal';
+    if (reqBarTypeBadge) {
+      reqBarTypeBadge.textContent = reqType;
+      reqBarTypeBadge.className = `user-badge ${reqType === 'External' ? 'external' : 'internal'}`;
+    }
+    if (reqBarName) reqBarName.textContent = requester.fullName || requester.email || 'Requester';
+    if (reqBarEmail) reqBarEmail.textContent = requester.email || '';
+
+    prefillRequesterFields(requester, Boolean(options.forcePrefill));
+
+    if (options.autoSwitchTab && !hasExplicitTab && !userSelectedBookingTab) {
+      let targetTab = reqType === 'External' ? 'external' : 'internal';
+      if (prefillFacility && loadedFacilities.length > 0) {
+        const matchedFac = loadedFacilities.find(f => f.name === prefillFacility);
+        const vis = matchedFac ? Utils.normalizeFacilityVisibility(matchedFac.visibility) : 'both';
+        if (vis === 'external') targetTab = 'external';
+        else if (vis === 'internal') targetTab = 'internal';
+      }
+      switchBookingTab(targetTab);
+    } else if (wasSignedOut || options.autoSwitchTab) {
+      switchBookingTab(activeBookingTab);
+    }
+
+    if (prefillFacility) applyPrefillFacilityIfNeeded();
+  }
+
+  function handleRequesterSignedOut(revoked = false, customMsg = '') {
+    currentRequester = null;
+    if (isEmailPdfMode) return;
+
+    if (requesterAccountBarWrap) requesterAccountBarWrap.style.display = 'none';
+    if (userTypeToggleEl) userTypeToggleEl.style.display = 'none';
+    if (internalForm) internalForm.style.display = 'none';
+    if (externalForm) externalForm.style.display = 'none';
+    if (receiptUploadSection) receiptUploadSection.style.display = 'none';
+    if (myBookingsSection) myBookingsSection.style.display = 'none';
+    if (requesterAuthGate) requesterAuthGate.style.display = 'block';
+
+    if (revoked) {
+      showRequesterAlert('Your requester account has been deactivated by an administrator. Please contact the Facility-In-Charge.', 'warning');
+    } else if (customMsg) {
+      showRequesterAlert(customMsg, 'error');
+    }
+  }
+
+  async function loadMyBookings() {
+    if (!myBookingsBody || !currentRequester || !window.RequesterAuthModel) return;
+    myBookingsBody.innerHTML = '<p style="color:var(--gray-400); text-align:center; padding:var(--space-lg) 0;">Loading your reservations...</p>';
+
+    try {
+      const bookings = await RequesterAuthModel.getMyBookings();
+      if (!bookings || bookings.length === 0) {
+        myBookingsBody.innerHTML = `
+          <div class="my-bookings-empty">
+            <p style="margin-bottom:var(--space-sm); color:var(--gray-500); font-weight:600;">No reservations submitted under your account yet.</p>
+            <p style="font-size:0.86rem; color:var(--gray-400);">Switch to the Internal User or External User tab above to create your first reservation request.</p>
+          </div>
+        `;
+        return;
+      }
+
+      myBookingsBody.innerHTML = bookings.map(b => {
+        const refId      = Utils.escapeHtml(b.referenceId || b.id || '—');
+        const typeLabel  = b.userType === 'External' ? 'External' : 'Internal';
+        const typeClass  = typeLabel === 'External' ? 'external' : 'internal';
+        const locLabel   = Utils.escapeHtml(Utils.getBookingLocation(b, b.facility || '—'));
+        const sDate      = b.startDate || b.date || '';
+        const eDate      = b.endDate || sDate;
+        const dateText   = Utils.escapeHtml(Utils.formatDateRange(sDate, eDate) || '—');
+        const timeText   = Utils.escapeHtml(Utils.formatTimeRange12(b.startTime, b.endTime));
+        const purposeTxt = Utils.escapeHtml(b.purpose || '');
+        const statusRaw  = String(b.status || 'Pending');
+        const statusLbl  = Utils.escapeHtml(Utils.formatStatusLabel(statusRaw));
+        const badgeClass = statusRaw === 'Approved'
+          ? 'approved'
+          : (statusRaw === 'Rejected' ? 'rejected' : 'pending');
+
+        let extraHtml = '';
+        if (statusRaw === 'Approved' && b.assignedDriverName) {
+          extraHtml += `<div class="my-booking-note is-approved"><strong>Assigned Driver:</strong> ${Utils.escapeHtml(b.assignedDriverName)}${b.assignedDriverPhone ? ' (' + Utils.escapeHtml(b.assignedDriverPhone) + ')' : ''}</div>`;
+        }
+        if (statusRaw === 'Rejected' && b.denialReason) {
+          extraHtml += `<div class="my-booking-note is-rejected"><strong>Reason for Denial:</strong> ${Utils.escapeHtml(b.denialReason)}</div>`;
+        }
+
+        const safeId = Utils.escapeHtml(b.id);
+        let actionsHtml = '';
+        if (statusRaw === 'Pending Payment') {
+          actionsHtml += `<button type="button" class="btn btn-primary btn-sm my-booking-receipt-btn" data-ref="${refId}">Upload Receipt</button>`;
+        }
+        if (statusRaw === 'Approved') {
+          actionsHtml += `<button type="button" class="btn btn-outline btn-sm my-booking-pdf-btn" data-booking-id="${safeId}">Download Official PDF</button>`;
+        }
+
+        return `
+          <div class="my-booking-card">
+            <div class="my-booking-top">
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span class="my-booking-ref">${refId}</span>
+                <span class="user-badge ${typeClass}" style="font-size:0.72rem;">${typeLabel}</span>
+              </div>
+              <span class="status-badge ${badgeClass}"><span class="status-dot"></span> ${statusLbl}</span>
+            </div>
+            <div class="my-booking-meta">
+              <div><strong>Venue / Vehicle:</strong> ${locLabel}</div>
+              <div><strong>Schedule:</strong> ${dateText} &middot; ${timeText}</div>
+              ${purposeTxt ? `<div><strong>Purpose:</strong> ${purposeTxt}</div>` : ''}
+            </div>
+            ${extraHtml}
+            ${actionsHtml ? `<div class="my-booking-actions">${actionsHtml}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      window._myRequesterBookings = bookings;
+    } catch (err) {
+      Logger.warn(LAYER, 'Could not load My Bookings:', err);
+      if (err && (err.status === 401 || err.code === 'unauthenticated')) {
+        handleRequesterSignedOut(false, 'Please sign in to view your bookings.');
+        return;
+      }
+      myBookingsBody.innerHTML = `<p style="color:var(--danger); text-align:center; padding:var(--space-md) 0;">${Utils.escapeHtml((err && err.message) || 'Could not load your reservations right now. Please try again.')}</p>`;
+    }
+  }
+
+  if (myBookingsBody) {
+    myBookingsBody.addEventListener('click', (e) => {
+      const receiptBtn = e.target.closest('.my-booking-receipt-btn');
+      if (receiptBtn) {
+        const ref = receiptBtn.dataset.ref || '';
+        switchBookingTab('receipt', true);
+        const refInput = document.getElementById('receiptRefId');
+        const emailInput = document.getElementById('receiptEmail');
+        if (refInput && ref) refInput.value = ref;
+        if (emailInput && currentRequester) {
+          emailInput.value = currentRequester.email || '';
+          emailInput.readOnly = true;
+        }
+        if (receiptUploadSection) receiptUploadSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+
+      const pdfBtn = e.target.closest('.my-booking-pdf-btn');
+      if (pdfBtn) {
+        const bookingId = pdfBtn.dataset.bookingId;
+        const list = window._myRequesterBookings || [];
+        const match = list.find(item => String(item.id) === String(bookingId));
+        if (match && window.PdfService && typeof PdfService.downloadBookingPdf === 'function') {
+          PdfService.downloadBookingPdf(match);
+        }
+      }
+    });
+  }
+
+  if (refreshMyBookingsBtn) {
+    refreshMyBookingsBtn.addEventListener('click', () => loadMyBookings());
+  }
+
+  if (requesterLoginForm) {
+    requesterLoginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = reqLoginEmail ? reqLoginEmail.value.trim().toLowerCase() : '';
+      const password = reqLoginPassword ? reqLoginPassword.value : '';
+
+      if (!email || !Utils.isValidEmail(email)) {
+        showRequesterAlert('Please enter a valid email address.');
+        if (reqLoginEmail) reqLoginEmail.focus();
+        return;
+      }
+      if (!password) {
+        showRequesterAlert('Please enter your password.');
+        if (reqLoginPassword) reqLoginPassword.focus();
+        return;
+      }
+
+      showRequesterAlert('');
+      if (reqLoginSubmitBtn) {
+        reqLoginSubmitBtn.disabled = true;
+        reqLoginSubmitBtn.innerHTML = '<span class="spinner"></span> Signing In...';
+      }
+
+      try {
+        const user = await RequesterAuthModel.login(email, password);
+        if (user) {
+          applyAuthenticatedRequester(user, { autoSwitchTab: true, forcePrefill: true });
+          requesterLoginForm.reset();
+        }
+      } catch (err) {
+        showRequesterAlert((err && err.message) || 'Invalid email or password. Please try again.');
+      } finally {
+        if (reqLoginSubmitBtn) {
+          reqLoginSubmitBtn.disabled = false;
+          reqLoginSubmitBtn.innerHTML = 'Sign In &amp; Continue';
+        }
+      }
+    });
+  }
+
+  if (requesterRegisterForm) {
+    requesterRegisterForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const requesterType = reqRegType && reqRegType.value === 'External' ? 'External' : 'Internal';
+      const firstName     = reqRegFirstName ? reqRegFirstName.value.trim().toUpperCase() : '';
+      const lastName      = reqRegLastName ? reqRegLastName.value.trim().toUpperCase() : '';
+      const rawMi         = reqRegMiddleInitial ? reqRegMiddleInitial.value.trim().replace(/\.+$/, '') : '';
+      const middleInitial = Utils.orNA(rawMi);
+      const email         = reqRegEmail ? reqRegEmail.value.trim().toLowerCase() : '';
+      const contactNumber = reqRegContact ? reqRegContact.value.trim() : '';
+      const password      = reqRegPassword ? reqRegPassword.value : '';
+      const pwdConfirm    = reqRegPasswordConfirm ? reqRegPasswordConfirm.value : '';
+      const position      = reqRegPosition ? reqRegPosition.value.trim().toUpperCase() : '';
+
+      if (!firstName) { showRequesterAlert('Please enter your first name.'); if (reqRegFirstName) reqRegFirstName.focus(); return; }
+      if (!lastName)  { showRequesterAlert('Please enter your last name.'); if (reqRegLastName) reqRegLastName.focus(); return; }
+      if (!email || !Utils.isValidEmail(email)) { showRequesterAlert('Please enter a valid email address.'); if (reqRegEmail) reqRegEmail.focus(); return; }
+      if (!TESTING_MODE && requesterType === 'Internal' && !Utils.isAllowedInternalEmail(email)) {
+        showRequesterAlert('Internal requester accounts require an @sic.edu.ph or @gmail.com email address.');
+        if (reqRegEmail) reqRegEmail.focus();
+        return;
+      }
+      if (!Utils.isValidPhMobile(contactNumber)) {
+        showRequesterAlert('Contact number must be an 11-digit Philippine mobile number starting with 09 (e.g. 09171234567).');
+        if (reqRegContact) reqRegContact.focus();
+        return;
+      }
+      if (!password || password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+        showRequesterAlert('Password must be at least 8 characters and include at least one letter and one number.');
+        if (reqRegPassword) reqRegPassword.focus();
+        return;
+      }
+      if (password !== pwdConfirm) {
+        showRequesterAlert('Passwords do not match.');
+        if (reqRegPasswordConfirm) reqRegPasswordConfirm.focus();
+        return;
+      }
+
+      const payload = {
+        requesterType,
+        firstName,
+        lastName,
+        middleInitial,
+        email,
+        contactNumber,
+        password,
+        passwordConfirmation: pwdConfirm,
+        position
+      };
+
+      if (requesterType === 'Internal') {
+        const dept = reqRegDepartment ? reqRegDepartment.value : '';
+        const office = reqRegCollegeSchool ? reqRegCollegeSchool.value : '';
+        let officeHead = '';
+        if (reqRegCollegeSchool && reqRegCollegeSchool.selectedIndex >= 0) {
+          const opt = reqRegCollegeSchool.options[reqRegCollegeSchool.selectedIndex];
+          officeHead = opt && opt.dataset ? String(opt.dataset.headName || '').trim().toUpperCase() : '';
+        }
+        if (dept) {
+          payload.parentDepartment = dept;
+          payload.department = office || dept;
+        }
+        if (office) payload.collegeSchool = office;
+        if (officeHead) payload.officeHead = officeHead;
+      } else {
+        const agencyName = reqRegAgencyName ? reqRegAgencyName.value.trim().toUpperCase() : '';
+        const officeName = reqRegOfficeName ? reqRegOfficeName.value.trim().toUpperCase() : '';
+        if (agencyName) payload.agencyName = agencyName;
+        if (officeName) payload.officeName = officeName;
+      }
+
+      showRequesterAlert('');
+      if (reqRegisterSubmitBtn) {
+        reqRegisterSubmitBtn.disabled = true;
+        reqRegisterSubmitBtn.innerHTML = '<span class="spinner"></span> Creating Account...';
+      }
+
+      try {
+        const user = await RequesterAuthModel.register(payload);
+        if (user) {
+          requesterRegisterForm.reset();
+          updateRegTypeVisibility();
+          applyAuthenticatedRequester(user, { autoSwitchTab: true, forcePrefill: true });
+        }
+      } catch (err) {
+        showRequesterAlert((err && err.message) || 'Could not register account. Please review your details and try again.');
+      } finally {
+        if (reqRegisterSubmitBtn) {
+          reqRegisterSubmitBtn.disabled = false;
+          reqRegisterSubmitBtn.innerHTML = 'Create Account &amp; Continue';
+        }
+      }
+    });
+  }
+
+  if (reqSignOutBtn) {
+    reqSignOutBtn.addEventListener('click', async () => {
+      reqSignOutBtn.disabled = true;
+      try {
+        await RequesterAuthModel.logout();
+      } finally {
+        reqSignOutBtn.disabled = false;
+        userSelectedBookingTab = false;
+        handleRequesterSignedOut(false);
+        showRequesterAlert('You have signed out of your requester account.', 'info');
+      }
+    });
+  }
+
+  window.addEventListener('sic:requester-revoked', () => {
+    handleRequesterSignedOut(true);
+  });
+
+  if (!isEmailPdfMode && window.RequesterAuthModel) {
+    RequesterAuthModel.listenSession((user, meta = {}) => {
+      if (meta && meta.revoked) {
+        handleRequesterSignedOut(true);
+        return;
+      }
+      if (user) {
+        applyAuthenticatedRequester(user, { autoSwitchTab: !currentRequester });
+      } else {
+        handleRequesterSignedOut(false);
+      }
+    });
+  }
 })();
 

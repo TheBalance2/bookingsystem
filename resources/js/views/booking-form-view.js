@@ -3,7 +3,7 @@
    View Layer (js/views/booking-form-view.js)
    Handles DOM updates, field error highlighting, dynamic option
    rendering, and conditional field visibility on booking.html.
-   Never calls Firestore directly.
+   Never calls API endpoints directly.
    ============================================================ */
 
 (function () {

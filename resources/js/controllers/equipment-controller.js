@@ -130,7 +130,7 @@
         window.closeEquipmentModal();
       } catch (err) {
         Logger.error(LAYER, 'Equipment save error:', err);
-        UiView.showToast('error', 'Error', 'Failed to save equipment. Please publish updated firestore.rules and try again.');
+        UiView.showToast('error', 'Error', (err && err.message) || 'Failed to save equipment. Please try again.');
       } finally {
         if (submitBtn) {
           submitBtn.innerHTML = 'Save Equipment';

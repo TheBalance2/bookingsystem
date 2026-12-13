@@ -2,7 +2,7 @@
    UI View Helpers — San Isidro College Reservation System
    View Layer (js/views/ui-view.js)
    Handles shared toast alerts, modal open/close, and receipt
-   image viewer window. Never touches Firestore.
+   image viewer window. Never touches backend APIs directly.
    ============================================================ */
 
 (function () {

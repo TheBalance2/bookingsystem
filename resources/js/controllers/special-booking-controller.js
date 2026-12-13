@@ -467,11 +467,7 @@
         document.querySelectorAll('#specialBookingForm .eq-qty').forEach(q => q.style.display = 'none');
       } catch (err) {
         Logger.error(LAYER, 'Special booking error:', err);
-        if (err && err.code === 'permission-denied') {
-          UiView.showToast('error', 'Permission Denied', 'Please publish the updated firestore.rules (settings/bookingId) in Firebase Console.');
-        } else {
-          UiView.showToast('error', 'Error', 'Failed to create special booking.');
-        }
+        UiView.showToast('error', 'Error', (err && err.message) || 'Failed to create special booking.');
       } finally {
         isSbSubmitting = false;
         btn.innerHTML = 'Submit Special Booking';

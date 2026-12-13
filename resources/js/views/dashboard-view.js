@@ -2,7 +2,7 @@
    Dashboard View — San Isidro College Reservation System
    View Layer (js/views/dashboard-view.js)
    Renders stats cards, filter dropdowns, bookings table, and
-   booking details modal on dashboard.html. Never calls Firestore.
+   booking details modal on dashboard.html. Never calls API endpoints directly.
    ============================================================ */
 
 (function () {

@@ -461,8 +461,8 @@
     try {
       const notif = new Notification(title, {
         body: body,
-        icon: 'images/sic-header-logo.png',
-        badge: 'images/sic-header-logo.png',
+        icon: window.ApiClient ? ApiClient.url('images/sic-header-logo.png') : 'images/sic-header-logo.png',
+        badge: window.ApiClient ? ApiClient.url('images/sic-header-logo.png') : 'images/sic-header-logo.png',
         tag: booking.id || `sic-booking-${Date.now()}`,
         renotify: true
       });
@@ -534,7 +534,7 @@
     }
   }
 
-  // ---------- Firestore Snapshot Diffing ----------
+  // ---------- Poll Snapshot Diffing ----------
   function processSnapshot(snapshot) {
     if (!snapshot) return;
 
