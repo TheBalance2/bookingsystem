@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Mail\RequesterVerificationMail;
 use App\Models\ActivityLog;
+use App\Models\Setting;
 use App\Models\User;
 use Database\Seeders\SicDefaultDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -176,5 +177,50 @@ class RequesterEmailVerificationTest extends TestCase
         }
 
         Mail::assertSentCount(2);
+    }
+
+    public function test_verification_email_uses_fic_contact_email_setting_and_503_resend_failure_clears_cooldown(): void
+    {
+        Mail::fake();
+        Setting::putValue('signatories', [
+            'ficContactEmail' => 'custom-fic@sic.edu.ph',
+        ]);
+
+        $this->postJson('/api/requester/register', [
+            'requesterType' => 'Internal',
+            'firstName' => 'Ana',
+            'lastName' => 'Cruz',
+            'email' => 'ana.fic@sic.edu.ph',
+            'contactNumber' => '09171112233',
+            'password' => 'SecurePass123',
+            'passwordConfirmation' => 'SecurePass123',
+        ])->assertCreated();
+
+        Mail::assertSent(RequesterVerificationMail::class, function (RequesterVerificationMail $mail): bool {
+            return $mail->hasTo('ana.fic@sic.edu.ph')
+                && $mail->contactEmail === 'custom-fic@sic.edu.ph'
+                && $mail->hasReplyTo('custom-fic@sic.edu.ph');
+        });
+
+        // Simulate transient SMTP failure on resend -> must return 503 AND clear cooldown so immediate retry works
+        $mailFake = Mail::getFacadeRoot();
+        Mail::shouldReceive('to')
+            ->once()
+            ->with('ana.fic@sic.edu.ph')
+            ->andThrow(new \RuntimeException('SMTP connection refused'));
+
+        $this->postJson('/api/requester/resend-verification', [
+            'email' => 'ana.fic@sic.edu.ph',
+        ])->assertStatus(503)
+            ->assertJsonPath('code', 'mail-send-failed');
+
+        // Immediate retry once SMTP recovers must succeed (200 OK, NOT 429)
+        Mail::swap($mailFake);
+        $this->postJson('/api/requester/resend-verification', [
+            'email' => 'ana.fic@sic.edu.ph',
+        ])->assertOk()
+            ->assertJsonPath('ok', true);
+
+        Mail::assertSent(RequesterVerificationMail::class, 2);
     }
 }

@@ -980,6 +980,6 @@
        ============================================================ -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
-  <script src="{{ asset('dist/booking.min.js?v=31') }}"></script>
+  <script src="{{ asset('dist/booking.min.js?v=32') }}"></script>
 </body>
 </html>

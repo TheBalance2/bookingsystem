@@ -2016,9 +2016,9 @@
     "semantic_hash": ""
   },
   "resources/js/controllers/booking-controller.js": {
-    "mtime": 1797139524.587139,
-    "seen": 1797139661.3224697,
-    "ast_hash": "07241936843c6f7e0f5897fc5e82d1af",
+    "mtime": 1797140055.6659932,
+    "seen": 1797140109.0295992,
+    "ast_hash": "8ff6b95ff010e1e17a29ca1557e3d8db",
     "semantic_hash": ""
   },
   "resources/js/controllers/calendar-controller.js": {
@@ -10032,9 +10032,9 @@
     "semantic_hash": ""
   },
   "app/Http/Controllers/RequesterAuthController.php": {
-    "mtime": 1797139325.7999568,
-    "seen": 1797139661.3071501,
-    "ast_hash": "879c55ef7399a24a348f6996a3ae326d",
+    "mtime": 1797140055.2964776,
+    "seen": 1797140109.0104544,
+    "ast_hash": "cbe6704535208f67a187bfa62c11c796",
     "semantic_hash": ""
   },
   "app/Http/Middleware/EnsureActiveRequester.php": {
@@ -10182,9 +10182,9 @@
     "semantic_hash": ""
   },
   "resources/views/booking.blade.php": {
-    "mtime": 1797139572.3464048,
-    "seen": 1797139661.3350282,
-    "ast_hash": "b9b84a15ddd04bd46e6a30f869dd0ab6",
+    "mtime": 1797140055.889817,
+    "seen": 1797140109.041845,
+    "ast_hash": "76e7e1de38e0d7086e5bc18706d08ab6",
     "semantic_hash": ""
   },
   "resources/views/dashboard.blade.php": {
@@ -10212,21 +10212,21 @@
     "semantic_hash": ""
   },
   "resources/js/controllers/portal-controller.js": {
-    "mtime": 1797139524.5438416,
-    "seen": 1797139661.32521,
-    "ast_hash": "a62f00bca86c9f5c9e559bae873f1712",
+    "mtime": 1797140055.4790921,
+    "seen": 1797140109.0312746,
+    "ast_hash": "bd7b5633494dff84c919fa3aadfd5fd9",
     "semantic_hash": ""
   },
   "resources/views/portal.blade.php": {
-    "mtime": 1797139572.1811752,
-    "seen": 1797139661.3353553,
-    "ast_hash": "d6c7709cb064c38685caa1b90076c5fc",
+    "mtime": 1797140055.848626,
+    "seen": 1797140109.0429578,
+    "ast_hash": "24c505540928bbb26ca10110cf248551",
     "semantic_hash": ""
   },
   "tests/Feature/RequesterPortalTest.php": {
-    "mtime": 1797139435.0848129,
-    "seen": 1797139661.3385348,
-    "ast_hash": "f23d06a1a9be16686779d25ad0fbb866",
+    "mtime": 1797140027.036605,
+    "seen": 1797140109.0473897,
+    "ast_hash": "93c111b36b4fbd6f9266a5f6714e7654",
     "semantic_hash": ""
   },
   "docs/superpowers/plans/2026-12-13-requester-portal.md": {
@@ -10266,9 +10266,9 @@
     "semantic_hash": ""
   },
   "tests/Feature/RequesterEmailVerificationTest.php": {
-    "mtime": 1797139236.159796,
-    "seen": 1797139661.3385327,
-    "ast_hash": "5b4e914ecf03ab1ff7fb20c32baa6cfb",
+    "mtime": 1797140026.9760334,
+    "seen": 1797140109.047387,
+    "ast_hash": "c84f7fd5b0ea0d2593573d1820d3929a",
     "semantic_hash": ""
   },
   "docs/superpowers/plans/2026-12-13-requester-email-verification.md": {

@@ -230,6 +230,7 @@ class RequesterPortalTest extends TestCase
             $this->assertStringContainsString('requiresVerification', $controllerJs);
             $this->assertStringContainsString('email-unverified', $controllerJs);
             $this->assertStringContainsString('RequesterAuthModel.resendVerification', $controllerJs);
+            $this->assertStringContainsString('resetModalResendState()', $controllerJs);
         }
 
         $this->assertStringContainsString("urlParams.get('verified')", $portalJs);

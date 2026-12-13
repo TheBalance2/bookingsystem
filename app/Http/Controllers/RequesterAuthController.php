@@ -379,6 +379,8 @@ class RequesterAuthController extends Controller
         if ($user && $user->isRequester() && $user->isActive() && ! $user->hasVerifiedEmail()) {
             $sent = $this->sendVerificationEmail($user);
             if (! $sent) {
+                RateLimiter::clear($resendKey);
+
                 return response()->json([
                     'code' => 'mail-send-failed',
                     'message' => 'Unable to send the verification email right now. Please try again in a minute or contact the Facility-In-Charge.',
@@ -526,9 +528,10 @@ class RequesterAuthController extends Controller
             );
 
             $signatories = Setting::getValue('signatories', []);
-            $contactEmail = is_array($signatories) && ! empty($signatories['contactEmail'])
-                ? (string) $signatories['contactEmail']
-                : 'rgantalao@sic.edu.ph';
+            $rawContact = is_array($signatories)
+                ? trim((string) ($signatories['ficContactEmail'] ?? $signatories['contactEmail'] ?? ''))
+                : '';
+            $contactEmail = $rawContact !== '' ? $rawContact : 'rgantalao@sic.edu.ph';
 
             Mail::to($user->email)->send(new RequesterVerificationMail(
                 recipientName: $user->full_name ?: $user->first_name ?: 'Requester',

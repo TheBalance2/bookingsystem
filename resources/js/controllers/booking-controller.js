@@ -1800,15 +1800,27 @@
     else inlineResendTimer = timer;
   }
 
+  function resetModalResendState() {
+    if (modalResendTimer) {
+      clearInterval(modalResendTimer);
+      modalResendTimer = null;
+    }
+    if (regSuccessResendBtn) {
+      regSuccessResendBtn.disabled = false;
+      regSuccessResendBtn.textContent = 'Resend Verification Email';
+    }
+    showRegModalResendStatus('', false);
+  }
+
   function openBookingRegSuccessModal(email, regResult) {
     pendingVerificationEmail = String(email || '').trim().toLowerCase();
+    resetModalResendState();
     if (regSuccessEmailEl) regSuccessEmailEl.textContent = pendingVerificationEmail || '—';
     if (regSuccessMessageEl) {
       regSuccessMessageEl.textContent = (regResult && regResult.emailSent === false)
         ? 'Your account was created, but we could not send the verification email right now. Please click Resend Verification Email shortly.'
         : 'We sent an email verification link to your inbox. Please verify your email address before signing in.';
     }
-    showRegModalResendStatus('', false);
     if (regSuccessModal) regSuccessModal.classList.add('visible');
   }
 
