@@ -2363,6 +2363,260 @@ body:not(.role-fic) .fic-only {
   justify-content: flex-end;
 }
 
+.dm-card-full {
+  margin-bottom: 1.25rem;
+  height: auto;
+}
+
+.dm-card-head-split {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.dm-card-head-split .dm-card-title-row {
+  flex: 1 1 420px;
+}
+
+.dm-card-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.dm-backup-schedule-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  gap: 0.85rem;
+  align-items: end;
+}
+
+.dm-backup-schedule-grid .form-group {
+  margin-bottom: 0;
+  min-width: 0;
+}
+
+.dm-backup-schedule-actions {
+  display: flex;
+  align-items: flex-end;
+}
+
+.dm-backup-schedule-actions .btn {
+  min-height: 46px;
+  white-space: nowrap;
+}
+
+.dm-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem 1.15rem;
+}
+
+.dm-meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dm-meta-label {
+  font-size: 0.71rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--gray-400);
+}
+
+.dm-meta-value {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--navy);
+  font-variant-numeric: tabular-nums;
+  word-break: break-word;
+}
+
+.dm-meta-sub {
+  font-size: 0.75rem;
+  color: var(--gray-400);
+}
+
+.dm-meta-error {
+  margin-top: 0.7rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid rgba(185, 28, 28, 0.22);
+  color: var(--danger);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.dm-preview-table-header-flex {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.dm-trigger-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.71rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.dm-trigger-auto {
+  background: var(--info-light);
+  color: #1e40af;
+  border-color: rgba(29, 78, 216, 0.22);
+}
+
+.dm-trigger-manual {
+  background: var(--success-light);
+  color: #166534;
+  border-color: rgba(21, 128, 61, 0.22);
+}
+
+.dm-trigger-pre-restore {
+  background: var(--warning-light);
+  color: #92400e;
+  border-color: rgba(180, 83, 9, 0.26);
+}
+
+.dm-backup-filename {
+  font-family: var(--font-mono);
+  font-size: 0.79rem;
+  font-weight: 600;
+  color: var(--navy);
+  word-break: break-all;
+}
+
+.dm-backup-subtext {
+  font-size: 0.75rem;
+  color: var(--gray-400);
+  margin-top: 2px;
+}
+
+.dm-table-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.dm-row-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--gray-200);
+  background: var(--white);
+  color: var(--navy);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.dm-row-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.dm-row-btn--download:hover:not(:disabled) {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: var(--white);
+}
+
+.dm-row-btn--restore {
+  background: var(--warning-light);
+  border-color: rgba(180, 83, 9, 0.26);
+  color: #92400e;
+}
+
+.dm-row-btn--restore:hover:not(:disabled) {
+  background: var(--gold-dark);
+  border-color: var(--gold-dark);
+  color: var(--white);
+}
+
+.dm-row-btn--delete {
+  background: var(--danger-light);
+  border-color: rgba(185, 28, 28, 0.24);
+  color: var(--danger);
+}
+
+.dm-row-btn--delete:hover:not(:disabled) {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--white);
+}
+
+.sys-restore-modal {
+  max-width: 560px;
+  text-align: left;
+}
+
+.sys-restore-warning {
+  border: 1px solid rgba(185, 28, 28, 0.28);
+  background: var(--danger-light);
+  border-radius: var(--radius-md);
+  padding: 0.85rem 1rem;
+  margin-bottom: var(--space-md);
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: #7f1d1d;
+}
+
+.sys-restore-summary {
+  margin-bottom: var(--space-md);
+}
+
+.sys-restore-error {
+  margin-top: 0.35rem;
+  padding: 0.6rem 0.85rem;
+  border-radius: var(--radius-sm);
+  background: var(--danger-light);
+  border: 1px solid rgba(185, 28, 28, 0.25);
+  color: var(--danger);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.sys-restore-footer {
+  display: flex;
+  gap: var(--space-sm);
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: var(--space-lg);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--gray-100);
+}
+
+@media (max-width: 1100px) {
+  .dm-backup-schedule-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dm-backup-schedule-actions {
+    grid-column: 1 / -1;
+  }
+  .dm-backup-schedule-actions .btn {
+    width: 100%;
+  }
+}
+
 @media (max-width: 992px) {
   .dm-grid {
     grid-template-columns: 1fr;
@@ -2370,9 +2624,15 @@ body:not(.role-fic) .fic-only {
   .dm-danger-controls-grid {
     grid-template-columns: 1fr;
   }
+  .dm-meta-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 576px) {
+  .dm-backup-schedule-grid {
+    grid-template-columns: 1fr;
+  }
   .dm-form-row {
     grid-template-columns: 1fr;
   }

@@ -25,6 +25,37 @@
   const downloadBackupExcelBtn = document.getElementById('downloadBackupExcelBtn');
   const downloadBackupJsonBtn  = document.getElementById('downloadBackupJsonBtn');
 
+  // ---- Full-System Backup & Restore DOM ----
+  const sysBackupEnabledSelect      = document.getElementById('sysBackupEnabledSelect');
+  const sysBackupFrequencySelect    = document.getElementById('sysBackupFrequencySelect');
+  const sysBackupHourSelect         = document.getElementById('sysBackupHourSelect');
+  const sysBackupRetentionInput     = document.getElementById('sysBackupRetentionInput');
+  const saveSystemBackupSettingsBtn = document.getElementById('saveSystemBackupSettingsBtn');
+  const runSystemBackupNowBtn       = document.getElementById('runSystemBackupNowBtn');
+  const sysBackupStatusBadge        = document.getElementById('sysBackupStatusBadge');
+  const sysBackupMetaStrip          = document.getElementById('sysBackupMetaStrip');
+  const sysBackupCountBadge         = document.getElementById('sysBackupCountBadge');
+  const systemBackupsTableBody      = document.getElementById('systemBackupsTableBody');
+  const restoreMaxUploadHint        = document.getElementById('restoreMaxUploadHint');
+
+  const systemRestoreModal          = document.getElementById('systemRestoreModal');
+  const sysRestoreSummaryBox        = document.getElementById('sysRestoreSummaryBox');
+  const systemRestoreForm           = document.getElementById('systemRestoreForm');
+  const sysRestoreConfirmInput      = document.getElementById('sysRestoreConfirmInput');
+  const sysRestorePasswordInput     = document.getElementById('sysRestorePasswordInput');
+  const sysRestoreError             = document.getElementById('sysRestoreError');
+  const sysRestoreCancelBtn         = document.getElementById('sysRestoreCancelBtn');
+  const sysRestoreSubmitBtn         = document.getElementById('sysRestoreSubmitBtn');
+
+  let systemMaxUploadBytes          = 50 * 1024 * 1024;
+  let lastSystemBackupsLoadedAt     = 0;
+  let systemBackupsInFlight         = null;
+  let scheduleFormDirty             = false;
+  let lastSystemConfig              = null;
+  let lastSystemStats               = null;
+  let pendingSystemRestore          = null;
+  let isRestoringSystem             = false;
+
   // ---- Restore DOM ----
   const restoreJsonFileInput   = document.getElementById('restoreJsonFileInput');
   const restoreJsonDropzone    = document.getElementById('restoreJsonDropzone');
@@ -32,6 +63,9 @@
   const restorePreviewBox      = document.getElementById('restorePreviewBox');
   const confirmRestoreJsonBtn  = document.getElementById('confirmRestoreJsonBtn');
   let parsedRestoreItems       = [];
+  let restoreFileMode          = 'none'; // 'none' | 'zip' | 'json'
+  let selectedZipFile          = null;
+  let inspectedZipPreview      = null;
 
   // ---- Yearly Archiving & Denied Retention DOM ----
   const archiveYearSelect        = document.getElementById('archiveYearSelect');
@@ -288,14 +322,578 @@
     });
   }
 
-  // ---- Restore from JSON Backup ----
-  const MAX_BACKUP_JSON_BYTES = 10 * 1024 * 1024; // 10 MB limit
+  // ---- Full-System Automatic Backups & Restore Helpers ----
+  function formatBytes(bytes) {
+    const n = Number(bytes);
+    if (!Number.isFinite(n) || n <= 0) return '0 B';
+    const units = ['B', 'KB', 'MB', 'GB'];
+    let val = n;
+    let idx = 0;
+    while (val >= 1024 && idx < units.length - 1) {
+      val /= 1024;
+      idx++;
+    }
+    const decimals = idx === 0 ? 0 : (val >= 10 ? 1 : 2);
+    return `${parseFloat(val.toFixed(decimals))} ${units[idx]}`;
+  }
+
+  function formatDateTimePht(isoStr) {
+    if (!isoStr) return '—';
+    const d = new Date(isoStr);
+    if (Number.isNaN(d.getTime())) return String(isoStr);
+    try {
+      return d.toLocaleString('en-PH', {
+        timeZone: 'Asia/Manila',
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit'
+      }) + ' PHT';
+    } catch (_) {
+      return d.toLocaleString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit'
+      });
+    }
+  }
+
+  function formatTriggerLabel(trigger) {
+    const t = String(trigger || '').trim().toLowerCase();
+    if (t === 'auto') return 'Auto';
+    if (t === 'pre-restore') return 'Pre-Restore';
+    return 'Manual';
+  }
+
+  function getTriggerBadgeClass(trigger) {
+    const t = String(trigger || '').trim().toLowerCase();
+    if (t === 'auto') return 'dm-trigger-auto';
+    if (t === 'pre-restore') return 'dm-trigger-pre-restore';
+    return 'dm-trigger-manual';
+  }
+
+  function summarizeTableGroups(tables) {
+    const t = tables && typeof tables === 'object' ? tables : {};
+    const num = (key) => Number(t[key]) || 0;
+    return {
+      users:      num('users') + num('requester_profiles'),
+      catalog:    num('facilities') + num('facility_images') + num('classrooms') + num('vehicles') + num('drivers') + num('departments') + num('equipments'),
+      bookings:   num('bookings'),
+      bookingAll: num('bookings') + num('booking_vehicles') + num('booking_equipments'),
+      logsConfig: num('settings') + num('activity_logs')
+    };
+  }
+
+  function resetRestoreDropzoneState() {
+    parsedRestoreItems = [];
+    restoreFileMode = 'none';
+    selectedZipFile = null;
+    inspectedZipPreview = null;
+    if (restoreJsonFileInput) restoreJsonFileInput.value = '';
+    if (restoreJsonFileNameLbl) restoreJsonFileNameLbl.textContent = 'No backup file selected';
+    if (restoreJsonDropzone) restoreJsonDropzone.classList.remove('has-file');
+    if (restorePreviewBox) {
+      restorePreviewBox.style.display = 'none';
+      restorePreviewBox.innerHTML = '';
+    }
+    if (confirmRestoreJsonBtn) {
+      confirmRestoreJsonBtn.innerHTML = 'Restore Bookings';
+      confirmRestoreJsonBtn.classList.remove('loading');
+      confirmRestoreJsonBtn.disabled = true;
+    }
+  }
+
+  function renderSystemBackupStatusAndMeta(config, nextScheduledAt, stats) {
+    const cfg = config || {};
+    const st  = stats || { totalCount: 0, totalBytes: 0, autoCount: 0, manualCount: 0, preRestoreCount: 0 };
+    const isEnabled = Boolean(cfg.enabled);
+
+    if (sysBackupStatusBadge) {
+      sysBackupStatusBadge.className = 'status-badge ' + (isEnabled ? 'approved' : 'pending');
+      sysBackupStatusBadge.innerHTML = `<span class="status-dot"></span> ${isEnabled ? 'Auto-Backup: Active' : 'Auto-Backup: Paused'}`;
+    }
+
+    if (sysBackupMetaStrip) {
+      const lastBackupText = cfg.lastBackupAt
+        ? `${formatDateTimePht(cfg.lastBackupAt)} (${formatTriggerLabel(cfg.lastBackupTrigger)})`
+        : 'No backups created yet';
+      const nextRunText = isEnabled
+        ? (nextScheduledAt ? formatDateTimePht(nextScheduledAt) : 'Scheduled')
+        : 'Paused (Manual Only)';
+      const storageText = `${formatBytes(st.totalBytes || 0)} across ${Number(st.totalCount || 0)} archive(s)`;
+      const breakdownText = `Auto: ${Number(st.autoCount || 0)} · Manual: ${Number(st.manualCount || 0)} · Pre-Restore: ${Number(st.preRestoreCount || 0)}`;
+
+      let errorHtml = '';
+      if (cfg.lastAutoStatus === 'failed' && cfg.lastAutoError) {
+        const failedAt = cfg.lastAutoAttemptAt ? ` (${formatDateTimePht(cfg.lastAutoAttemptAt)})` : '';
+        errorHtml = `<div class="dm-meta-error">Last automatic backup failed${Utils.escapeHtml(failedAt)}: ${Utils.escapeHtml(cfg.lastAutoError)}</div>`;
+      }
+
+      sysBackupMetaStrip.innerHTML = `
+        <div class="dm-meta-grid">
+          <div class="dm-meta-item">
+            <span class="dm-meta-label">Last Backup</span>
+            <span class="dm-meta-value">${Utils.escapeHtml(lastBackupText)}</span>
+          </div>
+          <div class="dm-meta-item">
+            <span class="dm-meta-label">Next Scheduled Auto Run</span>
+            <span class="dm-meta-value">${Utils.escapeHtml(nextRunText)}</span>
+          </div>
+          <div class="dm-meta-item">
+            <span class="dm-meta-label">Total Storage Used</span>
+            <span class="dm-meta-value">${Utils.escapeHtml(storageText)}</span>
+            <span class="dm-meta-sub">${Utils.escapeHtml(breakdownText)}</span>
+          </div>
+        </div>
+        ${errorHtml}
+      `;
+    }
+  }
+
+  function renderSystemBackupsTable(backups) {
+    const list = Array.isArray(backups) ? backups : [];
+    if (sysBackupCountBadge) {
+      sysBackupCountBadge.textContent = `${list.length} archive${list.length === 1 ? '' : 's'}`;
+    }
+    if (!systemBackupsTableBody) return;
+
+    if (list.length === 0) {
+      systemBackupsTableBody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--gray-400); padding:18px;">No full-system backups saved yet. Click <strong>Run Full Backup Now</strong> to create your first snapshot.</td></tr>';
+      return;
+    }
+
+    systemBackupsTableBody.innerHTML = list.map(b => {
+      const safeFilename = Utils.escapeHtml(b.filename || '');
+      const createdText  = Utils.escapeHtml(formatDateTimePht(b.createdAt));
+      const actorText    = b.createdBy ? ` &bull; ${Utils.escapeHtml(b.createdBy)}` : '';
+      const triggerLabel = Utils.escapeHtml(formatTriggerLabel(b.trigger));
+      const triggerClass = getTriggerBadgeClass(b.trigger);
+      const totalRecords = Number(b.totalRecords || 0);
+      const filesObj     = b.files || {};
+      const totalFiles   = (Number(filesObj.publicCount) || 0) + (Number(filesObj.privateCount) || 0);
+      const contentsText = `${totalRecords} record${totalRecords === 1 ? '' : 's'} &middot; ${totalFiles} file${totalFiles === 1 ? '' : 's'}`;
+      const sizeText     = Utils.escapeHtml(formatBytes(b.sizeBytes || 0));
+
+      return `
+        <tr>
+          <td>
+            <div class="dm-backup-filename">${safeFilename}</div>
+            <div class="dm-backup-subtext">${createdText}${actorText}</div>
+          </td>
+          <td>
+            <span class="dm-trigger-badge ${triggerClass}">${triggerLabel}</span>
+          </td>
+          <td style="font-variant-numeric:tabular-nums; white-space:nowrap;">${contentsText}</td>
+          <td style="font-variant-numeric:tabular-nums; white-space:nowrap;">${sizeText}</td>
+          <td>
+            <div class="dm-table-actions">
+              <button type="button" class="dm-row-btn dm-row-btn--download" data-action="download" data-filename="${safeFilename}">Download</button>
+              <button type="button" class="dm-row-btn dm-row-btn--restore" data-action="restore" data-filename="${safeFilename}">Restore</button>
+              <button type="button" class="dm-row-btn dm-row-btn--delete" data-action="delete" data-filename="${safeFilename}">Delete</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function applySystemBackupsResponse(res, { syncInputs = false } = {}) {
+    if (!res || typeof res !== 'object') return;
+    const cfg = res.config || {};
+    const stats = res.stats || {};
+    lastSystemConfig = cfg;
+    lastSystemStats  = stats;
+
+    if (res.serverLimits && Number(res.serverLimits.maxUploadBytes) > 0) {
+      systemMaxUploadBytes = Number(res.serverLimits.maxUploadBytes);
+    }
+    if (restoreMaxUploadHint) {
+      restoreMaxUploadHint.textContent = `max ${formatBytes(systemMaxUploadBytes)}`;
+    }
+
+    if (syncInputs || !scheduleFormDirty) {
+      if (sysBackupEnabledSelect)   sysBackupEnabledSelect.value   = cfg.enabled ? '1' : '0';
+      if (sysBackupFrequencySelect) sysBackupFrequencySelect.value = cfg.frequency || 'daily';
+      if (sysBackupHourSelect)      sysBackupHourSelect.value      = String(Number.isFinite(Number(cfg.runHour)) ? Number(cfg.runHour) : 2);
+      if (sysBackupRetentionInput)  sysBackupRetentionInput.value  = String(Number.isFinite(Number(cfg.retentionCount)) ? Number(cfg.retentionCount) : 14);
+      scheduleFormDirty = false;
+    }
+
+    renderSystemBackupStatusAndMeta(cfg, res.nextScheduledAt || null, stats);
+    renderSystemBackupsTable(res.backups || []);
+  }
+
+  async function loadSystemBackups({ force = false, syncInputs = false } = {}) {
+    if (!window.BackupModel || typeof BackupModel.list !== 'function') return;
+    if (window.Session && typeof Session.isAdmin === 'function' && !Session.isAdmin()) return;
+
+    const nowMs = Date.now();
+    if (!force && lastSystemBackupsLoadedAt > 0 && (nowMs - lastSystemBackupsLoadedAt) < 25000) {
+      return;
+    }
+    if (systemBackupsInFlight) {
+      return systemBackupsInFlight;
+    }
+
+    systemBackupsInFlight = (async () => {
+      try {
+        const res = await BackupModel.list();
+        lastSystemBackupsLoadedAt = Date.now();
+        applySystemBackupsResponse(res, { syncInputs: force || syncInputs });
+      } catch (err) {
+        Logger.warn(LAYER, 'Could not load system backups:', err);
+        if (sysBackupMetaStrip && lastSystemBackupsLoadedAt === 0) {
+          sysBackupMetaStrip.innerHTML = `<span style="color:var(--danger); font-weight:600;">Could not load system backup status: ${Utils.escapeHtml(err && err.message ? err.message : 'Request failed.')}</span>`;
+        }
+        if (systemBackupsTableBody && lastSystemBackupsLoadedAt === 0) {
+          systemBackupsTableBody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--gray-400); padding:18px;">Unable to load saved backups.</td></tr>';
+        }
+      } finally {
+        systemBackupsInFlight = null;
+      }
+    })();
+
+    return systemBackupsInFlight;
+  }
+
+  [sysBackupEnabledSelect, sysBackupFrequencySelect, sysBackupHourSelect, sysBackupRetentionInput].forEach(el => {
+    if (!el) return;
+    el.addEventListener('change', () => { scheduleFormDirty = true; });
+    el.addEventListener('input', () => { scheduleFormDirty = true; });
+  });
+
+  if (saveSystemBackupSettingsBtn) {
+    saveSystemBackupSettingsBtn.addEventListener('click', async () => {
+      if (!Session.requireAdmin('update automatic backup settings')) return;
+      if (!window.BackupModel) return;
+
+      const enabled        = sysBackupEnabledSelect ? sysBackupEnabledSelect.value === '1' : true;
+      const frequency      = sysBackupFrequencySelect ? String(sysBackupFrequencySelect.value || 'daily') : 'daily';
+      const runHour        = sysBackupHourSelect ? parseInt(sysBackupHourSelect.value, 10) : 2;
+      const retentionCount = sysBackupRetentionInput ? parseInt(sysBackupRetentionInput.value, 10) : 14;
+
+      if (!Number.isInteger(runHour) || runHour < 0 || runHour > 23) {
+        UiView.showToast('warning', 'Invalid Run Hour', 'Run Time must be between 12:00 AM and 11:00 PM.');
+        if (sysBackupHourSelect) sysBackupHourSelect.focus();
+        return;
+      }
+
+      if (!Number.isInteger(retentionCount) || retentionCount < 1 || retentionCount > 90) {
+        UiView.showToast('warning', 'Invalid Retention Limit', 'Keep Auto Backups must be a whole number between 1 and 90.');
+        if (sysBackupRetentionInput) sysBackupRetentionInput.focus();
+        return;
+      }
+
+      saveSystemBackupSettingsBtn.innerHTML = '<span class="spinner dark"></span> Saving...';
+      saveSystemBackupSettingsBtn.classList.add('loading');
+      saveSystemBackupSettingsBtn.disabled = true;
+
+      try {
+        const res = await BackupModel.saveSettings({ enabled, frequency, runHour, retentionCount });
+        scheduleFormDirty = false;
+        if (res && res.config) {
+          lastSystemConfig = res.config;
+          renderSystemBackupStatusAndMeta(res.config, res.nextScheduledAt || null, lastSystemStats);
+        }
+        UiView.showToast(
+          'success',
+          'Schedule Saved',
+          enabled
+            ? `Automatic ${frequency} backups scheduled at ${sysBackupHourSelect ? sysBackupHourSelect.options[sysBackupHourSelect.selectedIndex].text : runHour + ':00'} (keep ${retentionCount}).`
+            : 'Automatic backups paused. Manual backups remain enabled.'
+        );
+        await loadSystemBackups({ force: true, syncInputs: true });
+      } catch (err) {
+        UiView.showToast('error', 'Save Failed', (err && err.message) || 'Could not save automatic backup settings.');
+      } finally {
+        saveSystemBackupSettingsBtn.innerHTML = 'Save Schedule';
+        saveSystemBackupSettingsBtn.classList.remove('loading');
+        saveSystemBackupSettingsBtn.disabled = false;
+      }
+    });
+  }
+
+  if (runSystemBackupNowBtn) {
+    runSystemBackupNowBtn.addEventListener('click', async () => {
+      if (!Session.requireAdmin('run a full-system backup')) return;
+      if (!window.BackupModel) return;
+
+      runSystemBackupNowBtn.innerHTML = '<span class="spinner"></span> Backing Up...';
+      runSystemBackupNowBtn.classList.add('loading');
+      runSystemBackupNowBtn.disabled = true;
+
+      try {
+        const res = await BackupModel.runNow();
+        const created = res && res.backup ? res.backup : {};
+        const filesCount = (Number(created.files && created.files.publicCount) || 0) + (Number(created.files && created.files.privateCount) || 0);
+        UiView.showToast(
+          'success',
+          'Full Backup Created',
+          `Saved ${created.filename || 'system backup'} (${Number(created.totalRecords || 0)} records, ${filesCount} files).`
+        );
+        await loadSystemBackups({ force: true, syncInputs: false });
+      } catch (err) {
+        const toastType = err && err.status === 409 ? 'warning' : 'error';
+        UiView.showToast(toastType, err && err.status === 409 ? 'Backup In Progress' : 'Backup Failed', (err && err.message) || 'Could not create full-system backup.');
+      } finally {
+        runSystemBackupNowBtn.innerHTML = 'Run Full Backup Now';
+        runSystemBackupNowBtn.classList.remove('loading');
+        runSystemBackupNowBtn.disabled = false;
+      }
+    });
+  }
+
+  function openSystemRestoreModal(payload) {
+    if (!systemRestoreModal || !payload || !payload.preview) return;
+    pendingSystemRestore = payload;
+
+    const preview  = payload.preview;
+    const manifest = preview.manifest || {};
+    const groups   = summarizeTableGroups(preview.tables);
+    const files    = preview.files || {};
+    const pubFiles = Number(files.publicCount) || 0;
+    const prvFiles = Number(files.privateCount) || 0;
+    const totFiles = pubFiles + prvFiles;
+
+    if (sysRestoreSummaryBox) {
+      const sourceName = preview.filename || payload.filename || 'Uploaded Archive';
+      const createdAtStr = manifest.createdAt ? formatDateTimePht(manifest.createdAt) : 'Unknown';
+      const triggerStr = manifest.trigger ? formatTriggerLabel(manifest.trigger) : 'Snapshot';
+      const sizeStr = formatBytes(preview.sizeBytes || 0);
+
+      sysRestoreSummaryBox.innerHTML = `
+        <div class="detail-row">
+          <span class="detail-label">Source File</span>
+          <span class="detail-value" style="font-family:var(--font-mono); font-size:0.8rem; word-break:break-all;">${Utils.escapeHtml(sourceName)}</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Backup Timestamp</span>
+          <span class="detail-value">${Utils.escapeHtml(createdAtStr)} (${Utils.escapeHtml(triggerStr)})</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Total Records</span>
+          <span class="detail-value">${Number(preview.totalRecords || 0)} rows (${Utils.escapeHtml(sizeStr)})</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Database Breakdown</span>
+          <span class="detail-value">Users: ${groups.users} &middot; Catalog: ${groups.catalog} &middot; Bookings: ${groups.bookings} &middot; Settings/Logs: ${groups.logsConfig}</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Uploaded Files</span>
+          <span class="detail-value">${totFiles} file(s) (${pubFiles} photos, ${prvFiles} receipts/LOIs)</span>
+        </div>
+      `;
+    }
+
+    if (sysRestoreConfirmInput) sysRestoreConfirmInput.value = '';
+    if (sysRestorePasswordInput) sysRestorePasswordInput.value = '';
+    if (sysRestoreError) {
+      sysRestoreError.textContent = '';
+      sysRestoreError.style.display = 'none';
+    }
+    if (sysRestoreSubmitBtn) {
+      sysRestoreSubmitBtn.innerHTML = 'Restore Full System';
+      sysRestoreSubmitBtn.classList.remove('loading');
+      sysRestoreSubmitBtn.disabled = false;
+    }
+    if (sysRestoreCancelBtn) sysRestoreCancelBtn.disabled = false;
+
+    systemRestoreModal.classList.add('visible');
+    setTimeout(() => {
+      try { if (sysRestoreConfirmInput) sysRestoreConfirmInput.focus(); } catch (_) {}
+    }, 50);
+  }
+
+  function closeSystemRestoreModal() {
+    if (isRestoringSystem) return;
+    if (systemRestoreModal) systemRestoreModal.classList.remove('visible');
+    pendingSystemRestore = null;
+    if (sysRestoreConfirmInput) sysRestoreConfirmInput.value = '';
+    if (sysRestorePasswordInput) sysRestorePasswordInput.value = '';
+    if (sysRestoreError) {
+      sysRestoreError.textContent = '';
+      sysRestoreError.style.display = 'none';
+    }
+  }
+
+  if (sysRestoreCancelBtn) {
+    sysRestoreCancelBtn.addEventListener('click', closeSystemRestoreModal);
+  }
+  if (systemRestoreModal) {
+    systemRestoreModal.addEventListener('click', (e) => {
+      if (e.target === systemRestoreModal) closeSystemRestoreModal();
+    });
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && systemRestoreModal && systemRestoreModal.classList.contains('visible')) {
+      closeSystemRestoreModal();
+    }
+  });
+
+  if (systemRestoreForm) {
+    systemRestoreForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!pendingSystemRestore || isRestoringSystem) return;
+      if (!Session.requireAdmin('restore the full system')) return;
+      if (!window.BackupModel) return;
+
+      const phrase = (sysRestoreConfirmInput ? sysRestoreConfirmInput.value : '').trim().toUpperCase();
+      if (phrase !== 'RESTORE SYSTEM') {
+        if (sysRestoreError) {
+          sysRestoreError.textContent = 'Please type RESTORE SYSTEM to confirm system restore.';
+          sysRestoreError.style.display = 'block';
+        }
+        if (sysRestoreConfirmInput) sysRestoreConfirmInput.focus();
+        return;
+      }
+
+      const password = sysRestorePasswordInput ? sysRestorePasswordInput.value : '';
+      if (!password) {
+        if (sysRestoreError) {
+          sysRestoreError.textContent = 'Please enter your current Administrator password.';
+          sysRestoreError.style.display = 'block';
+        }
+        if (sysRestorePasswordInput) sysRestorePasswordInput.focus();
+        return;
+      }
+
+      isRestoringSystem = true;
+      if (sysRestoreError) {
+        sysRestoreError.textContent = '';
+        sysRestoreError.style.display = 'none';
+      }
+      if (sysRestoreCancelBtn) sysRestoreCancelBtn.disabled = true;
+      if (sysRestoreSubmitBtn) {
+        sysRestoreSubmitBtn.innerHTML = '<span class="spinner"></span> Restoring System...';
+        sysRestoreSubmitBtn.classList.add('loading');
+        sysRestoreSubmitBtn.disabled = true;
+      }
+
+      try {
+        const res = await BackupModel.restore({
+          file: pendingSystemRestore.mode === 'upload' ? pendingSystemRestore.file : null,
+          filename: pendingSystemRestore.mode === 'saved' ? pendingSystemRestore.filename : '',
+          password,
+          confirmation: 'RESTORE SYSTEM'
+        });
+
+        isRestoringSystem = false;
+        closeSystemRestoreModal();
+        resetRestoreDropzoneState();
+
+        if (res && res.currentAdminPreserved === false) {
+          if (window.Session && typeof Session.clear === 'function') {
+            Session.clear();
+          }
+          UiView.showToast('info', 'System Restored', 'System restored — please sign in again.');
+          setTimeout(() => {
+            window.location.href = window.ApiClient ? ApiClient.url('admin.html') : 'admin.html';
+          }, 1000);
+          return;
+        }
+
+        const preFile = (res && res.preRestoreFile) ? res.preRestoreFile : 'pre-restore backup';
+        UiView.showToast(
+          'success',
+          'System Restored',
+          `Full system restored (${Number(res && res.totalRecords) || 0} records). Pre-restore snapshot saved as ${preFile}.`
+        );
+        if (window.ApiClient && typeof ApiClient.invalidate === 'function') {
+          ApiClient.invalidate([
+            'bookings-all', 'public-schedule', 'facilities', 'classrooms',
+            'vehicles', 'drivers', 'departments', 'equipments',
+            'users', 'staff-profile', 'settings-system', 'settings-bookingId', 'settings-signatories'
+          ]);
+        }
+        setTimeout(() => window.location.reload(), 1200);
+      } catch (err) {
+        isRestoringSystem = false;
+        if (sysRestoreError) {
+          sysRestoreError.textContent = (err && err.message) || 'System restore failed. Please check your password and archive.';
+          sysRestoreError.style.display = 'block';
+        }
+      } finally {
+        if (sysRestoreCancelBtn) sysRestoreCancelBtn.disabled = false;
+        if (sysRestoreSubmitBtn) {
+          sysRestoreSubmitBtn.innerHTML = 'Restore Full System';
+          sysRestoreSubmitBtn.classList.remove('loading');
+          sysRestoreSubmitBtn.disabled = false;
+        }
+      }
+    });
+  }
+
+  if (systemBackupsTableBody) {
+    systemBackupsTableBody.addEventListener('click', async (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const action   = btn.getAttribute('data-action') || '';
+      const filename = btn.getAttribute('data-filename') || '';
+      if (!filename || !window.BackupModel) return;
+      if (!Session.requireAdmin('manage full-system backups')) return;
+
+      if (action === 'download') {
+        window.location.assign(BackupModel.downloadUrl(filename));
+        return;
+      }
+
+      if (action === 'restore') {
+        btn.disabled = true;
+        try {
+          const res = await BackupModel.inspectSaved(filename);
+          if (!res || !res.preview) {
+            throw new Error('Could not verify backup snapshot.');
+          }
+          openSystemRestoreModal({
+            mode: 'saved',
+            filename,
+            preview: res.preview
+          });
+        } catch (err) {
+          UiView.showToast('error', 'Verification Failed', (err && err.message) || 'Could not inspect saved backup archive.');
+        } finally {
+          btn.disabled = false;
+        }
+        return;
+      }
+
+      if (action === 'delete') {
+        const pwd = (window.UiView && typeof UiView.promptPassword === 'function')
+          ? await UiView.promptPassword('delete backup ' + filename)
+          : null;
+        if (!pwd) return;
+
+        btn.disabled = true;
+        try {
+          await BackupModel.remove(filename, pwd);
+          UiView.showToast('success', 'Backup Deleted', `Deleted ${filename} from private server storage.`);
+          await loadSystemBackups({ force: true, syncInputs: false });
+        } catch (err) {
+          UiView.showToast('error', 'Delete Failed', (err && err.message) || 'Could not delete backup archive.');
+        } finally {
+          btn.disabled = false;
+        }
+      }
+    });
+  }
+
+  // ---- Restore from Backup File (.zip Full-System OR Legacy .json Bookings) ----
+  const MAX_BACKUP_JSON_BYTES = 10 * 1024 * 1024; // 10 MB limit for legacy JSON
 
   if (restoreJsonFileInput) {
-    restoreJsonFileInput.addEventListener('change', (e) => {
+    restoreJsonFileInput.addEventListener('change', async (e) => {
       const file = e.target.files && e.target.files[0];
       parsedRestoreItems = [];
-      if (confirmRestoreJsonBtn) confirmRestoreJsonBtn.disabled = true;
+      selectedZipFile = null;
+      inspectedZipPreview = null;
+      restoreFileMode = 'none';
+      if (confirmRestoreJsonBtn) {
+        confirmRestoreJsonBtn.disabled = true;
+        confirmRestoreJsonBtn.textContent = 'Restore Bookings';
+      }
 
       if (!file) {
         if (restoreJsonFileNameLbl) restoreJsonFileNameLbl.textContent = 'No backup file selected';
@@ -307,6 +905,76 @@
       if (restoreJsonFileNameLbl) restoreJsonFileNameLbl.textContent = file.name;
       if (restoreJsonDropzone) restoreJsonDropzone.classList.add('has-file');
 
+      const lowerName = String(file.name || '').toLowerCase();
+      if (lowerName.endsWith('.zip')) {
+        restoreFileMode = 'zip';
+        if (confirmRestoreJsonBtn) confirmRestoreJsonBtn.textContent = 'Restore Full System\u2026';
+
+        if (file.size > systemMaxUploadBytes) {
+          if (restorePreviewBox) {
+            restorePreviewBox.style.display = 'block';
+            restorePreviewBox.innerHTML = `<span style="color:var(--danger); font-weight:600;">Backup file exceeds maximum upload size (${Utils.escapeHtml(formatBytes(systemMaxUploadBytes))}).</span>`;
+          }
+          return;
+        }
+
+        if (restorePreviewBox) {
+          restorePreviewBox.style.display = 'block';
+          restorePreviewBox.innerHTML = '<span class="spinner dark" style="width:14px; height:14px; vertical-align:middle; margin-right:6px;"></span> Verifying full-system archive integrity&hellip;';
+        }
+
+        try {
+          if (!window.BackupModel) throw new Error('BackupModel is not loaded.');
+          const res = await BackupModel.inspectFile(file);
+          if (restoreJsonFileInput.files && restoreJsonFileInput.files[0] !== file) return;
+
+          const preview = res && res.preview;
+          if (!preview) throw new Error('Invalid inspection response from server.');
+
+          selectedZipFile = file;
+          inspectedZipPreview = preview;
+          const manifest = preview.manifest || {};
+          const groups   = summarizeTableGroups(preview.tables);
+          const filesObj = preview.files || {};
+          const totalFiles = (Number(filesObj.publicCount) || 0) + (Number(filesObj.privateCount) || 0);
+          const createdStr = manifest.createdAt ? formatDateTimePht(manifest.createdAt) : 'Unknown timestamp';
+
+          if (restorePreviewBox) {
+            restorePreviewBox.style.display = 'block';
+            restorePreviewBox.innerHTML = `
+              <div class="dm-preview-headline"><strong>Full-System Archive Verified:</strong> ${Utils.escapeHtml(preview.filename || file.name)}</div>
+              <div class="dm-callout-sub" style="margin-top:0; margin-bottom:8px;">Snapshot from ${Utils.escapeHtml(createdStr)} &bull; ${Utils.escapeHtml(formatBytes(preview.sizeBytes || file.size))}</div>
+              <div class="dm-kpi-chips">
+                <span class="dm-kpi-chip">Total Records: <strong>${Number(preview.totalRecords || 0)}</strong></span>
+                <span class="dm-kpi-chip dm-kpi-approved">Bookings: <strong>${groups.bookings}</strong></span>
+                <span class="dm-kpi-chip">Users: <strong>${groups.users}</strong></span>
+                <span class="dm-kpi-chip">Catalog: <strong>${groups.catalog}</strong></span>
+                <span class="dm-kpi-chip dm-kpi-pending">Uploaded Files: <strong>${totalFiles}</strong></span>
+              </div>
+            `;
+          }
+          if (confirmRestoreJsonBtn) confirmRestoreJsonBtn.disabled = false;
+        } catch (err) {
+          if (restoreJsonFileInput.files && restoreJsonFileInput.files[0] !== file) return;
+          Logger.warn(LAYER, 'Invalid backup ZIP file:', err);
+          if (restorePreviewBox) {
+            restorePreviewBox.style.display = 'block';
+            restorePreviewBox.innerHTML = `<span style="color:var(--danger); font-weight:600;">${Utils.escapeHtml((err && err.message) || 'Invalid or corrupted .zip backup archive.')}</span>`;
+          }
+          if (confirmRestoreJsonBtn) confirmRestoreJsonBtn.disabled = true;
+        }
+        return;
+      }
+
+      if (!lowerName.endsWith('.json')) {
+        if (restorePreviewBox) {
+          restorePreviewBox.style.display = 'block';
+          restorePreviewBox.innerHTML = '<span style="color:var(--danger); font-weight:600;">Unsupported file type. Please choose a full-system <code>.zip</code> archive or legacy <code>.json</code> backup file.</span>';
+        }
+        return;
+      }
+
+      restoreFileMode = 'json';
       if (file.size > MAX_BACKUP_JSON_BYTES) {
         if (restorePreviewBox) {
           restorePreviewBox.style.display = 'block';
@@ -382,7 +1050,19 @@
 
   if (confirmRestoreJsonBtn) {
     confirmRestoreJsonBtn.addEventListener('click', async () => {
-      if (!Session.requireAdmin('restore bookings')) return;
+      if (!Session.requireAdmin('restore backups')) return;
+
+      if (restoreFileMode === 'zip') {
+        if (!selectedZipFile || !inspectedZipPreview) return;
+        openSystemRestoreModal({
+          mode: 'upload',
+          file: selectedZipFile,
+          filename: inspectedZipPreview.filename || selectedZipFile.name,
+          preview: inspectedZipPreview
+        });
+        return;
+      }
+
       if (!parsedRestoreItems || parsedRestoreItems.length === 0) return;
 
       if (window.UiView && typeof UiView.requirePassword === 'function') {
@@ -411,18 +1091,16 @@
         }
 
         UiView.showToast('success', 'Backup Restored', `Restored ${restoredCount} booking(s) (${skippedCount} existing skipped).`);
-        if (restoreJsonFileInput) restoreJsonFileInput.value = '';
-        if (restoreJsonFileNameLbl) restoreJsonFileNameLbl.textContent = 'No backup file selected';
-        if (restoreJsonDropzone) restoreJsonDropzone.classList.remove('has-file');
-        if (restorePreviewBox) restorePreviewBox.style.display = 'none';
-        parsedRestoreItems = [];
+        resetRestoreDropzoneState();
       } catch (err) {
         Logger.error(LAYER, 'Restore backup error:', err);
         UiView.showToast('error', 'Restore Failed', err?.message || 'Failed to restore bookings from backup.');
       } finally {
-        confirmRestoreJsonBtn.innerHTML = 'Restore Bookings';
-        confirmRestoreJsonBtn.classList.remove('loading');
-        confirmRestoreJsonBtn.disabled = parsedRestoreItems.length === 0;
+        if (restoreFileMode === 'json') {
+          confirmRestoreJsonBtn.innerHTML = 'Restore Bookings';
+          confirmRestoreJsonBtn.classList.remove('loading');
+          confirmRestoreJsonBtn.disabled = parsedRestoreItems.length === 0;
+        }
       }
     });
   }
@@ -817,16 +1495,21 @@
     });
   }
 
-  function refreshView() {
+  function refreshView(options = {}) {
     populateYearOptions();
     populateArchiveYearSelectors();
     updateBackupPreview();
     renderArchiveYearPreview();
     renderDeniedRetentionPreview();
+    loadSystemBackups({
+      force: Boolean(options && options.force),
+      syncInputs: Boolean(options && options.syncInputs)
+    });
   }
 
   window.DataManagementController = {
-    refreshView
+    refreshView,
+    loadSystemBackups
   };
 })();
 

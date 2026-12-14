@@ -162,13 +162,90 @@
     });
   }
 
+  // Prompts the currently signed-in True Admin for their current password without
+  // pre-verifying via /api/auth/reauthenticate, returning the raw password string
+  // (or null if cancelled) so callers can send it directly to server endpoints.
+  function promptPassword(actionLabel = 'perform this sensitive action') {
+    return new Promise((resolve) => {
+      const modal     = document.getElementById('passwordReauthModal');
+      const form      = document.getElementById('passwordReauthForm');
+      const descEl    = document.getElementById('passwordReauthActionLabel');
+      const inputEl   = document.getElementById('passwordReauthInput');
+      const errEl     = document.getElementById('passwordReauthError');
+      const cancelBtn = document.getElementById('passwordReauthCancelBtn');
+      const submitBtn = document.getElementById('passwordReauthSubmitBtn');
+
+      if (!modal || !form || !inputEl) {
+        resolve(null);
+        return;
+      }
+
+      if (descEl) descEl.textContent = actionLabel;
+      inputEl.value = '';
+      if (errEl) {
+        errEl.textContent = '';
+        errEl.style.display = 'none';
+      }
+      if (submitBtn) {
+        submitBtn.innerHTML = 'Verify &amp; Continue';
+        submitBtn.classList.remove('loading');
+        submitBtn.disabled = false;
+      }
+      modal.classList.add('visible');
+      setTimeout(() => inputEl.focus(), 50);
+
+      let settled = false;
+      const cleanup = (result) => {
+        if (settled) return;
+        settled = true;
+        modal.classList.remove('visible');
+        inputEl.value = '';
+        form.removeEventListener('submit', onSubmit);
+        if (cancelBtn) cancelBtn.removeEventListener('click', onCancel);
+        modal.removeEventListener('click', onOverlayClick);
+        document.removeEventListener('keydown', onKeyDown);
+        resolve(result);
+      };
+
+      const onCancel = () => cleanup(null);
+      const onOverlayClick = (e) => {
+        if (e.target === modal) cleanup(null);
+      };
+      const onKeyDown = (e) => {
+        if (e.key === 'Escape' && modal.classList.contains('visible')) {
+          cleanup(null);
+        }
+      };
+
+      const onSubmit = (e) => {
+        e.preventDefault();
+        const pwd = inputEl.value;
+        if (!pwd) {
+          if (errEl) {
+            errEl.textContent = 'Please enter your current password.';
+            errEl.style.display = 'block';
+          }
+          inputEl.focus();
+          return;
+        }
+        cleanup(pwd);
+      };
+
+      form.addEventListener('submit', onSubmit);
+      if (cancelBtn) cancelBtn.addEventListener('click', onCancel);
+      modal.addEventListener('click', onOverlayClick);
+      document.addEventListener('keydown', onKeyDown);
+    });
+  }
+
   window.showAdminToast = showToast;
   window.openReceiptImage = openReceiptImage;
 
   window.UiView = {
     showToast,
     openReceiptImage,
-    requirePassword
+    requirePassword,
+    promptPassword
   };
 })();
 

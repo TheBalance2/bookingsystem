@@ -52,6 +52,9 @@
   let unsubscribeSelfProfile = null;
   let dailyAutoPurgeAttempted = false;
   const AUTO_PURGE_DATE_KEY = 'sic_denied_autopurge_last_date';
+  let autoBackupCheckAttempted = false;
+  const AUTO_BACKUP_CHECK_MS_KEY = 'sic_last_auto_backup_check_ms';
+  const AUTO_BACKUP_CHECK_INTERVAL_MS = 60 * 60 * 1000;
 
   function applyRoleFormRestrictions() {
     // True Admin has full access to all forms (Booking ID & Signatories);
@@ -91,6 +94,41 @@
       }
     } catch (err) {
       Logger.warn(LAYER, 'Daily denied auto-purge skipped:', err?.code || err);
+    }
+  }
+
+  async function runAutomaticBackupCheckIfDue() {
+    if (autoBackupCheckAttempted) return;
+    if (!window.BackupModel || typeof BackupModel.autoCheck !== 'function') return;
+    if (!window.Session || (typeof Session.isStaff === 'function' ? !Session.isStaff() : (!Session.isAdmin() && !Session.isFacilityInCharge()))) return;
+
+    const nowMs = Date.now();
+    try {
+      const lastCheckMs = Number(localStorage.getItem(AUTO_BACKUP_CHECK_MS_KEY));
+      if (Number.isFinite(lastCheckMs) && lastCheckMs > 0 && (nowMs - lastCheckMs) < AUTO_BACKUP_CHECK_INTERVAL_MS) {
+        autoBackupCheckAttempted = true;
+        return;
+      }
+    } catch (_) {}
+
+    autoBackupCheckAttempted = true;
+    try {
+      const result = await BackupModel.autoCheck();
+      try { localStorage.setItem(AUTO_BACKUP_CHECK_MS_KEY, String(Date.now())); } catch (_) {}
+      if (result && result.ran === true && window.Session && typeof Session.isAdmin === 'function' && Session.isAdmin()) {
+        if (window.UiView && typeof UiView.showToast === 'function') {
+          UiView.showToast(
+            'info',
+            'Automatic Backup Completed',
+            'A scheduled full-system backup was saved to private server storage.'
+          );
+        }
+        if (window.DataManagementController && typeof DataManagementController.refreshView === 'function') {
+          DataManagementController.refreshView({ force: true });
+        }
+      }
+    } catch (err) {
+      Logger.warn(LAYER, 'Automatic backup check skipped:', err?.code || err);
     }
   }
 
@@ -177,6 +215,7 @@
     }
     SettingsController.listenBookingIdConfig();
     SettingsController.listenSignatoriesConfig();
+    runAutomaticBackupCheckIfDue();
   });
 
   // ---- Logout ----
@@ -1349,7 +1388,7 @@
       if (dataManagementSection) dataManagementSection.style.display = 'block';
       if (sidebarDataManagement) sidebarDataManagement.classList.add('active');
       if (window.DataManagementController && typeof DataManagementController.refreshView === 'function') {
-        DataManagementController.refreshView();
+        DataManagementController.refreshView({ force: true });
       }
     } else {
       bookingsViewElements.forEach(el => {

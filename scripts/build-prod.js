@@ -105,6 +105,7 @@ const JS_BUNDLES = {
     'resources/js/models/department-model.js',
     'resources/js/models/equipment-model.js',
     'resources/js/models/settings-model.js',
+    'resources/js/models/backup-model.js',
     'resources/js/models/booking-model.js',
     'resources/js/services/pdf-service.js',
     'resources/js/services/email-service.js',

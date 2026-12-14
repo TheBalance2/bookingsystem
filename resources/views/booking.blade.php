@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-grid.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-utilities.min.css">
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="{{ asset('dist/booking.min.css?v=34') }}">
+  <link rel="stylesheet" href="{{ asset('dist/booking.min.css?v=35') }}">
 </head>
 <body>
   <a href="#bookingMain" class="skip-link">Skip to reservation form</a>

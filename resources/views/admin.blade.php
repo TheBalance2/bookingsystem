@@ -16,7 +16,7 @@
   <!-- Bootstrap 5 Grid & Utilities -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-grid.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-utilities.min.css">
-  <link rel="stylesheet" href="{{ asset('dist/admin.min.css?v=24') }}">
+  <link rel="stylesheet" href="{{ asset('dist/admin.min.css?v=25') }}">
 </head>
 <body>
   <a href="#loginForm" class="skip-link">Skip to sign in form</a>

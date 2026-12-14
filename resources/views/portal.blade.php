@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-grid.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-utilities.min.css">
   <!-- Compiled Portal Styles -->
-  <link rel="stylesheet" href="{{ asset('dist/portal.min.css?v=7') }}">
+  <link rel="stylesheet" href="{{ asset('dist/portal.min.css?v=8') }}">
 </head>
 <body class="page-portal">
   <a href="#portalContentRoot" class="skip-link">Skip to main content</a>

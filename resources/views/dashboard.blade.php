@@ -16,7 +16,7 @@
   <!-- Bootstrap 5 Grid & Utilities -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-grid.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-utilities.min.css">
-  <link rel="stylesheet" href="{{ asset('dist/dashboard.min.css?v=35') }}">
+  <link rel="stylesheet" href="{{ asset('dist/dashboard.min.css?v=36') }}">
 </head>
 <body>
   <a href="#dashboardMain" class="skip-link">Skip to dashboard content</a>
@@ -1350,12 +1350,141 @@
             <span class="dm-section-num">02</span>
             <div>
               <h3>Database Backup &amp; Recovery</h3>
-              <p>Export reservations by month or year into formatted Excel reports or restorable JSON snapshots.</p>
+              <p>Configure automatic full-system backups (all tables and uploaded files), restore verified snapshots, or export period booking reports.</p>
             </div>
           </div>
 
+          <!-- Card A: Full-System & Automatic Backup -->
+          <section class="dm-card dm-card-full" aria-labelledby="dmTitleSystemBackup">
+            <div class="dm-card-head dm-card-head-split">
+              <div class="dm-card-title-row">
+                <div class="dm-card-icon dm-icon-blue" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+                </div>
+                <div class="dm-card-title-wrap">
+                  <div class="dm-title-badge-flex">
+                    <h4 id="dmTitleSystemBackup">Full-System &amp; Automatic Backup</h4>
+                    <span class="status-badge pending" id="sysBackupStatusBadge" aria-live="polite"><span class="status-dot"></span> Loading&hellip;</span>
+                  </div>
+                  <p>Backs up <strong>all 14 tables</strong> (accounts, requester profiles, facilities, classrooms, vehicles, drivers, departments, equipment, bookings, settings, activity logs) plus <strong>uploaded facility photos, receipts, and letters of intent</strong> into private <code>.zip</code> archives.</p>
+                </div>
+              </div>
+              <div class="dm-card-head-actions">
+                <button type="button" class="btn btn-primary btn-sm" id="runSystemBackupNowBtn">
+                  Run Full Backup Now
+                </button>
+              </div>
+            </div>
+
+            <div class="dm-card-body">
+              <div class="dm-backup-schedule-grid">
+                <div class="form-group">
+                  <label for="sysBackupEnabledSelect">Automatic Backup</label>
+                  <select id="sysBackupEnabledSelect">
+                    <option value="1">Enabled</option>
+                    <option value="0">Paused</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="sysBackupFrequencySelect">Frequency</label>
+                  <select id="sysBackupFrequencySelect">
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly (Sundays)</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="sysBackupHourSelect">Run Time (PHT)</label>
+                  <select id="sysBackupHourSelect">
+                    @for ($hour = 0; $hour < 24; $hour++)
+                      <option value="{{ $hour }}" {{ $hour === 2 ? 'selected' : '' }}>{{ $hour === 0 ? '12:00 AM' : ($hour < 12 ? $hour . ':00 AM' : ($hour === 12 ? '12:00 PM' : ($hour - 12) . ':00 PM')) }}</option>
+                    @endfor
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="sysBackupRetentionInput">Keep Auto Backups</label>
+                  <input type="number" id="sysBackupRetentionInput" min="1" max="90" step="1" value="14">
+                </div>
+
+                <div class="dm-backup-schedule-actions">
+                  <button type="button" class="btn btn-outline btn-sm" id="saveSystemBackupSettingsBtn">
+                    Save Schedule
+                  </button>
+                </div>
+              </div>
+
+              <div class="dm-callout dm-callout-neutral" id="sysBackupMetaStrip" aria-live="polite">
+                Loading full-system backup status&hellip;
+              </div>
+
+              <div class="dm-preview-table-wrap">
+                <div class="dm-preview-table-header dm-preview-table-header-flex">
+                  <span>Saved Full-System Backups (Private Server Storage)</span>
+                  <span class="dm-code-pill" id="sysBackupCountBadge" aria-live="polite">0 archives</span>
+                </div>
+                <div class="table-responsive" style="max-height:280px; overflow-y:auto;">
+                  <table class="bookings-table" style="margin-bottom:0;">
+                    <thead>
+                      <tr>
+                        <th>Backup File &amp; Created</th>
+                        <th>Type</th>
+                        <th>Contents</th>
+                        <th>Size</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="systemBackupsTableBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div class="dm-card-footer">
+              <span class="dm-footer-hint">Automatic backups run via Laravel Scheduler (<code>php artisan schedule:run</code>) and dashboard overdue fallback. <code>Manual</code> and <code>Pre-Restore</code> snapshots are never auto-pruned.</span>
+            </div>
+          </section>
+
           <div class="dm-grid">
-            <!-- Card 1: Backup Bookings by Month or Year -->
+            <!-- Card B: Restore from Backup File (.zip or Legacy .json) -->
+            <section class="dm-card" aria-labelledby="dmTitleRestoreBackup">
+              <div class="dm-card-head">
+                <div class="dm-card-title-row">
+                  <div class="dm-card-icon dm-icon-navy" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  </div>
+                  <div class="dm-card-title-wrap">
+                    <h4 id="dmTitleRestoreBackup">Restore from Backup File (<code>.zip</code> or Legacy <code>.json</code>)</h4>
+                    <p>Upload a full-system <code>.zip</code> snapshot to restore all tables &amp; files, or a legacy <code>SIC_Bookings_Backup_*.json</code> file to merge deleted booking records.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dm-card-body">
+                <div class="form-group" style="margin-bottom:0;">
+                  <label for="restoreJsonFileInput">Backup Archive File (<code>.zip</code> or legacy <code>.json</code>, <span id="restoreMaxUploadHint">max 50 MB</span>)</label>
+                  <label for="restoreJsonFileInput" class="dm-file-dropzone" id="restoreJsonDropzone">
+                    <input type="file" id="restoreJsonFileInput" accept=".zip,.json,application/zip,application/json" class="dm-file-input">
+                    <div class="dm-file-dropzone-content">
+                      <span class="dm-file-btn-badge">Choose .zip / .json File</span>
+                      <span class="dm-file-name-label" id="restoreJsonFileNameLabel">No backup file selected</span>
+                    </div>
+                  </label>
+                </div>
+
+                <div class="dm-callout dm-callout-neutral" id="restorePreviewBox" style="display:none;" aria-live="polite"></div>
+              </div>
+
+              <div class="dm-card-footer">
+                <span class="dm-footer-hint">Requires admin password confirmation</span>
+                <button type="button" class="btn btn-primary btn-sm" id="confirmRestoreJsonBtn" disabled>
+                  Restore Bookings
+                </button>
+              </div>
+            </section>
+
+            <!-- Card C: Export Bookings Report (Month or Year) -->
             <section class="dm-card" aria-labelledby="dmTitleExportBackup">
               <div class="dm-card-head">
                 <div class="dm-card-title-row">
@@ -1363,8 +1492,8 @@
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                   </div>
                   <div class="dm-card-title-wrap">
-                    <h4 id="dmTitleExportBackup">Backup Bookings (Month or Year)</h4>
-                    <p>Download a multi-sheet Excel (<code>.xlsx</code>) report or a complete JSON (<code>.json</code>) archive for any period.</p>
+                    <h4 id="dmTitleExportBackup">Export Bookings Report (Month or Year)</h4>
+                    <p>Download a multi-sheet Excel (<code>.xlsx</code>) report or a portable JSON (<code>.json</code>) archive for any period.</p>
                   </div>
                 </div>
               </div>
@@ -1405,43 +1534,6 @@
                     Download Excel (.xlsx)
                   </button>
                 </div>
-              </div>
-            </section>
-
-            <!-- Card 2: Restore Bookings from JSON Backup -->
-            <section class="dm-card" aria-labelledby="dmTitleRestoreBackup">
-              <div class="dm-card-head">
-                <div class="dm-card-title-row">
-                  <div class="dm-card-icon dm-icon-navy" aria-hidden="true">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                  </div>
-                  <div class="dm-card-title-wrap">
-                    <h4 id="dmTitleRestoreBackup">Restore from JSON Backup</h4>
-                    <p>Upload a <code>SIC_Bookings_Backup_*.json</code> snapshot to restore deleted records. Existing IDs are safely skipped.</p>
-                  </div>
-                </div>
-              </div>
-
-              <div class="dm-card-body">
-                <div class="form-group" style="margin-bottom:0;">
-                  <label for="restoreJsonFileInput">Backup Archive File (<code>.json</code>, max 10 MB)</label>
-                  <label for="restoreJsonFileInput" class="dm-file-dropzone" id="restoreJsonDropzone">
-                    <input type="file" id="restoreJsonFileInput" accept=".json,application/json" class="dm-file-input">
-                    <div class="dm-file-dropzone-content">
-                      <span class="dm-file-btn-badge">Choose JSON File</span>
-                      <span class="dm-file-name-label" id="restoreJsonFileNameLabel">No backup file selected</span>
-                    </div>
-                  </label>
-                </div>
-
-                <div class="dm-callout dm-callout-neutral" id="restorePreviewBox" style="display:none;" aria-live="polite"></div>
-              </div>
-
-              <div class="dm-card-footer">
-                <span class="dm-footer-hint">Requires admin password confirmation</span>
-                <button type="button" class="btn btn-primary btn-sm" id="confirmRestoreJsonBtn" disabled>
-                  Restore Bookings
-                </button>
               </div>
             </section>
           </div>
@@ -2381,6 +2473,40 @@
   </div>
 
   <!-- ============================================================
+       FULL-SYSTEM RESTORE CONFIRMATION MODAL (True Admin Only)
+       ============================================================ -->
+  <div class="modal-overlay" id="systemRestoreModal" role="dialog" aria-modal="true" aria-labelledby="systemRestoreModalTitle">
+    <div class="modal sys-restore-modal">
+      <h2 id="systemRestoreModalTitle">Restore Full System Backup</h2>
+
+      <div class="sys-restore-warning" role="alert">
+        <strong>Full System Replacement:</strong> Restoring will replace all <strong>14 database tables</strong> and all <strong>uploaded files</strong> (facility photos, receipts, and letters of intent) with the selected snapshot, invalidate other active user sessions, and <strong>automatically create a <code>pre-restore</code> safety backup first</strong>.
+      </div>
+
+      <div class="modal-details sys-restore-summary" id="sysRestoreSummaryBox"></div>
+
+      <form id="systemRestoreForm" novalidate>
+        <div class="form-group" style="margin-bottom:var(--space-md);">
+          <label for="sysRestoreConfirmInput">Type <code class="dm-confirm-phrase">RESTORE SYSTEM</code> to confirm <span class="required">*</span></label>
+          <input type="text" id="sysRestoreConfirmInput" class="input-uppercase" autocomplete="off" spellcheck="false" placeholder="RESTORE SYSTEM" required>
+        </div>
+
+        <div class="form-group" style="margin-bottom:var(--space-sm);">
+          <label for="sysRestorePasswordInput">Administrator Password <span class="required">*</span></label>
+          <input type="password" id="sysRestorePasswordInput" autocomplete="current-password" placeholder="Enter your current password" required>
+        </div>
+
+        <div id="sysRestoreError" class="sys-restore-error" role="alert" style="display:none;"></div>
+
+        <div class="sys-restore-footer">
+          <button type="button" class="btn btn-outline btn-sm" id="sysRestoreCancelBtn">Cancel</button>
+          <button type="submit" class="btn btn-danger btn-sm" id="sysRestoreSubmitBtn">Restore Full System</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============================================================
        IDLE SESSION WARNING MODAL (30-Min Inactivity Auto-Logout)
        ============================================================ -->
   <div class="modal-overlay" id="idleWarningModal">
@@ -2415,6 +2541,6 @@
   <!-- Vue.js 3 -->
   <script src="https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js"></script>
 
-  <script src="{{ asset('dist/dashboard.min.js?v=35') }}"></script>
+  <script src="{{ asset('dist/dashboard.min.js?v=36') }}"></script>
 </body>
 </html>
