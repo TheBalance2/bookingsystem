@@ -13,6 +13,7 @@
 /.env.production
 /.superpowers/
 /.taste-skill/
+/graphify-out/
 /_laravel_tmp/
 /composer.phar
 .phpactor.json
