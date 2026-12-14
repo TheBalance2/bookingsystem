@@ -15,6 +15,7 @@ use App\Http\Controllers\PublicBookingController;
 use App\Http\Controllers\RateLimitController;
 use App\Http\Controllers\RequesterAuthController;
 use App\Http\Controllers\SettingController;
+use App\Http\Controllers\SystemBackupController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\VehicleController;
 use Illuminate\Support\Facades\Route;
@@ -97,6 +98,7 @@ Route::middleware('staff.active')->group(function () {
     Route::get('/api/drivers', [DriverController::class, 'index']);
     Route::match(['put', 'patch'], '/api/settings/signatories', [SettingController::class, 'updateSignatories']);
     Route::post('/api/activity-logs', [ActivityLogController::class, 'store']);
+    Route::post('/api/system-backups/auto-check', [SystemBackupController::class, 'autoCheck']);
 });
 
 Route::middleware(['staff.active', 'staff.admin'])->group(function () {
@@ -144,4 +146,14 @@ Route::middleware(['staff.active', 'staff.admin'])->group(function () {
 
     Route::get('/api/activity-logs', [ActivityLogController::class, 'index']);
     Route::delete('/api/activity-logs/{monthKey}', [ActivityLogController::class, 'destroy']);
+
+    Route::get('/api/system-backups', [SystemBackupController::class, 'index']);
+    Route::match(['put', 'patch'], '/api/system-backups/settings', [SystemBackupController::class, 'updateSettings']);
+    Route::post('/api/system-backups/run', [SystemBackupController::class, 'runNow']);
+    Route::post('/api/system-backups/inspect', [SystemBackupController::class, 'inspect']);
+    Route::post('/api/system-backups/restore', [SystemBackupController::class, 'restore']);
+    Route::get('/api/system-backups/{filename}/download', [SystemBackupController::class, 'download'])
+        ->where('filename', '[A-Za-z0-9._-]+');
+    Route::delete('/api/system-backups/{filename}', [SystemBackupController::class, 'destroy'])
+        ->where('filename', '[A-Za-z0-9._-]+');
 });
