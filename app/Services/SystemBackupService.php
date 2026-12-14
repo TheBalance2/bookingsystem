@@ -1217,10 +1217,14 @@ class SystemBackupService
 
                 $classified = $this->classifyArchiveEntry($entryName);
 
-                $stat = $zip->statIndex($i);
-                if (is_array($stat) && ($stat['opsys'] ?? null) === ZipArchive::OPSYS_UNIX) {
-                    $mode = ((int) ($stat['external_attributes'] ?? 0)) >> 16;
-                    if (($mode & 0xF000) === 0xA000) {
+                $opsys = 0;
+                $externalAttributes = 0;
+                if (
+                    $zip->getExternalAttributesIndex($i, $opsys, $externalAttributes)
+                    && $opsys === ZipArchive::OPSYS_UNIX
+                ) {
+                    $mode = ($externalAttributes >> 16) & 0xF000;
+                    if ($mode === 0xA000) {
                         throw new InvalidBackupArchiveException("Symbolic links are not permitted in backup archives: {$entryName}.");
                     }
                 }

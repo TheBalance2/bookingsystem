@@ -635,6 +635,46 @@ class SystemBackupRestoreTest extends TestCase
         }
     }
 
+    public function test_inspect_rejects_unix_symbolic_link_entries(): void
+    {
+        $service = app(SystemBackupService::class);
+        $baseTables = $this->emptyCoreTables();
+        $baseTables['users'] = [
+            [
+                'id' => 1,
+                'email' => 'admin@sic.edu.ph',
+                'password' => Hash::make('Admin@1234'),
+                'last_name' => 'ADMIN',
+                'first_name' => 'SYSTEM',
+                'middle_initial' => 'N/A',
+                'full_name' => 'ADMIN, SYSTEM',
+                'contact_number' => '09170000001',
+                'position' => 'Admin',
+                'role' => 'admin',
+                'status' => 'Active',
+            ],
+        ];
+
+        $symlinkZipPath = $this->buildArchiveFile(
+            'unix-symlink.zip',
+            $baseTables,
+            [],
+            static function (ZipArchive $zip, array $manifest, string $databaseJson): void {
+                $target = '/etc/passwd';
+                $entryName = 'files/public/facilities/passwd.jpg';
+                $manifest['checksums'][$entryName] = hash('sha256', $target);
+                $zip->addFromString('manifest.json', json_encode($manifest, JSON_THROW_ON_ERROR));
+                $zip->addFromString('database.json', $databaseJson);
+                $zip->addFromString($entryName, $target);
+                $zip->setExternalAttributesName($entryName, ZipArchive::OPSYS_UNIX, 0120777 << 16);
+            }
+        );
+
+        $this->expectException(InvalidBackupArchiveException::class);
+        $this->expectExceptionMessage('Symbolic links');
+        $service->inspectArchive($symlinkZipPath, true);
+    }
+
     /**
      * @param  array<string, mixed>  $overrides
      */
