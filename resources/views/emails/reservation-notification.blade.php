@@ -24,7 +24,7 @@
         @endif
 
         @if ($showDenialReason)
-            <div style="margin:18px 0;padding:14px 16px;background-color:#fef2f2;border:1px solid #fecaca;border-left:4px solid #dc2626;border-radius:6px;">
+            <div style="margin:18px 0;padding:14px 16px;background-color:#fef2f2;border:1px solid #fecaca;border-radius:6px;">
                 <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:#991b1b;margin-bottom:6px;">Reason for Denial</div>
                 <div style="font-size:14px;line-height:1.55;color:#1f2937;">
                     @foreach ($denialReasonLines as $line){{ $line }}@if (! $loop->last)<br>@endif @endforeach
