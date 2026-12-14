@@ -501,4 +501,29 @@ class SystemBackupExportAndScheduleTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         $service->resolveBackupPath('../evil.zip');
     }
+
+    public function test_delete_backup_throws_for_missing_file_and_when_storage_delete_fails(): void
+    {
+        $service = app(SystemBackupService::class);
+
+        try {
+            $service->deleteBackup('SIC_System_Backup_manual_2026-12-14_000000.zip');
+            $this->fail('Expected InvalidArgumentException for missing backup file.');
+        } catch (\InvalidArgumentException $e) {
+            $this->assertStringContainsString('not found', $e->getMessage());
+        }
+
+        $filename = 'SIC_System_Backup_manual_2026-12-14_150000.zip';
+        $relativePath = SystemBackupService::BACKUP_DIR . '/' . $filename;
+        $mockDisk = \Mockery::mock(\Illuminate\Contracts\Filesystem\Filesystem::class);
+        $mockDisk->shouldReceive('exists')->once()->with($relativePath)->andReturn(true);
+        $mockDisk->shouldReceive('path')->once()->with($relativePath)->andReturn('/tmp/' . $filename);
+        $mockDisk->shouldReceive('delete')->once()->with($relativePath)->andReturn(false);
+
+        Storage::shouldReceive('disk')->with('local')->andReturn($mockDisk);
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage("Failed to delete backup archive: {$filename}");
+        $service->deleteBackup($filename);
+    }
 }

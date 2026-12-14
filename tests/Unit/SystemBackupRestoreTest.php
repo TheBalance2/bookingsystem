@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Exceptions\InvalidBackupArchiveException;
+use App\Exceptions\SystemRestoreFailedException;
 use App\Models\ActivityLog;
 use App\Models\Booking;
 use App\Models\BookingEquipment;
@@ -673,6 +674,144 @@ class SystemBackupRestoreTest extends TestCase
         $this->expectException(InvalidBackupArchiveException::class);
         $this->expectExceptionMessage('Symbolic links');
         $service->inspectArchive($symlinkZipPath, true);
+    }
+
+    public function test_inspect_and_restore_reject_newline_entries_case_colliding_duplicates_and_oversized_manifest(): void
+    {
+        $admin = $this->createUser([
+            'email' => 'admin@sic.edu.ph',
+            'password' => Hash::make('Admin@1234'),
+            'role' => 'admin',
+            'status' => 'Active',
+        ]);
+
+        $service = app(SystemBackupService::class);
+        $baseTables = $this->snapshotLiveTables();
+
+        // (a) Trailing newline and carriage return in archive entry names
+        $newlineZip = $this->buildArchiveFile(
+            'trailing-newline.zip',
+            $baseTables,
+            ["files/public/facilities/photo.jpg\n" => 'img-bytes']
+        );
+        $carriageReturnZip = $this->buildArchiveFile(
+            'trailing-cr.zip',
+            $baseTables,
+            ["files/public/facilities/photo.jpg\r" => 'img-bytes']
+        );
+
+        // (b) Case-colliding duplicate entries
+        $caseDuplicateZip = $this->buildArchiveFile(
+            'case-duplicate.zip',
+            $baseTables,
+            [
+                'files/public/facilities/Gym.jpg' => 'upper-bytes',
+                'files/public/facilities/gym.jpg' => 'lower-bytes',
+            ]
+        );
+
+        // (c) Oversized manifest.json (> MAX_MANIFEST_BYTES = 16 MB)
+        $oversizedManifestZip = $this->buildArchiveFile(
+            'oversized-manifest.zip',
+            $baseTables,
+            [],
+            static function (ZipArchive $zip, array $manifest, string $databaseJson): void {
+                $manifestJson = json_encode($manifest, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+                $paddingLen = (SystemBackupService::MAX_MANIFEST_BYTES + 1024) - strlen($manifestJson);
+                $zip->addFromString('manifest.json', $manifestJson . str_repeat(' ', max(1, $paddingLen)));
+                $zip->addFromString('database.json', $databaseJson);
+            }
+        );
+
+        foreach ([$newlineZip, $carriageReturnZip, $caseDuplicateZip, $oversizedManifestZip] as $badZipPath) {
+            try {
+                $service->inspectArchive($badZipPath, true);
+                $this->fail("Expected InvalidBackupArchiveException for inspectArchive({$badZipPath})");
+            } catch (InvalidBackupArchiveException) {
+                // Expected
+            }
+
+            try {
+                $service->restoreFromArchive($badZipPath, $admin, basename($badZipPath), true);
+                $this->fail("Expected InvalidBackupArchiveException for restoreFromArchive({$badZipPath})");
+            } catch (InvalidBackupArchiveException) {
+                // Expected
+            }
+        }
+
+        $this->assertSame([], $service->listBackups());
+        $this->assertFalse(Cache::has(SystemBackupService::RESTORE_FLAG_KEY));
+    }
+
+    public function test_restore_rolls_back_database_and_live_files_when_file_swap_fails(): void
+    {
+        $admin = $this->createUser([
+            'email' => 'admin@sic.edu.ph',
+            'password' => Hash::make('Admin@1234'),
+            'role' => 'admin',
+            'status' => 'Active',
+        ]);
+
+        Department::create([
+            'category' => 'College',
+            'name' => 'Original Dept',
+            'status' => 'Active',
+            'sort_order' => 0,
+        ]);
+
+        Storage::disk('public')->put('facilities/orig.jpg', 'orig-facility-bytes');
+
+        Carbon::setTestNow(Carbon::create(2026, 12, 14, 9, 0, 0, 'Asia/Manila'));
+        $service = app(SystemBackupService::class);
+        $backupMeta = $service->createBackup('manual', $admin->email, $admin->id);
+        $zipPath = $service->resolveBackupPath($backupMeta['filename']);
+
+        // Mutate live DB and live files after snapshot
+        $mutatedDept = Department::create([
+            'category' => 'College',
+            'name' => 'Post Backup Mutated Dept',
+            'status' => 'Active',
+            'sort_order' => 1,
+        ]);
+
+        Storage::disk('public')->delete('facilities/orig.jpg');
+        Storage::disk('public')->put('facilities/live.jpg', 'live-facility-bytes');
+
+        // Create a directory at the restore target filename so @copy() fails during swapStagedFiles()
+        Storage::disk('public')->makeDirectory('facilities/orig.jpg');
+
+        Carbon::setTestNow(Carbon::create(2026, 12, 14, 10, 30, 0, 'Asia/Manila'));
+
+        try {
+            $caught = null;
+            try {
+                $service->restoreFromArchive($zipPath, $admin, basename($zipPath), false);
+                $this->fail('Expected SystemRestoreFailedException when file swap fails.');
+            } catch (SystemRestoreFailedException $e) {
+                $caught = $e;
+            }
+
+            $this->assertNotNull($caught);
+            $this->assertNotNull($caught->preRestoreFile);
+            $this->assertMatchesRegularExpression(SystemBackupService::FILENAME_REGEX, $caught->preRestoreFile);
+            $this->assertStringContainsString('_pre-restore_', $caught->preRestoreFile);
+            Storage::disk('local')->assertExists(SystemBackupService::BACKUP_DIR . '/' . $caught->preRestoreFile);
+
+            // DB transaction rolled back atomically: post-backup department is still present
+            $this->assertNotNull(Department::find($mutatedDept->id));
+            $this->assertSame('Post Backup Mutated Dept', Department::find($mutatedDept->id)?->name);
+
+            // Live files rolled back cleanly: live.jpg remains intact with original content
+            Storage::disk('public')->assertExists('facilities/live.jpg');
+            $this->assertSame('live-facility-bytes', Storage::disk('public')->get('facilities/live.jpg'));
+
+            // No bogus restore audit log was committed and restore lock/flag were released
+            $this->assertSame(0, ActivityLog::where('action', 'SYSTEM_BACKUP_RESTORE')->count());
+            $this->assertFalse(Cache::has(SystemBackupService::RESTORE_FLAG_KEY));
+            $this->assertSame([], Storage::disk('local')->directories(SystemBackupService::BACKUP_DIR));
+        } finally {
+            Storage::disk('public')->deleteDirectory('facilities/orig.jpg');
+        }
     }
 
     /**

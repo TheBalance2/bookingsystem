@@ -542,7 +542,7 @@
       try {
         const res = await BackupModel.list();
         lastSystemBackupsLoadedAt = Date.now();
-        applySystemBackupsResponse(res, { syncInputs: force || syncInputs });
+        applySystemBackupsResponse(res, { syncInputs: Boolean(syncInputs) });
       } catch (err) {
         Logger.warn(LAYER, 'Could not load system backups:', err);
         if (sysBackupMetaStrip && lastSystemBackupsLoadedAt === 0) {
@@ -812,7 +812,13 @@
       } catch (err) {
         isRestoringSystem = false;
         if (sysRestoreError) {
-          sysRestoreError.textContent = (err && err.message) || 'System restore failed. Please check your password and archive.';
+          const baseMsg = (err && err.message) || 'System restore failed. Please check your password and archive.';
+          const preRestoreFile = err && err.data && typeof err.data.preRestoreFile === 'string'
+            ? err.data.preRestoreFile.trim()
+            : '';
+          sysRestoreError.textContent = preRestoreFile && !baseMsg.includes(preRestoreFile)
+            ? `${baseMsg} Safety backup: ${preRestoreFile}`
+            : baseMsg;
           sysRestoreError.style.display = 'block';
         }
       } finally {

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Exceptions\SystemRestoreFailedException;
 use App\Models\ActivityLog;
 use App\Models\Department;
 use App\Models\Setting;
@@ -458,5 +459,59 @@ class SystemBackupApiTest extends TestCase
 
         // Server's live settings.backup was preserved across restore
         $this->assertSame(25, $service->getSettings()['retentionCount']);
+    }
+
+    public function test_restore_returns_500_json_with_pre_restore_file_when_restore_fails_in_production_mode(): void
+    {
+        config(['app.debug' => false]);
+        Carbon::setTestNow(Carbon::create(2026, 12, 14, 12, 0, 0, 'Asia/Manila'));
+
+        $admin = $this->createStaffUser('admin@sic.edu.ph', 'Admin@1234', 'admin');
+        $this->loginStaff($admin->email, 'Admin@1234');
+
+        $runRes = $this->postJson('/api/system-backups/run')->assertStatus(201);
+        $filename = (string) $runRes->json('backup.filename');
+        $preRestoreFile = 'SIC_System_Backup_pre-restore_2026-12-14_120000.zip';
+
+        $this->partialMock(SystemBackupService::class, static function ($mock) use ($preRestoreFile): void {
+            $mock->shouldReceive('restoreFromArchive')
+                ->once()
+                ->andThrow(new SystemRestoreFailedException('Simulated swap failure', $preRestoreFile));
+        });
+
+        $this->postJson('/api/system-backups/restore', [
+            'filename' => $filename,
+            'password' => 'Admin@1234',
+            'confirmation' => 'RESTORE SYSTEM',
+        ])->assertStatus(500)
+            ->assertExactJson([
+                'message' => 'System restore failed. Your previous data was left intact and a safety backup was saved.',
+                'preRestoreFile' => $preRestoreFile,
+            ]);
+    }
+
+    public function test_delete_returns_500_and_skips_audit_log_when_storage_delete_fails(): void
+    {
+        Carbon::setTestNow(Carbon::create(2026, 12, 14, 12, 30, 0, 'Asia/Manila'));
+
+        $admin = $this->createStaffUser('admin@sic.edu.ph', 'Admin@1234', 'admin');
+        $this->loginStaff($admin->email, 'Admin@1234');
+
+        $runRes = $this->postJson('/api/system-backups/run')->assertStatus(201);
+        $filename = (string) $runRes->json('backup.filename');
+
+        $this->partialMock(SystemBackupService::class, static function ($mock) use ($filename): void {
+            $mock->shouldReceive('deleteBackup')
+                ->once()
+                ->with($filename)
+                ->andThrow(new \RuntimeException("Failed to delete backup archive: {$filename}"));
+        });
+
+        $this->deleteJson('/api/system-backups/' . $filename, ['password' => 'Admin@1234'])
+            ->assertStatus(500)
+            ->assertJsonStructure(['message']);
+
+        $this->assertSame(0, ActivityLog::where('action', 'SYSTEM_BACKUP_DELETE')->count());
+        Storage::disk('local')->assertExists(SystemBackupService::BACKUP_DIR . '/' . $filename);
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\InvalidBackupArchiveException;
+use App\Exceptions\SystemRestoreFailedException;
 use App\Models\ActivityLog;
 use App\Models\Setting;
 use App\Models\User;
@@ -55,6 +56,8 @@ class SystemBackupService
 
     public const MAX_LOCAL_UNCOMPRESSED_BYTES = 1073741824; // 1 GB
 
+    public const MAX_MANIFEST_BYTES = 16777216; // 16 MB
+
     private const SETTING_KEY = 'backup';
 
     private const DEFAULT_TIMEZONE = 'Asia/Manila';
@@ -69,9 +72,9 @@ class SystemBackupService
 
     private const INSERT_CHUNK_SIZE = 200;
 
-    private const PUBLIC_FACILITY_ENTRY_REGEX = '#^files/public/facilities/([A-Za-z0-9._-]+)$#';
+    private const PUBLIC_FACILITY_ENTRY_REGEX = '#^files/public/facilities/([A-Za-z0-9._-]+)\z#';
 
-    private const PRIVATE_FILE_ENTRY_REGEX = '#^files/private/(receipts|letters_of_intent)/([A-Za-z0-9._-]+)$#';
+    private const PRIVATE_FILE_ENTRY_REGEX = '#^files/private/(receipts|letters_of_intent)/([A-Za-z0-9._-]+)\z#';
 
     /**
      * Allowlisted source directories outside backups/ that are included in archives.
@@ -524,11 +527,16 @@ class SystemBackupService
      * Delete a single validated archive from private backup storage.
      *
      * @throws \InvalidArgumentException
+     * @throws \RuntimeException
      */
     public function deleteBackup(string $filename): void
     {
         $this->resolveBackupPath($filename);
-        Storage::disk('local')->delete(self::BACKUP_DIR . '/' . $filename);
+        $relativePath = self::BACKUP_DIR . '/' . $filename;
+
+        if (! Storage::disk('local')->delete($relativePath)) {
+            throw new \RuntimeException("Failed to delete backup archive: {$filename}");
+        }
     }
 
     /**
@@ -561,6 +569,7 @@ class SystemBackupService
      * }
      *
      * @throws InvalidBackupArchiveException
+     * @throws SystemRestoreFailedException
      */
     public function restoreFromArchive(
         string $zipPath,
@@ -604,44 +613,60 @@ class SystemBackupService
 
                 Cache::put(self::RESTORE_FLAG_KEY, true, 300);
                 try {
-                    $preservedBackupSetting = DB::table('settings')
-                        ->where('key', self::SETTING_KEY)
-                        ->first();
-
-                    $restoredUserIds = [];
-                    foreach ($tablesData['users'] as $userRow) {
-                        if (isset($userRow['id'])) {
-                            $restoredUserIds[(int) $userRow['id']] = true;
-                        }
-                    }
-
-                    $tableColumnMaps = [];
-                    foreach (self::CORE_TABLES as $table) {
-                        $tableColumnMaps[$table] = array_flip(Schema::getColumnListing($table));
-                    }
-
-                    $driver = DB::connection()->getDriverName();
-                    $this->setForeignKeyChecks($driver, false);
                     try {
-                        DB::transaction(function () use (
-                            $tablesData,
-                            $tableColumnMaps,
-                            $preservedBackupSetting,
-                            $restoredUserIds
-                        ): void {
-                            $this->restoreDatabaseTables(
+                        $preservedBackupSetting = DB::table('settings')
+                            ->where('key', self::SETTING_KEY)
+                            ->first();
+
+                        $restoredUserIds = [];
+                        foreach ($tablesData['users'] as $userRow) {
+                            if (isset($userRow['id'])) {
+                                $restoredUserIds[(int) $userRow['id']] = true;
+                            }
+                        }
+
+                        $tableColumnMaps = [];
+                        foreach (self::CORE_TABLES as $table) {
+                            $tableColumnMaps[$table] = array_flip(Schema::getColumnListing($table));
+                        }
+
+                        $driver = DB::connection()->getDriverName();
+                        $this->setForeignKeyChecks($driver, false);
+                        try {
+                            DB::transaction(function () use (
                                 $tablesData,
                                 $tableColumnMaps,
                                 $preservedBackupSetting,
-                                $restoredUserIds
-                            );
-                        });
-                    } finally {
-                        $this->setForeignKeyChecks($driver, true);
-                    }
+                                $restoredUserIds,
+                                $localDisk,
+                                &$rollbackDir,
+                                $stagingDir,
+                                $fileEntries,
+                                $preRestoreFile
+                            ): void {
+                                $this->restoreDatabaseTables(
+                                    $tablesData,
+                                    $tableColumnMaps,
+                                    $preservedBackupSetting,
+                                    $restoredUserIds
+                                );
 
-                    $rollbackDir = $localDisk->path(self::BACKUP_DIR . '/.rollback_' . bin2hex(random_bytes(8)));
-                    $this->swapStagedFiles($stagingDir, $rollbackDir, $fileEntries, $preRestoreFile);
+                                $rollbackDir = $localDisk->path(self::BACKUP_DIR . '/.rollback_' . bin2hex(random_bytes(8)));
+                                $this->swapStagedFiles($stagingDir, $rollbackDir, $fileEntries, $preRestoreFile);
+                            });
+                        } finally {
+                            $this->setForeignKeyChecks($driver, true);
+                        }
+                    } catch (SystemRestoreFailedException $e) {
+                        throw $e;
+                    } catch (\Throwable $e) {
+                        throw new SystemRestoreFailedException(
+                            "System restore failed (pre-restore backup saved as {$preRestoreFile}): " . $e->getMessage(),
+                            $preRestoreFile,
+                            0,
+                            $e
+                        );
+                    }
 
                     $restoredActor = DB::table('users')->where('id', $actor->id)->first();
                     $currentAdminPreserved = $restoredActor !== null
@@ -1337,10 +1362,11 @@ class SystemBackupService
                     throw new InvalidBackupArchiveException('Backup archive contains an unnamed entry.');
                 }
 
-                if (isset($seenEntries[$entryName])) {
+                $normalizedEntryKey = strtolower($entryName);
+                if (isset($seenEntries[$normalizedEntryKey])) {
                     throw new InvalidBackupArchiveException("Backup archive contains a duplicate entry: {$entryName}.");
                 }
-                $seenEntries[$entryName] = true;
+                $seenEntries[$normalizedEntryKey] = true;
 
                 $classified = $this->classifyArchiveEntry($entryName);
 
@@ -1356,7 +1382,8 @@ class SystemBackupService
                     }
                 }
 
-                $hashCtx = $classified['type'] !== 'manifest' ? hash_init('sha256') : null;
+                $isManifest = $classified['type'] === 'manifest';
+                $hashCtx = ! $isManifest ? hash_init('sha256') : null;
                 $buffer = $classified['type'] !== 'file' ? '' : null;
                 $entryBytes = 0;
 
@@ -1366,6 +1393,7 @@ class SystemBackupService
                     function (string $chunk) use (
                         &$totalUncompressedBytes,
                         $maxUncompressedBytes,
+                        $isManifest,
                         &$entryBytes,
                         $hashCtx,
                         &$buffer
@@ -1377,6 +1405,10 @@ class SystemBackupService
                         }
 
                         $entryBytes += $chunkLen;
+                        if ($isManifest && $entryBytes > self::MAX_MANIFEST_BYTES) {
+                            throw new InvalidBackupArchiveException('Backup manifest.json exceeds the maximum allowed size.');
+                        }
+
                         if ($hashCtx !== null) {
                             hash_update($hashCtx, $chunk);
                         }
@@ -1502,6 +1534,8 @@ class SystemBackupService
     {
         if (
             str_contains($entryName, "\0")
+            || str_contains($entryName, "\n")
+            || str_contains($entryName, "\r")
             || str_contains($entryName, '\\')
             || str_starts_with($entryName, '/')
             || str_contains($entryName, '..')
@@ -1824,8 +1858,9 @@ class SystemBackupService
             }
         } catch (\Throwable $e) {
             $this->rollbackLiveFiles($rollbackDir);
-            throw new \RuntimeException(
+            throw new SystemRestoreFailedException(
                 "Failed to sync restored files (pre-restore backup saved as {$preRestoreFile}): " . $e->getMessage(),
+                $preRestoreFile,
                 0,
                 $e
             );

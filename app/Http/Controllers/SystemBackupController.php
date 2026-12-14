@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\InvalidBackupArchiveException;
+use App\Exceptions\SystemRestoreFailedException;
 use App\Http\Middleware\EnsureActiveStaff;
 use App\Models\ActivityLog;
 use App\Models\User;
@@ -245,6 +246,20 @@ class SystemBackupController extends Controller
             return response()->json([
                 'message' => $e->getMessage(),
             ], 422);
+        } catch (SystemRestoreFailedException $e) {
+            report($e);
+
+            $hasSafetyBackup = $e->preRestoreFile !== null && $e->preRestoreFile !== '';
+            $payload = [
+                'message' => $hasSafetyBackup
+                    ? 'System restore failed. Your previous data was left intact and a safety backup was saved.'
+                    : 'System restore failed. Your previous data was left intact.',
+            ];
+            if ($hasSafetyBackup) {
+                $payload['preRestoreFile'] = $e->preRestoreFile;
+            }
+
+            return response()->json($payload, 500);
         } catch (\RuntimeException $e) {
             if ($this->isLockContentionException($e)) {
                 return response()->json([
@@ -290,14 +305,18 @@ class SystemBackupController extends Controller
         }
 
         try {
-            $service->resolveBackupPath($filename);
+            $service->deleteBackup($filename);
         } catch (\InvalidArgumentException) {
             return response()->json([
                 'message' => 'Backup archive not found.',
             ], 404);
-        }
+        } catch (\RuntimeException $e) {
+            report($e);
 
-        $service->deleteBackup($filename);
+            return response()->json([
+                'message' => 'Failed to delete backup archive from server storage.',
+            ], 500);
+        }
 
         $this->recordActivity(
             $actor,
