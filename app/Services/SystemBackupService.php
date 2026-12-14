@@ -2,13 +2,18 @@
 
 namespace App\Services;
 
+use App\Exceptions\InvalidBackupArchiveException;
+use App\Models\ActivityLog;
 use App\Models\Setting;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use ZipArchive;
 
 class SystemBackupService
@@ -59,6 +64,14 @@ class SystemBackupService
     private const VALID_TRIGGERS = ['auto', 'manual', 'pre-restore'];
 
     private const VALID_FREQUENCIES = ['daily', 'weekly'];
+
+    private const STREAM_CHUNK_BYTES = 65536;
+
+    private const INSERT_CHUNK_SIZE = 200;
+
+    private const PUBLIC_FACILITY_ENTRY_REGEX = '#^files/public/facilities/([A-Za-z0-9._-]+)$#';
+
+    private const PRIVATE_FILE_ENTRY_REGEX = '#^files/private/(receipts|letters_of_intent)/([A-Za-z0-9._-]+)$#';
 
     /**
      * Allowlisted source directories outside backups/ that are included in archives.
@@ -402,6 +415,164 @@ class SystemBackupService
     {
         $this->resolveBackupPath($filename);
         Storage::disk('local')->delete(self::BACKUP_DIR . '/' . $filename);
+    }
+
+    /**
+     * Inspect and cryptographically verify a backup archive without mutating live state.
+     *
+     * @return array{
+     *     manifest: array<string, mixed>,
+     *     tables: array<string, int>,
+     *     files: array{publicCount: int, privateCount: int, totalBytes: int},
+     *     totalRecords: int,
+     *     sizeBytes: int
+     * }
+     *
+     * @throws InvalidBackupArchiveException
+     */
+    public function inspectArchive(string $zipPath, bool $isUploaded = true): array
+    {
+        return $this->validateAndReadArchive($zipPath, $isUploaded)['inspection'];
+    }
+
+    /**
+     * Validate an archive, stage & verify files, snapshot live state, restore all 14 tables & files, and audit.
+     *
+     * @return array{
+     *     preRestoreFile: string,
+     *     restoredTables: array<string, int>,
+     *     restoredFiles: array{publicCount: int, privateCount: int},
+     *     totalRecords: int,
+     *     currentAdminPreserved: bool
+     * }
+     *
+     * @throws InvalidBackupArchiveException
+     */
+    public function restoreFromArchive(
+        string $zipPath,
+        User $actor,
+        string $sourceLabel,
+        bool $isUploaded = true,
+        ?string $currentSessionId = null
+    ): array {
+        $lock = Cache::lock(self::LOCK_KEY, 300);
+        if (! $lock->get()) {
+            throw new \RuntimeException('Another backup or restore operation is currently in progress.');
+        }
+
+        try {
+            $validated = $this->validateAndReadArchive($zipPath, $isUploaded);
+            $tablesData = $validated['tablesData'];
+            $fileEntries = $validated['fileEntries'];
+            $expectedChecksums = $validated['expectedChecksums'];
+            $tableCounts = $validated['inspection']['tables'];
+            $restoredFilesSummary = [
+                'publicCount' => $validated['inspection']['files']['publicCount'],
+                'privateCount' => $validated['inspection']['files']['privateCount'],
+            ];
+
+            $localDisk = Storage::disk('local');
+            $localDisk->makeDirectory(self::BACKUP_DIR);
+            $stagingDir = $localDisk->path(self::BACKUP_DIR . '/.staging_' . bin2hex(random_bytes(8)));
+            $rollbackDir = null;
+
+            try {
+                $this->stageAndVerifyFiles(
+                    $zipPath,
+                    $stagingDir,
+                    $fileEntries,
+                    $expectedChecksums,
+                    $validated['maxUncompressedBytes']
+                );
+
+                $preRestoreMeta = $this->createBackup('pre-restore', $actor->email, $actor->id, false);
+                $preRestoreFile = $preRestoreMeta['filename'];
+
+                Cache::put(self::RESTORE_FLAG_KEY, true, 300);
+                try {
+                    $preservedBackupSetting = DB::table('settings')
+                        ->where('key', self::SETTING_KEY)
+                        ->first();
+
+                    $restoredUserIds = [];
+                    foreach ($tablesData['users'] as $userRow) {
+                        if (isset($userRow['id'])) {
+                            $restoredUserIds[(int) $userRow['id']] = true;
+                        }
+                    }
+
+                    $tableColumnMaps = [];
+                    foreach (self::CORE_TABLES as $table) {
+                        $tableColumnMaps[$table] = array_flip(Schema::getColumnListing($table));
+                    }
+
+                    $driver = DB::connection()->getDriverName();
+                    $this->setForeignKeyChecks($driver, false);
+                    try {
+                        DB::transaction(function () use (
+                            $tablesData,
+                            $tableColumnMaps,
+                            $preservedBackupSetting,
+                            $restoredUserIds
+                        ): void {
+                            $this->restoreDatabaseTables(
+                                $tablesData,
+                                $tableColumnMaps,
+                                $preservedBackupSetting,
+                                $restoredUserIds
+                            );
+                        });
+                    } finally {
+                        $this->setForeignKeyChecks($driver, true);
+                    }
+
+                    $rollbackDir = $localDisk->path(self::BACKUP_DIR . '/.rollback_' . bin2hex(random_bytes(8)));
+                    $this->swapStagedFiles($stagingDir, $rollbackDir, $fileEntries, $preRestoreFile);
+
+                    $restoredActor = DB::table('users')->where('id', $actor->id)->first();
+                    $currentAdminPreserved = $restoredActor !== null
+                        && strtolower((string) ($restoredActor->email ?? '')) === strtolower((string) $actor->email)
+                        && ($restoredActor->role ?? null) === 'admin'
+                        && ($restoredActor->status ?? null) === 'Active';
+
+                    $totalRecords = array_sum($tableCounts);
+                    $this->logRestoreActivity(
+                        $actor,
+                        $restoredActor !== null ? (int) $actor->id : null,
+                        $sourceLabel,
+                        $preRestoreFile,
+                        $totalRecords,
+                        $restoredFilesSummary,
+                        $currentAdminPreserved
+                    );
+
+                    if (config('session.driver') === 'database' && Schema::hasTable('sessions')) {
+                        $sessionQuery = DB::table('sessions');
+                        if ($currentSessionId !== null && $currentSessionId !== '') {
+                            $sessionQuery->where('id', '!=', $currentSessionId);
+                        }
+                        $sessionQuery->delete();
+                    }
+
+                    return [
+                        'preRestoreFile' => $preRestoreFile,
+                        'restoredTables' => $tableCounts,
+                        'restoredFiles' => $restoredFilesSummary,
+                        'totalRecords' => $totalRecords,
+                        'currentAdminPreserved' => $currentAdminPreserved,
+                    ];
+                } finally {
+                    Cache::forget(self::RESTORE_FLAG_KEY);
+                }
+            } finally {
+                $this->deleteDirectory($stagingDir);
+                if ($rollbackDir !== null) {
+                    $this->deleteDirectory($rollbackDir);
+                }
+            }
+        } finally {
+            $lock->release();
+        }
     }
 
     /**
@@ -968,5 +1139,713 @@ class SystemBackupService
         } catch (\Throwable) {
             return null;
         }
+    }
+
+    /**
+     * Stream-validate archive size caps, entry allowlist, SHA-256 checksums, 14 tables, and active admin.
+     *
+     * @return array{
+     *     inspection: array{
+     *         manifest: array<string, mixed>,
+     *         tables: array<string, int>,
+     *         files: array{publicCount: int, privateCount: int, totalBytes: int},
+     *         totalRecords: int,
+     *         sizeBytes: int
+     *     },
+     *     tablesData: array<string, list<array<string, mixed>>>,
+     *     fileEntries: list<array{zipEntry: string, bucket: 'public'|'private', disk: string, directory: string, filename: string}>,
+     *     expectedChecksums: array<string, string>,
+     *     maxUncompressedBytes: int
+     * }
+     *
+     * @throws InvalidBackupArchiveException
+     */
+    private function validateAndReadArchive(string $zipPath, bool $isUploaded): array
+    {
+        if (! class_exists(ZipArchive::class)) {
+            throw new \RuntimeException('PHP ZipArchive extension is required to inspect backup archives.');
+        }
+
+        clearstatcache(true, $zipPath);
+        if (! is_file($zipPath) || ! is_readable($zipPath)) {
+            throw new InvalidBackupArchiveException('Backup archive file could not be read.');
+        }
+
+        $rawSize = filesize($zipPath);
+        if ($rawSize === false || $rawSize <= 0) {
+            throw new InvalidBackupArchiveException('Backup archive is empty or unreadable.');
+        }
+
+        $sizeBytes = (int) $rawSize;
+        $maxCompressedBytes = $isUploaded ? $this->effectiveUploadLimitBytes() : self::MAX_LOCAL_ARCHIVE_BYTES;
+        $maxUncompressedBytes = $isUploaded ? self::MAX_UPLOAD_UNCOMPRESSED_BYTES : self::MAX_LOCAL_UNCOMPRESSED_BYTES;
+
+        if ($sizeBytes > $maxCompressedBytes) {
+            throw new InvalidBackupArchiveException('Backup archive exceeds the maximum allowed compressed file size.');
+        }
+
+        $zip = new ZipArchive();
+        if ($zip->open($zipPath) !== true) {
+            throw new InvalidBackupArchiveException('Backup file is not a valid ZIP archive.');
+        }
+
+        try {
+            if ($zip->numFiles <= 0) {
+                throw new InvalidBackupArchiveException('Backup archive contains no entries.');
+            }
+
+            $seenEntries = [];
+            $fileEntries = [];
+            $actualChecksums = [];
+            $manifestJson = null;
+            $databaseJson = null;
+            $totalUncompressedBytes = 0;
+            $publicFileCount = 0;
+            $privateFileCount = 0;
+            $totalFileBytes = 0;
+
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $entryName = $zip->getNameIndex($i);
+                if (! is_string($entryName) || $entryName === '') {
+                    throw new InvalidBackupArchiveException('Backup archive contains an unnamed entry.');
+                }
+
+                if (isset($seenEntries[$entryName])) {
+                    throw new InvalidBackupArchiveException("Backup archive contains a duplicate entry: {$entryName}.");
+                }
+                $seenEntries[$entryName] = true;
+
+                $classified = $this->classifyArchiveEntry($entryName);
+
+                $stat = $zip->statIndex($i);
+                if (is_array($stat) && ($stat['opsys'] ?? null) === ZipArchive::OPSYS_UNIX) {
+                    $mode = ((int) ($stat['external_attributes'] ?? 0)) >> 16;
+                    if (($mode & 0xF000) === 0xA000) {
+                        throw new InvalidBackupArchiveException("Symbolic links are not permitted in backup archives: {$entryName}.");
+                    }
+                }
+
+                $hashCtx = $classified['type'] !== 'manifest' ? hash_init('sha256') : null;
+                $buffer = $classified['type'] !== 'file' ? '' : null;
+                $entryBytes = 0;
+
+                $this->streamZipEntry(
+                    $zip,
+                    $entryName,
+                    function (string $chunk) use (
+                        &$totalUncompressedBytes,
+                        $maxUncompressedBytes,
+                        &$entryBytes,
+                        $hashCtx,
+                        &$buffer
+                    ): void {
+                        $chunkLen = strlen($chunk);
+                        $totalUncompressedBytes += $chunkLen;
+                        if ($totalUncompressedBytes > $maxUncompressedBytes) {
+                            throw new InvalidBackupArchiveException('Backup archive exceeds the maximum allowed uncompressed size.');
+                        }
+
+                        $entryBytes += $chunkLen;
+                        if ($hashCtx !== null) {
+                            hash_update($hashCtx, $chunk);
+                        }
+                        if ($buffer !== null) {
+                            $buffer .= $chunk;
+                        }
+                    }
+                );
+
+                if ($classified['type'] === 'manifest') {
+                    $manifestJson = $buffer;
+                } elseif ($classified['type'] === 'database') {
+                    $databaseJson = $buffer;
+                    $actualChecksums['database.json'] = hash_final($hashCtx);
+                } else {
+                    $actualChecksums[$entryName] = hash_final($hashCtx);
+                    $totalFileBytes += $entryBytes;
+                    if ($classified['bucket'] === 'public') {
+                        $publicFileCount++;
+                    } else {
+                        $privateFileCount++;
+                    }
+                    $fileEntries[] = [
+                        'zipEntry' => $entryName,
+                        'bucket' => $classified['bucket'],
+                        'disk' => $classified['disk'],
+                        'directory' => $classified['directory'],
+                        'filename' => $classified['filename'],
+                    ];
+                }
+            }
+        } finally {
+            @$zip->close();
+        }
+
+        if ($manifestJson === null || $databaseJson === null) {
+            throw new InvalidBackupArchiveException('Backup archive is missing manifest.json or database.json.');
+        }
+
+        $manifest = $this->decodeJsonObject($manifestJson, 'manifest.json');
+        if (($manifest['format'] ?? null) !== self::FORMAT || ($manifest['schemaVersion'] ?? null) !== self::SCHEMA_VERSION) {
+            throw new InvalidBackupArchiveException('Unsupported backup archive format or schema version.');
+        }
+
+        if (! isset($manifest['checksums']) || ! is_array($manifest['checksums'])) {
+            throw new InvalidBackupArchiveException('Backup manifest.json is missing checksums.');
+        }
+
+        $this->verifyArchiveChecksums($manifest['checksums'], $actualChecksums);
+
+        $database = $this->decodeJsonObject($databaseJson, 'database.json');
+        if (($database['format'] ?? null) !== self::FORMAT || ($database['schemaVersion'] ?? null) !== self::SCHEMA_VERSION) {
+            throw new InvalidBackupArchiveException('Unsupported database snapshot format or schema version.');
+        }
+
+        if (! isset($database['tables']) || ! is_array($database['tables'])) {
+            throw new InvalidBackupArchiveException('Backup database.json is missing tables payload.');
+        }
+
+        $tableCounts = [];
+        $tablesData = [];
+        foreach (self::CORE_TABLES as $table) {
+            if (! array_key_exists($table, $database['tables']) || ! is_array($database['tables'][$table])) {
+                throw new InvalidBackupArchiveException("Backup archive is missing required table: {$table}.");
+            }
+
+            $rows = $database['tables'][$table];
+            foreach ($rows as $row) {
+                if (! is_array($row)) {
+                    throw new InvalidBackupArchiveException("Backup table {$table} contains an invalid row entry.");
+                }
+            }
+
+            $tablesData[$table] = array_values($rows);
+            $tableCounts[$table] = count($rows);
+        }
+
+        $hasActiveAdmin = false;
+        foreach ($tablesData['users'] as $userRow) {
+            if (($userRow['role'] ?? null) === 'admin' && ($userRow['status'] ?? null) === 'Active') {
+                $hasActiveAdmin = true;
+                break;
+            }
+        }
+
+        if (! $hasActiveAdmin) {
+            throw new InvalidBackupArchiveException('Backup archive must contain at least one Active admin account.');
+        }
+
+        return [
+            'inspection' => [
+                'manifest' => $manifest,
+                'tables' => $tableCounts,
+                'files' => [
+                    'publicCount' => $publicFileCount,
+                    'privateCount' => $privateFileCount,
+                    'totalBytes' => $totalFileBytes,
+                ],
+                'totalRecords' => array_sum($tableCounts),
+                'sizeBytes' => $sizeBytes,
+            ],
+            'tablesData' => $tablesData,
+            'fileEntries' => $fileEntries,
+            'expectedChecksums' => $actualChecksums,
+            'maxUncompressedBytes' => $maxUncompressedBytes,
+        ];
+    }
+
+    /**
+     * Classify and strictly validate an archive entry path against the allowlist.
+     *
+     * @return array{
+     *     type: 'manifest'|'database'|'file',
+     *     bucket?: 'public'|'private',
+     *     disk?: string,
+     *     directory?: string,
+     *     filename?: string
+     * }
+     *
+     * @throws InvalidBackupArchiveException
+     */
+    private function classifyArchiveEntry(string $entryName): array
+    {
+        if (
+            str_contains($entryName, "\0")
+            || str_contains($entryName, '\\')
+            || str_starts_with($entryName, '/')
+            || str_contains($entryName, '..')
+        ) {
+            throw new InvalidBackupArchiveException("Unsafe path detected inside backup archive: {$entryName}.");
+        }
+
+        if ($entryName === 'manifest.json') {
+            return ['type' => 'manifest'];
+        }
+
+        if ($entryName === 'database.json') {
+            return ['type' => 'database'];
+        }
+
+        if (preg_match(self::PUBLIC_FACILITY_ENTRY_REGEX, $entryName, $match) === 1) {
+            $filename = $match[1];
+            if (str_starts_with($filename, '.')) {
+                throw new InvalidBackupArchiveException("Hidden dotfiles are not permitted in backup archive: {$entryName}.");
+            }
+
+            return [
+                'type' => 'file',
+                'bucket' => 'public',
+                'disk' => 'public',
+                'directory' => 'facilities',
+                'filename' => $filename,
+            ];
+        }
+
+        if (preg_match(self::PRIVATE_FILE_ENTRY_REGEX, $entryName, $match) === 1) {
+            $directory = $match[1];
+            $filename = $match[2];
+            if (str_starts_with($filename, '.')) {
+                throw new InvalidBackupArchiveException("Hidden dotfiles are not permitted in backup archive: {$entryName}.");
+            }
+
+            return [
+                'type' => 'file',
+                'bucket' => 'private',
+                'disk' => 'local',
+                'directory' => $directory,
+                'filename' => $filename,
+            ];
+        }
+
+        throw new InvalidBackupArchiveException("Disallowed entry path inside backup archive: {$entryName}.");
+    }
+
+    /**
+     * @return array<string, mixed>
+     *
+     * @throws InvalidBackupArchiveException
+     */
+    private function decodeJsonObject(string $rawJson, string $entryName): array
+    {
+        try {
+            $decoded = json_decode($rawJson, true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            throw new InvalidBackupArchiveException("Backup {$entryName} contains malformed JSON.");
+        }
+
+        if (! is_array($decoded)) {
+            throw new InvalidBackupArchiveException("Backup {$entryName} must decode to a JSON object.");
+        }
+
+        return $decoded;
+    }
+
+    /**
+     * @param  array<mixed, mixed>  $expectedChecksums
+     * @param  array<string, string>  $actualChecksums
+     *
+     * @throws InvalidBackupArchiveException
+     */
+    private function verifyArchiveChecksums(array $expectedChecksums, array $actualChecksums): void
+    {
+        foreach ($actualChecksums as $entry => $actualHash) {
+            $expectedHash = $expectedChecksums[$entry] ?? null;
+            if (! is_string($expectedHash) || preg_match('/^[a-f0-9]{64}$/i', $expectedHash) !== 1) {
+                throw new InvalidBackupArchiveException("Missing or malformed SHA-256 checksum for {$entry}.");
+            }
+
+            if (! hash_equals(strtolower($expectedHash), $actualHash)) {
+                throw new InvalidBackupArchiveException("SHA-256 checksum mismatch for {$entry}.");
+            }
+        }
+
+        foreach (array_keys($expectedChecksums) as $listedEntry) {
+            if (! array_key_exists((string) $listedEntry, $actualChecksums)) {
+                throw new InvalidBackupArchiveException("Manifest references missing archive entry: {$listedEntry}.");
+            }
+        }
+    }
+
+    /**
+     * Stream all allowlisted files into an isolated staging directory and verify SHA-256 checksums on disk.
+     *
+     * @param  list<array{zipEntry: string, bucket: 'public'|'private', disk: string, directory: string, filename: string}>  $fileEntries
+     * @param  array<string, string>  $expectedChecksums
+     */
+    private function stageAndVerifyFiles(
+        string $zipPath,
+        string $stagingDir,
+        array $fileEntries,
+        array $expectedChecksums,
+        int $maxUncompressedBytes
+    ): void {
+        if (! is_dir($stagingDir) && ! mkdir($stagingDir, 0755, true) && ! is_dir($stagingDir)) {
+            throw new \RuntimeException('Unable to create temporary staging directory for restore.');
+        }
+
+        if ($fileEntries === []) {
+            return;
+        }
+
+        $zip = new ZipArchive();
+        if ($zip->open($zipPath) !== true) {
+            throw new InvalidBackupArchiveException('Unable to re-open backup archive for staging.');
+        }
+
+        $stagedBytes = 0;
+
+        try {
+            foreach ($fileEntries as $entry) {
+                $zipEntry = $entry['zipEntry'];
+                $targetPath = $stagingDir . '/' . $zipEntry;
+                $targetDir = dirname($targetPath);
+                if (! is_dir($targetDir) && ! mkdir($targetDir, 0755, true) && ! is_dir($targetDir)) {
+                    throw new \RuntimeException("Unable to create staging subdirectory for {$zipEntry}.");
+                }
+
+                $writeStream = @fopen($targetPath, 'wb');
+                if ($writeStream === false) {
+                    throw new \RuntimeException("Unable to open staging target file for writing: {$zipEntry}.");
+                }
+
+                try {
+                    $this->streamZipEntry(
+                        $zip,
+                        $zipEntry,
+                        function (string $chunk) use (&$stagedBytes, $maxUncompressedBytes, $writeStream, $zipEntry): void {
+                            $chunkLen = strlen($chunk);
+                            $stagedBytes += $chunkLen;
+                            if ($stagedBytes > $maxUncompressedBytes) {
+                                throw new InvalidBackupArchiveException('Staged files exceed maximum uncompressed size limit.');
+                            }
+
+                            if (fwrite($writeStream, $chunk) !== $chunkLen) {
+                                throw new \RuntimeException("Failed writing staged file bytes for {$zipEntry}.");
+                            }
+                        }
+                    );
+                } finally {
+                    fclose($writeStream);
+                }
+
+                $diskHash = hash_file('sha256', $targetPath);
+                if ($diskHash === false || ! hash_equals($expectedChecksums[$zipEntry], $diskHash)) {
+                    throw new InvalidBackupArchiveException("Staged file checksum verification failed for {$zipEntry}.");
+                }
+            }
+        } finally {
+            @$zip->close();
+        }
+    }
+
+    private function setForeignKeyChecks(string $driver, bool $enabled): void
+    {
+        if (in_array($driver, ['mysql', 'mariadb'], true)) {
+            DB::statement($enabled ? 'SET FOREIGN_KEY_CHECKS=1' : 'SET FOREIGN_KEY_CHECKS=0');
+        } elseif ($driver === 'sqlite') {
+            DB::statement($enabled ? 'PRAGMA foreign_keys = ON' : 'PRAGMA foreign_keys = OFF');
+        }
+    }
+
+    /**
+     * Delete and re-insert all 14 core tables inside the active transaction while preserving settings.backup.
+     *
+     * @param  array<string, list<array<string, mixed>>>  $tablesData
+     * @param  array<string, array<string, int>>  $tableColumnMaps
+     * @param  array<int, true>  $restoredUserIds
+     */
+    private function restoreDatabaseTables(
+        array $tablesData,
+        array $tableColumnMaps,
+        ?object $preservedBackupSetting,
+        array $restoredUserIds
+    ): void {
+        foreach (array_reverse(self::CORE_TABLES) as $table) {
+            DB::table($table)->delete();
+        }
+
+        foreach (self::CORE_TABLES as $table) {
+            $rows = $tablesData[$table] ?? [];
+            if ($rows === []) {
+                continue;
+            }
+
+            $allowedColumns = $tableColumnMaps[$table] ?? [];
+            $normalizedRows = [];
+            foreach ($rows as $row) {
+                $filtered = array_intersect_key($row, $allowedColumns);
+                if ($filtered === []) {
+                    continue;
+                }
+
+                foreach ($filtered as $column => $value) {
+                    if (is_array($value) || is_object($value)) {
+                        $filtered[$column] = json_encode(
+                            $value,
+                            JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR
+                        );
+                    } elseif (is_bool($value)) {
+                        $filtered[$column] = $value ? 1 : 0;
+                    }
+                }
+
+                $normalizedRows[] = $filtered;
+            }
+
+            foreach (array_chunk($normalizedRows, self::INSERT_CHUNK_SIZE) as $chunk) {
+                if ($this->chunkHasUniformKeys($chunk)) {
+                    DB::table($table)->insert($chunk);
+                } else {
+                    foreach ($chunk as $singleRow) {
+                        DB::table($table)->insert($singleRow);
+                    }
+                }
+            }
+        }
+
+        if ($preservedBackupSetting !== null) {
+            $updatedBy = $preservedBackupSetting->updated_by_user_id;
+            if ($updatedBy !== null && ! isset($restoredUserIds[(int) $updatedBy])) {
+                $updatedBy = null;
+            }
+
+            $value = $preservedBackupSetting->value;
+            if (is_array($value) || is_object($value)) {
+                $value = json_encode(
+                    $value,
+                    JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR
+                );
+            }
+
+            DB::table('settings')->updateOrInsert(
+                ['key' => self::SETTING_KEY],
+                [
+                    'value' => $value,
+                    'updated_by_user_id' => $updatedBy,
+                    'updated_at' => $preservedBackupSetting->updated_at,
+                ]
+            );
+        }
+    }
+
+    /**
+     * @param  non-empty-list<array<string, mixed>>  $chunk
+     */
+    private function chunkHasUniformKeys(array $chunk): bool
+    {
+        $firstKeys = array_keys($chunk[0]);
+        foreach ($chunk as $row) {
+            if (array_keys($row) !== $firstKeys) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Swap verified staged files into live public/private upload directories with rollback recovery.
+     *
+     * @param  list<array{zipEntry: string, bucket: 'public'|'private', disk: string, directory: string, filename: string}>  $fileEntries
+     */
+    private function swapStagedFiles(
+        string $stagingDir,
+        string $rollbackDir,
+        array $fileEntries,
+        string $preRestoreFile
+    ): void {
+        foreach (self::FILE_SOURCES as $source) {
+            $disk = Storage::disk($source['disk']);
+            $disk->makeDirectory($source['directory']);
+
+            $rollbackSubdir = $rollbackDir . '/' . $source['zipPrefix'];
+            if (! is_dir($rollbackSubdir) && ! mkdir($rollbackSubdir, 0755, true) && ! is_dir($rollbackSubdir)) {
+                throw new \RuntimeException("Unable to create rollback directory for {$source['directory']}.");
+            }
+
+            foreach ($disk->files($source['directory']) as $relativePath) {
+                $basename = basename($relativePath);
+                if ($basename === '' || str_starts_with($basename, '.')) {
+                    continue;
+                }
+
+                $livePath = $disk->path($relativePath);
+                if (is_file($livePath) && ! @copy($livePath, $rollbackSubdir . '/' . $basename)) {
+                    throw new \RuntimeException("Failed to snapshot live file before restore: {$relativePath}");
+                }
+            }
+        }
+
+        try {
+            $this->clearLiveSourceDirectories();
+
+            foreach ($fileEntries as $entry) {
+                $disk = Storage::disk($entry['disk']);
+                $stagedPath = $stagingDir . '/' . $entry['zipEntry'];
+                $targetPath = $disk->path($entry['directory'] . '/' . $entry['filename']);
+                $targetParent = dirname($targetPath);
+                if (! is_dir($targetParent) && ! mkdir($targetParent, 0755, true) && ! is_dir($targetParent)) {
+                    throw new \RuntimeException("Unable to create target directory for {$entry['directory']}.");
+                }
+                if (! @copy($stagedPath, $targetPath)) {
+                    throw new \RuntimeException("Failed to copy restored file: {$entry['directory']}/{$entry['filename']}");
+                }
+            }
+        } catch (\Throwable $e) {
+            $this->rollbackLiveFiles($rollbackDir);
+            throw new \RuntimeException(
+                "Failed to sync restored files (pre-restore backup saved as {$preRestoreFile}): " . $e->getMessage(),
+                0,
+                $e
+            );
+        }
+    }
+
+    /**
+     * Stream an entry from an open ZipArchive in bounded chunks without buffering whole files.
+     *
+     * @param  callable(string): void  $onChunk
+     */
+    private function streamZipEntry(ZipArchive $zip, string $entryName, callable $onChunk): void
+    {
+        $stream = $zip->getStream($entryName);
+        if ($stream === false) {
+            throw new InvalidBackupArchiveException("Unable to read entry stream from backup archive: {$entryName}.");
+        }
+
+        $emptyReads = 0;
+
+        try {
+            while (! feof($stream)) {
+                $chunk = fread($stream, self::STREAM_CHUNK_BYTES);
+                if ($chunk === false) {
+                    throw new InvalidBackupArchiveException("Failed reading archive entry: {$entryName}.");
+                }
+
+                if ($chunk === '') {
+                    if (++$emptyReads > 5) {
+                        break;
+                    }
+
+                    continue;
+                }
+                $emptyReads = 0;
+
+                $onChunk($chunk);
+            }
+        } finally {
+            fclose($stream);
+        }
+    }
+
+    private function clearLiveSourceDirectories(bool $throwOnFailure = true): void
+    {
+        foreach (self::FILE_SOURCES as $source) {
+            $disk = Storage::disk($source['disk']);
+            foreach ($disk->files($source['directory']) as $relativePath) {
+                $basename = basename($relativePath);
+                if ($basename === '' || str_starts_with($basename, '.')) {
+                    continue;
+                }
+
+                if (! $disk->delete($relativePath) && $throwOnFailure) {
+                    throw new \RuntimeException("Failed to delete live file during restore: {$relativePath}");
+                }
+            }
+        }
+    }
+
+    private function rollbackLiveFiles(string $rollbackDir): void
+    {
+        try {
+            $this->clearLiveSourceDirectories(false);
+
+            foreach (self::FILE_SOURCES as $source) {
+                $disk = Storage::disk($source['disk']);
+                $rollbackSubdir = $rollbackDir . '/' . $source['zipPrefix'];
+                if (! is_dir($rollbackSubdir)) {
+                    continue;
+                }
+
+                $items = scandir($rollbackSubdir);
+                if (! is_array($items)) {
+                    continue;
+                }
+
+                foreach ($items as $item) {
+                    if ($item === '.' || $item === '..' || str_starts_with($item, '.')) {
+                        continue;
+                    }
+                    $src = $rollbackSubdir . '/' . $item;
+                    $dst = $disk->path($source['directory'] . '/' . $item);
+                    if (is_file($src)) {
+                        @copy($src, $dst);
+                    }
+                }
+            }
+        } catch (\Throwable) {
+            // Best-effort rollback recovery; caller still receives original exception with preRestoreFile.
+        }
+    }
+
+    /**
+     * @param  array{publicCount: int, privateCount: int}  $restoredFilesSummary
+     */
+    private function logRestoreActivity(
+        User $actor,
+        ?int $restoredActorUserId,
+        string $sourceLabel,
+        string $preRestoreFile,
+        int $totalRecords,
+        array $restoredFilesSummary,
+        bool $currentAdminPreserved
+    ): void {
+        $now = Carbon::now($this->timezone());
+
+        ActivityLog::create([
+            'actor_user_id' => $restoredActorUserId,
+            'actor_uid' => Str::substr((string) $actor->id, 0, 64),
+            'actor_email' => Str::substr((string) $actor->email, 0, 191),
+            'actor_name' => Str::substr((string) ($actor->full_name ?: $actor->email), 0, 191),
+            'actor_role' => Str::substr((string) $actor->role, 0, 50),
+            'action' => 'SYSTEM_BACKUP_RESTORE',
+            'category' => 'Data',
+            'target_id' => Str::substr($sourceLabel, 0, 100),
+            'target_label' => Str::substr($sourceLabel, 0, 255),
+            'details' => [
+                'source' => $sourceLabel,
+                'preRestoreFile' => $preRestoreFile,
+                'totalRecords' => $totalRecords,
+                'publicFiles' => $restoredFilesSummary['publicCount'],
+                'privateFiles' => $restoredFilesSummary['privateCount'],
+                'currentAdminPreserved' => $currentAdminPreserved,
+            ],
+            'month_key' => $now->format('Y-m'),
+            'created_at' => $now,
+        ]);
+    }
+
+    private function deleteDirectory(string $dir): void
+    {
+        if ($dir === '' || ! is_dir($dir)) {
+            return;
+        }
+
+        $entries = scandir($dir);
+        if (is_array($entries)) {
+            foreach ($entries as $entry) {
+                if ($entry === '.' || $entry === '..') {
+                    continue;
+                }
+                $full = $dir . DIRECTORY_SEPARATOR . $entry;
+                if (is_dir($full)) {
+                    $this->deleteDirectory($full);
+                } elseif (is_file($full) || is_link($full)) {
+                    @unlink($full);
+                }
+            }
+        }
+
+        @rmdir($dir);
     }
 }
