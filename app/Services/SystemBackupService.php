@@ -295,6 +295,120 @@ class SystemBackupService
     }
 
     /**
+     * Run an automatic backup only when due, guarded by a non-blocking cache lock and failure cooldown.
+     *
+     * @return array{
+     *     ran: bool,
+     *     reason: 'completed'|'disabled'|'not_due'|'cooldown'|'locked'|'failed',
+     *     backup: ?array<string, mixed>,
+     *     pruned: list<string>,
+     *     error: ?string
+     * }
+     */
+    public function runIfDue(string $actor = 'system-scheduler', ?Carbon $now = null): array
+    {
+        $due = $this->isAutoBackupDue($now);
+        if (! $due['due']) {
+            return [
+                'ran' => false,
+                'reason' => $due['reason'],
+                'backup' => null,
+                'pruned' => [],
+                'error' => null,
+            ];
+        }
+
+        $lock = Cache::lock(self::LOCK_KEY, 300);
+        if (! $lock->get()) {
+            return [
+                'ran' => false,
+                'reason' => 'locked',
+                'backup' => null,
+                'pruned' => [],
+                'error' => null,
+            ];
+        }
+
+        try {
+            $recheck = $this->isAutoBackupDue($now);
+            if (! $recheck['due']) {
+                return [
+                    'ran' => false,
+                    'reason' => $recheck['reason'],
+                    'backup' => null,
+                    'pruned' => [],
+                    'error' => null,
+                ];
+            }
+
+            $nowInTz = $this->nowInTimezone($now, $this->timezone());
+
+            try {
+                // Lock is already held above; pass acquireLock: false to avoid deadlocking on LOCK_KEY.
+                $backup = $this->createBackup('auto', $actor, null, false);
+                $pruned = $this->pruneAutoBackups();
+                $this->logAutoBackupActivity($backup, count($pruned), $actor, $nowInTz);
+
+                return [
+                    'ran' => true,
+                    'reason' => 'completed',
+                    'backup' => $backup,
+                    'pruned' => $pruned,
+                    'error' => null,
+                ];
+            } catch (\Throwable $e) {
+                $this->recordAutoBackupFailure($e, $nowInTz);
+
+                return [
+                    'ran' => false,
+                    'reason' => 'failed',
+                    'backup' => null,
+                    'pruned' => [],
+                    'error' => $e->getMessage(),
+                ];
+            }
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * Record an automatic backup activity log entry.
+     *
+     * @param  array<string, mixed>  $backup
+     */
+    public function logAutoBackupActivity(
+        array $backup,
+        int $prunedCount,
+        string $actor = 'system-scheduler',
+        ?Carbon $now = null
+    ): void {
+        $nowInTz = $this->nowInTimezone($now, $this->timezone());
+        $filename = (string) ($backup['filename'] ?? '');
+
+        ActivityLog::create([
+            'actor_user_id' => null,
+            'actor_uid' => 'system',
+            'actor_email' => Str::substr($actor, 0, 191),
+            'actor_name' => 'Automatic Backup Scheduler',
+            'actor_role' => 'system',
+            'action' => 'SYSTEM_BACKUP_AUTO',
+            'category' => 'Data',
+            'target_id' => Str::substr($filename, 0, 100),
+            'target_label' => Str::substr($filename, 0, 255),
+            'details' => [
+                'trigger' => 'auto',
+                'totalRecords' => $backup['totalRecords'] ?? 0,
+                'files' => $backup['files'] ?? ['publicCount' => 0, 'privateCount' => 0, 'totalBytes' => 0],
+                'sizeBytes' => $backup['sizeBytes'] ?? 0,
+                'prunedCount' => $prunedCount,
+            ],
+            'month_key' => $nowInTz->format('Y-m'),
+            'created_at' => now(),
+        ]);
+    }
+
+    /**
      * Create a full-system zip archive of all 14 core tables and allowlisted uploaded files.
      *
      * @return array{
@@ -821,6 +935,19 @@ class SystemBackupService
         }
 
         Setting::putValue(self::SETTING_KEY, $next, $actorUserId);
+    }
+
+    /**
+     * Persist automatic backup failure metadata without overwriting lastAutoRunAt or lastBackup* fields.
+     */
+    private function recordAutoBackupFailure(\Throwable $e, Carbon $nowInTz): void
+    {
+        $next = $this->getSettings();
+        $next['lastAutoAttemptAt'] = $nowInTz->toIso8601String();
+        $next['lastAutoStatus'] = 'failed';
+        $next['lastAutoError'] = mb_substr($e->getMessage(), 0, 500);
+
+        Setting::putValue(self::SETTING_KEY, $next, null);
     }
 
     /**
