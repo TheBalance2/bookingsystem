@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-grid.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-utilities.min.css">
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="{{ asset('dist/booking.min.css?v=35') }}">
+  <link rel="stylesheet" href="{{ asset('dist/booking.min.css?v=36') }}">
 </head>
 <body>
   <a href="#bookingMain" class="skip-link">Skip to reservation form</a>
@@ -129,11 +129,11 @@
               <input type="email" id="reqLoginEmail" name="email" autocomplete="email" spellcheck="false" placeholder="e.g. jdelacruz@sic.edu.ph or contact@org.com" required>
             </div>
             <div class="form-group">
-              <div style="display:flex; justify-content:space-between; align-items:center;">
-                <label for="reqLoginPassword" style="margin-bottom:0;">Password <span class="required">*</span></label>
-                <button type="button" class="id-inline-link-btn" id="reqToggleLoginPwdBtn">Show</button>
+              <label for="reqLoginPassword">Password <span class="required">*</span></label>
+              <div class="password-input-wrapper">
+                <input type="password" id="reqLoginPassword" autocomplete="current-password" placeholder="Enter your password" required>
+                @include('partials.password-toggle-btn', ['id' => 'reqToggleLoginPwdBtn', 'target' => 'reqLoginPassword'])
               </div>
-              <input type="password" id="reqLoginPassword" autocomplete="current-password" placeholder="Enter your password" required>
             </div>
           </div>
           <div class="form-actions" style="margin-top:var(--space-lg);">
@@ -228,13 +228,19 @@
 
             <div class="form-group">
               <label for="reqRegPassword">Password <span class="required">*</span></label>
-              <input type="password" id="reqRegPassword" autocomplete="new-password" minlength="8" placeholder="Min. 8 chars (letter &amp; number)" required>
+              <div class="password-input-wrapper">
+                <input type="password" id="reqRegPassword" autocomplete="new-password" minlength="8" placeholder="Min. 8 chars (letter &amp; number)" required>
+                @include('partials.password-toggle-btn', ['target' => 'reqRegPassword'])
+              </div>
               <small style="display:block; margin-top:4px; font-size:0.76rem; color:var(--gray-400);">At least 8 characters with at least one letter and one number.</small>
             </div>
 
             <div class="form-group">
               <label for="reqRegPasswordConfirm">Confirm Password <span class="required">*</span></label>
-              <input type="password" id="reqRegPasswordConfirm" autocomplete="new-password" minlength="8" placeholder="Re-enter password" required>
+              <div class="password-input-wrapper">
+                <input type="password" id="reqRegPasswordConfirm" autocomplete="new-password" minlength="8" placeholder="Re-enter password" required>
+                @include('partials.password-toggle-btn', ['target' => 'reqRegPasswordConfirm'])
+              </div>
             </div>
           </div>
 
@@ -372,6 +378,6 @@
        ============================================================ -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
-  <script src="{{ asset('dist/booking.min.js?v=34') }}"></script>
+  <script src="{{ asset('dist/booking.min.js?v=35') }}"></script>
 </body>
 </html>

@@ -690,6 +690,9 @@
 
     if (sysRestoreConfirmInput) sysRestoreConfirmInput.value = '';
     if (sysRestorePasswordInput) sysRestorePasswordInput.value = '';
+    if (window.Utils && typeof Utils.resetPasswordToggles === 'function') {
+      Utils.resetPasswordToggles(systemRestoreModal);
+    }
     if (sysRestoreError) {
       sysRestoreError.textContent = '';
       sysRestoreError.style.display = 'none';
@@ -713,6 +716,9 @@
     pendingSystemRestore = null;
     if (sysRestoreConfirmInput) sysRestoreConfirmInput.value = '';
     if (sysRestorePasswordInput) sysRestorePasswordInput.value = '';
+    if (window.Utils && typeof Utils.resetPasswordToggles === 'function') {
+      Utils.resetPasswordToggles(systemRestoreModal);
+    }
     if (sysRestoreError) {
       sysRestoreError.textContent = '';
       sysRestoreError.style.display = 'none';

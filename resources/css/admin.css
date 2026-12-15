@@ -206,40 +206,6 @@
   margin-bottom: 1.1rem;
 }
 
-.password-input-wrapper {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.password-input-wrapper input {
-  width: 100%;
-  padding-right: 44px;
-}
-
-.password-toggle-btn {
-  position: absolute;
-  right: 8px;
-  top: 50%;
-  transform: translateY(-50%);
-  background: transparent;
-  border: none;
-  color: var(--p-muted);
-  cursor: pointer;
-  padding: 6px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-sm);
-  transition: color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
-}
-
-.password-toggle-btn:hover,
-.password-toggle-btn:focus-visible {
-  color: var(--p-ink);
-  background: var(--p-surface);
-}
-
 .login-error {
   background: var(--danger-light);
   color: #991b1b;

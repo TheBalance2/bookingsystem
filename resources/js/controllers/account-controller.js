@@ -47,7 +47,6 @@
   const accPasswordGroup          = document.getElementById('accPasswordGroup');
   const accPasswordInput          = document.getElementById('accPassword');
   const accPasswordConfirmInput   = document.getElementById('accPasswordConfirm');
-  const toggleAccPasswordBtn      = document.getElementById('toggleAccPasswordBtn');
   const accountSubmitBtn          = document.getElementById('accountSubmitBtn');
 
   // Direct Password Reset Modal
@@ -57,7 +56,6 @@
   const resetPwdNewInput          = document.getElementById('resetPwdNewInput');
   const resetPwdConfirmInput      = document.getElementById('resetPwdConfirmInput');
   const resetPwdAdminInput        = document.getElementById('resetPwdAdminInput');
-  const resetPwdToggleBtn         = document.getElementById('resetPwdToggleBtn');
   const resetPwdError             = document.getElementById('resetPwdError');
   const resetPwdCancelBtn         = document.getElementById('resetPwdCancelBtn');
   const resetPwdSubmitBtn         = document.getElementById('resetPwdSubmitBtn');
@@ -93,24 +91,6 @@
 
   bindPhMobileInput(accContactInput);
   bindDefaultNAInput(accMiddleInitialInput);
-
-  if (toggleAccPasswordBtn && accPasswordInput) {
-    toggleAccPasswordBtn.addEventListener('click', () => {
-      const isPwd = accPasswordInput.type === 'password';
-      accPasswordInput.type = isPwd ? 'text' : 'password';
-      if (accPasswordConfirmInput) accPasswordConfirmInput.type = isPwd ? 'text' : 'password';
-      toggleAccPasswordBtn.textContent = isPwd ? 'Hide' : 'Show';
-    });
-  }
-
-  if (resetPwdToggleBtn && resetPwdNewInput) {
-    resetPwdToggleBtn.addEventListener('click', () => {
-      const isPwd = resetPwdNewInput.type === 'password';
-      resetPwdNewInput.type = isPwd ? 'text' : 'password';
-      if (resetPwdConfirmInput) resetPwdConfirmInput.type = isPwd ? 'text' : 'password';
-      resetPwdToggleBtn.textContent = isPwd ? 'Hide' : 'Show';
-    });
-  }
 
   function formatTimestamp(ts) {
     if (!ts) return 'Never';
@@ -327,9 +307,9 @@
       }
       if (accStatusSelect) accStatusSelect.disabled = false;
       if (accPasswordGroup) accPasswordGroup.style.display = 'block';
-      if (accPasswordInput) accPasswordInput.type = 'password';
-      if (accPasswordConfirmInput) accPasswordConfirmInput.type = 'password';
-      if (toggleAccPasswordBtn) toggleAccPasswordBtn.textContent = 'Show';
+      if (window.Utils && typeof Utils.resetPasswordToggles === 'function') {
+        Utils.resetPasswordToggles(accountModal);
+      }
       if (accountSubmitBtn) accountSubmitBtn.textContent = 'Create Account';
       if (accountModal) accountModal.classList.add('visible');
     });
@@ -591,9 +571,9 @@
       resetPwdError.style.display = 'none';
       resetPwdError.textContent = '';
     }
-    if (resetPwdNewInput) resetPwdNewInput.type = 'password';
-    if (resetPwdConfirmInput) resetPwdConfirmInput.type = 'password';
-    if (resetPwdToggleBtn) resetPwdToggleBtn.textContent = 'Show';
+    if (window.Utils && typeof Utils.resetPasswordToggles === 'function') {
+      Utils.resetPasswordToggles(resetAccountPasswordModal);
+    }
     resetAccountPasswordModal.classList.add('visible');
     if (resetPwdNewInput) resetPwdNewInput.focus();
   };

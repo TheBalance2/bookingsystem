@@ -92,6 +92,9 @@
 
       if (descEl) descEl.textContent = actionLabel;
       inputEl.value = '';
+      if (window.Utils && typeof Utils.resetPasswordToggles === 'function') {
+        Utils.resetPasswordToggles(modal);
+      }
       if (errEl) {
         errEl.textContent = '';
         errEl.style.display = 'none';
@@ -105,6 +108,9 @@
         settled = true;
         modal.classList.remove('visible');
         inputEl.value = '';
+        if (window.Utils && typeof Utils.resetPasswordToggles === 'function') {
+          Utils.resetPasswordToggles(modal);
+        }
         form.removeEventListener('submit', onSubmit);
         if (cancelBtn) cancelBtn.removeEventListener('click', onCancel);
         modal.removeEventListener('click', onOverlayClick);
@@ -182,6 +188,9 @@
 
       if (descEl) descEl.textContent = actionLabel;
       inputEl.value = '';
+      if (window.Utils && typeof Utils.resetPasswordToggles === 'function') {
+        Utils.resetPasswordToggles(modal);
+      }
       if (errEl) {
         errEl.textContent = '';
         errEl.style.display = 'none';
@@ -200,6 +209,9 @@
         settled = true;
         modal.classList.remove('visible');
         inputEl.value = '';
+        if (window.Utils && typeof Utils.resetPasswordToggles === 'function') {
+          Utils.resetPasswordToggles(modal);
+        }
         form.removeEventListener('submit', onSubmit);
         if (cancelBtn) cancelBtn.removeEventListener('click', onCancel);
         modal.removeEventListener('click', onOverlayClick);

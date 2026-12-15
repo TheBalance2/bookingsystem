@@ -393,6 +393,40 @@
     return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   }
 
+  function setPasswordToggleState(btn, input, isVisible) {
+    if (input) input.type = isVisible ? 'text' : 'password';
+    if (!btn) return;
+    const label = isVisible ? 'Hide password' : 'Show password';
+    btn.classList.toggle('is-visible', isVisible);
+    btn.setAttribute('aria-label', label);
+    btn.setAttribute('title', label);
+    btn.setAttribute('aria-pressed', String(isVisible));
+  }
+
+  function resetPasswordToggles(root) {
+    const scope = root && typeof root.querySelectorAll === 'function' ? root : (typeof document !== 'undefined' ? document : null);
+    if (!scope) return;
+    scope.querySelectorAll('[data-password-toggle]').forEach(btn => {
+      const targetId = btn.getAttribute('data-password-toggle');
+      const input = targetId ? document.getElementById(targetId) : null;
+      setPasswordToggleState(btn, input, false);
+    });
+  }
+
+  if (typeof document !== 'undefined') {
+    document.addEventListener('click', (e) => {
+      const btn = e.target && typeof e.target.closest === 'function'
+        ? e.target.closest('[data-password-toggle]')
+        : null;
+      if (!btn) return;
+      const targetId = btn.getAttribute('data-password-toggle');
+      if (!targetId) return;
+      const input = document.getElementById(targetId);
+      if (!input) return;
+      setPasswordToggleState(btn, input, input.type === 'password');
+    });
+  }
+
   window.Utils = {
     DEFAULT_BOOKING_ID_PREFIX,
     DEFAULT_BOOKING_ID_YEAR,
@@ -431,7 +465,8 @@
     iconButton,
     getBookingSubmittedMs,
     formatSubmittedDateTime,
-    formatRelativeTime
+    formatRelativeTime,
+    resetPasswordToggles
   };
 })();
 

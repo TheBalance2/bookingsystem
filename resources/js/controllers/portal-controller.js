@@ -88,7 +88,6 @@
   const registerPanel    = document.getElementById('portalRegisterPanel');
   const loginForm        = document.getElementById('portalLoginForm');
   const registerForm     = document.getElementById('portalRegisterForm');
-  const toggleLoginPwd   = document.getElementById('portalToggleLoginPwdBtn');
 
   const regTypeEl        = document.getElementById('portalRegType');
   const regFirstEl       = document.getElementById('portalRegFirstName');
@@ -384,16 +383,6 @@
 
   if (tabLoginBtn) tabLoginBtn.addEventListener('click', () => switchAuthTab('login'));
   if (tabRegisterBtn) tabRegisterBtn.addEventListener('click', () => switchAuthTab('register'));
-
-  if (toggleLoginPwd) {
-    toggleLoginPwd.addEventListener('click', () => {
-      const pwdEl = document.getElementById('portalLoginPassword');
-      if (!pwdEl) return;
-      const isPwd = pwdEl.type === 'password';
-      pwdEl.type = isPwd ? 'text' : 'password';
-      toggleLoginPwd.textContent = isPwd ? 'Hide' : 'Show';
-    });
-  }
 
   // ---- Dynamic Department / Office Selects ----
   function populateOfficeDropdown(cat, selectEl, groupEl, currentValue = '') {

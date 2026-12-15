@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-grid.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-utilities.min.css">
   <!-- Compiled Portal Styles -->
-  <link rel="stylesheet" href="{{ asset('dist/portal.min.css?v=8') }}">
+  <link rel="stylesheet" href="{{ asset('dist/portal.min.css?v=9') }}">
 </head>
 <body class="page-portal">
   <a href="#portalContentRoot" class="skip-link">Skip to main content</a>
@@ -88,11 +88,11 @@
                   <input type="email" id="portalLoginEmail" name="email" autocomplete="email" spellcheck="false" placeholder="e.g. jdelacruz@sic.edu.ph or contact@org.com" required>
                 </div>
                 <div class="form-group">
-                  <div class="d-flex justify-content-between align-items-center" style="margin-bottom:6px;">
-                    <label for="portalLoginPassword" style="margin-bottom:0;">Password <span class="required">*</span></label>
-                    <button type="button" class="id-inline-link-btn" id="portalToggleLoginPwdBtn">Show</button>
+                  <label for="portalLoginPassword">Password <span class="required">*</span></label>
+                  <div class="password-input-wrapper">
+                    <input type="password" id="portalLoginPassword" name="password" autocomplete="current-password" placeholder="Enter your password" required>
+                    @include('partials.password-toggle-btn', ['id' => 'portalToggleLoginPwdBtn', 'target' => 'portalLoginPassword'])
                   </div>
-                  <input type="password" id="portalLoginPassword" name="password" autocomplete="current-password" placeholder="Enter your password" required>
                 </div>
               </div>
               <div class="form-actions" style="margin-top:var(--space-lg); border-top:none; padding-top:0;">
@@ -185,12 +185,18 @@
 
                 <div class="form-group">
                   <label for="portalRegPassword">Password <span class="required">*</span></label>
-                  <input type="password" id="portalRegPassword" name="password" autocomplete="new-password" placeholder="Min. 8 chars with letter &amp; digit" required>
+                  <div class="password-input-wrapper">
+                    <input type="password" id="portalRegPassword" name="password" autocomplete="new-password" placeholder="Min. 8 chars with letter &amp; digit" required>
+                    @include('partials.password-toggle-btn', ['target' => 'portalRegPassword'])
+                  </div>
                 </div>
 
                 <div class="form-group">
                   <label for="portalRegPasswordConfirm">Confirm Password <span class="required">*</span></label>
-                  <input type="password" id="portalRegPasswordConfirm" name="passwordConfirmation" autocomplete="new-password" placeholder="Re-enter password" required>
+                  <div class="password-input-wrapper">
+                    <input type="password" id="portalRegPasswordConfirm" name="passwordConfirmation" autocomplete="new-password" placeholder="Re-enter password" required>
+                    @include('partials.password-toggle-btn', ['target' => 'portalRegPasswordConfirm'])
+                  </div>
                 </div>
               </div>
 
@@ -520,15 +526,24 @@
                 <div class="form-grid" style="grid-template-columns:1fr; gap:var(--space-md);">
                   <div class="form-group">
                     <label for="profCurrentPassword">Current Password <span class="required">*</span></label>
-                    <input type="password" id="profCurrentPassword" name="currentPassword" autocomplete="current-password" required>
+                    <div class="password-input-wrapper">
+                      <input type="password" id="profCurrentPassword" name="currentPassword" autocomplete="current-password" required>
+                      @include('partials.password-toggle-btn', ['target' => 'profCurrentPassword'])
+                    </div>
                   </div>
                   <div class="form-group">
                     <label for="profNewPassword">New Password <span class="required">*</span></label>
-                    <input type="password" id="profNewPassword" name="password" autocomplete="new-password" placeholder="Min. 8 chars with letter &amp; digit" required>
+                    <div class="password-input-wrapper">
+                      <input type="password" id="profNewPassword" name="password" autocomplete="new-password" placeholder="Min. 8 chars with letter &amp; digit" required>
+                      @include('partials.password-toggle-btn', ['target' => 'profNewPassword'])
+                    </div>
                   </div>
                   <div class="form-group">
                     <label for="profConfirmPassword">Confirm New Password <span class="required">*</span></label>
-                    <input type="password" id="profConfirmPassword" name="passwordConfirmation" autocomplete="new-password" required>
+                    <div class="password-input-wrapper">
+                      <input type="password" id="profConfirmPassword" name="passwordConfirmation" autocomplete="new-password" required>
+                      @include('partials.password-toggle-btn', ['target' => 'profConfirmPassword'])
+                    </div>
                   </div>
                 </div>
                 <div class="form-actions" style="margin-top:var(--space-lg); border-top:none; padding-top:0;">
@@ -627,6 +642,6 @@
   <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <!-- Compiled Portal Bundle -->
-  <script src="{{ asset('dist/portal.min.js?v=7') }}"></script>
+  <script src="{{ asset('dist/portal.min.js?v=8') }}"></script>
 </body>
 </html>

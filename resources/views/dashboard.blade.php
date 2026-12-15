@@ -16,7 +16,7 @@
   <!-- Bootstrap 5 Grid & Utilities -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-grid.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-utilities.min.css">
-  <link rel="stylesheet" href="{{ asset('dist/dashboard.min.css?v=36') }}">
+  <link rel="stylesheet" href="{{ asset('dist/dashboard.min.css?v=37') }}">
 </head>
 <body>
   <a href="#dashboardMain" class="skip-link">Skip to dashboard content</a>
@@ -2352,16 +2352,19 @@
 
           <div id="accPasswordGroup">
             <div class="form-group" style="margin-bottom:var(--space-md);">
-              <div style="display:flex; justify-content:space-between; align-items:center;">
-                <label for="accPassword" style="margin-bottom:0;">Initial Password <span class="required">*</span></label>
-                <button type="button" class="id-inline-link-btn" id="toggleAccPasswordBtn">Show</button>
+              <label for="accPassword">Initial Password <span class="required">*</span></label>
+              <div class="password-input-wrapper">
+                <input type="password" id="accPassword" minlength="8" placeholder="At least 8 chars (with letter &amp; number)">
+                @include('partials.password-toggle-btn', ['id' => 'toggleAccPasswordBtn', 'target' => 'accPassword'])
               </div>
-              <input type="password" id="accPassword" minlength="8" placeholder="At least 8 chars (with letter &amp; number)">
             </div>
 
             <div class="form-group">
               <label for="accPasswordConfirm">Confirm Initial Password <span class="required">*</span></label>
-              <input type="password" id="accPasswordConfirm" minlength="8" placeholder="Re-enter password">
+              <div class="password-input-wrapper">
+                <input type="password" id="accPasswordConfirm" minlength="8" placeholder="Re-enter password">
+                @include('partials.password-toggle-btn', ['target' => 'accPasswordConfirm'])
+              </div>
             </div>
           </div>
         </div>
@@ -2386,19 +2389,25 @@
       <form id="resetAccountPasswordForm" novalidate>
         <div class="form-grid" style="grid-template-columns:1fr; gap:var(--space-md);">
           <div class="form-group">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <label for="resetPwdNewInput" style="margin-bottom:0;">New Password <span class="required">*</span></label>
-              <button type="button" class="id-inline-link-btn" id="resetPwdToggleBtn">Show</button>
+            <label for="resetPwdNewInput">New Password <span class="required">*</span></label>
+            <div class="password-input-wrapper">
+              <input type="password" id="resetPwdNewInput" autocomplete="new-password" minlength="8" placeholder="At least 8 chars (with letter &amp; number)" required>
+              @include('partials.password-toggle-btn', ['id' => 'resetPwdToggleBtn', 'target' => 'resetPwdNewInput'])
             </div>
-            <input type="password" id="resetPwdNewInput" autocomplete="new-password" minlength="8" placeholder="At least 8 chars (with letter &amp; number)" required>
           </div>
           <div class="form-group">
             <label for="resetPwdConfirmInput">Confirm New Password <span class="required">*</span></label>
-            <input type="password" id="resetPwdConfirmInput" autocomplete="new-password" minlength="8" placeholder="Re-enter new password" required>
+            <div class="password-input-wrapper">
+              <input type="password" id="resetPwdConfirmInput" autocomplete="new-password" minlength="8" placeholder="Re-enter new password" required>
+              @include('partials.password-toggle-btn', ['target' => 'resetPwdConfirmInput'])
+            </div>
           </div>
           <div class="form-group">
             <label for="resetPwdAdminInput">Your Administrator Password <span class="required">*</span></label>
-            <input type="password" id="resetPwdAdminInput" autocomplete="current-password" placeholder="Confirm your current admin password" required>
+            <div class="password-input-wrapper">
+              <input type="password" id="resetPwdAdminInput" autocomplete="current-password" placeholder="Confirm your current admin password" required>
+              @include('partials.password-toggle-btn', ['target' => 'resetPwdAdminInput'])
+            </div>
           </div>
           <p id="resetPwdError" style="display:none; color:var(--danger); font-size:0.82rem; font-weight:600; margin:0;"></p>
         </div>
@@ -2461,7 +2470,10 @@
       <form id="passwordReauthForm" novalidate>
         <div class="form-group">
           <label for="passwordReauthInput">Current Password <span class="required">*</span></label>
-          <input type="password" id="passwordReauthInput" autocomplete="current-password" placeholder="Enter your password" required>
+          <div class="password-input-wrapper">
+            <input type="password" id="passwordReauthInput" autocomplete="current-password" placeholder="Enter your password" required>
+            @include('partials.password-toggle-btn', ['target' => 'passwordReauthInput'])
+          </div>
           <p id="passwordReauthError" style="display:none; color:var(--danger); font-size:0.82rem; font-weight:600; margin-top:6px;"></p>
         </div>
         <div style="margin-top:var(--space-lg); display:flex; gap:var(--space-sm); justify-content:flex-end;">
@@ -2493,7 +2505,10 @@
 
         <div class="form-group" style="margin-bottom:var(--space-sm);">
           <label for="sysRestorePasswordInput">Administrator Password <span class="required">*</span></label>
-          <input type="password" id="sysRestorePasswordInput" autocomplete="current-password" placeholder="Enter your current password" required>
+          <div class="password-input-wrapper">
+            <input type="password" id="sysRestorePasswordInput" autocomplete="current-password" placeholder="Enter your current password" required>
+            @include('partials.password-toggle-btn', ['target' => 'sysRestorePasswordInput'])
+          </div>
         </div>
 
         <div id="sysRestoreError" class="sys-restore-error" role="alert" style="display:none;"></div>
@@ -2541,6 +2556,6 @@
   <!-- Vue.js 3 -->
   <script src="https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js"></script>
 
-  <script src="{{ asset('dist/dashboard.min.js?v=36') }}"></script>
+  <script src="{{ asset('dist/dashboard.min.js?v=37') }}"></script>
 </body>
 </html>

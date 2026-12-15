@@ -48,7 +48,6 @@
   const requesterLoginForm     = document.getElementById('requesterLoginForm');
   const reqLoginEmail          = document.getElementById('reqLoginEmail');
   const reqLoginPassword       = document.getElementById('reqLoginPassword');
-  const reqToggleLoginPwdBtn   = document.getElementById('reqToggleLoginPwdBtn');
   const reqLoginSubmitBtn      = document.getElementById('reqLoginSubmitBtn');
   const requesterRegisterForm  = document.getElementById('requesterRegisterForm');
   const reqRegType             = document.getElementById('reqRegType');
@@ -2058,14 +2057,6 @@
 
   if (reqAuthTabLogin) reqAuthTabLogin.addEventListener('click', () => switchAuthGateTab('login'));
   if (reqAuthTabRegister) reqAuthTabRegister.addEventListener('click', () => switchAuthGateTab('register'));
-
-  if (reqToggleLoginPwdBtn && reqLoginPassword) {
-    reqToggleLoginPwdBtn.addEventListener('click', () => {
-      const isPwd = reqLoginPassword.type === 'password';
-      reqLoginPassword.type = isPwd ? 'text' : 'password';
-      reqToggleLoginPwdBtn.textContent = isPwd ? 'Hide' : 'Show';
-    });
-  }
 
   if (reqRegContact) {
     Utils.stripNonDigitsInput(reqRegContact);
