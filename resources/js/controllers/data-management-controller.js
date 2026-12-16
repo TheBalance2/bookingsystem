@@ -1516,6 +1516,14 @@
   let currentBookingPolicy = (window.SettingsModel && typeof SettingsModel.normalizeBookingPolicy === 'function')
     ? SettingsModel.normalizeBookingPolicy(window.SIC_BOOKING_POLICY)
     : { enforceWorkingHours: true, enforceAdvanceNotice: true, allowBackdateBooking: false };
+  let isSavingBookingPolicy = false;
+
+  function setPolicySwitchesDisabled(disabled) {
+    Object.keys(policyControlsMeta).forEach(k => {
+      const btn = policyControlsMeta[k] && policyControlsMeta[k].btn;
+      if (btn) btn.disabled = Boolean(disabled);
+    });
+  }
 
   function renderBookingPolicyUi(policy) {
     currentBookingPolicy = (window.SettingsModel && typeof SettingsModel.normalizeBookingPolicy === 'function')
@@ -1562,7 +1570,9 @@
 
   if (window.SettingsModel && typeof SettingsModel.listenSystemConfig === 'function') {
     SettingsModel.listenSystemConfig(cfg => {
-      renderBookingPolicyUi(cfg);
+      if (!isSavingBookingPolicy) {
+        renderBookingPolicyUi(cfg);
+      }
     });
   } else {
     renderBookingPolicyUi(currentBookingPolicy);
@@ -1573,10 +1583,12 @@
     if (!meta.btn) return;
 
     meta.btn.addEventListener('click', async () => {
+      if (isSavingBookingPolicy) return;
       if (!Session.requireAdmin('update booking policy controls')) return;
       const previousPolicy = { ...currentBookingPolicy };
       const nextVal = !Boolean(currentBookingPolicy[key]);
-      meta.btn.disabled = true;
+      isSavingBookingPolicy = true;
+      setPolicySwitchesDisabled(true);
 
       try {
         const updatedPolicy = await SettingsModel.updateSystemPolicy({ [key]: nextVal });
@@ -1603,7 +1615,8 @@
         Logger.error(LAYER, `Update booking policy (${key}) failed:`, err);
         UiView.showToast('error', 'Update Failed', (err && err.message) || 'Could not update booking policy settings.');
       } finally {
-        meta.btn.disabled = false;
+        isSavingBookingPolicy = false;
+        setPolicySwitchesDisabled(false);
       }
     });
   });

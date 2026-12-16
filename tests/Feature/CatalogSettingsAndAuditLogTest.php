@@ -13,8 +13,10 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Models\Vehicle;
 use Database\Seeders\SicDefaultDataSeeder;
+use Illuminate\Database\Events\TransactionCommitted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -472,6 +474,37 @@ class CatalogSettingsAndAuditLogTest extends TestCase
         $this->putJson('/api/settings/system', ['enforceAdvanceNotice' => 'not-bool'])->assertStatus(422);
 
         $this->putJson('/api/settings/unknown', ['foo' => 'bar'])->assertStatus(404);
+    }
+
+    public function test_system_booking_policy_update_executes_inside_database_transaction(): void
+    {
+        $this->loginAsAdmin();
+
+        $committedCount = 0;
+        Event::listen(TransactionCommitted::class, function () use (&$committedCount): void {
+            $committedCount++;
+        });
+
+        // Works cleanly inside a transaction both when the row is absent and when updating an existing row
+        Setting::query()->where('key', 'system')->delete();
+
+        $this->putJson('/api/settings/system', [
+            'enforceWorkingHours' => false,
+        ])->assertOk()
+            ->assertJsonPath('setting.enforceWorkingHours', false)
+            ->assertJsonPath('setting.enforceAdvanceNotice', true)
+            ->assertJsonPath('setting.allowBackdateBooking', false);
+
+        $committedCount = 0;
+
+        $this->putJson('/api/settings/system', [
+            'enforceAdvanceNotice' => false,
+        ])->assertOk()
+            ->assertJsonPath('setting.enforceWorkingHours', false)
+            ->assertJsonPath('setting.enforceAdvanceNotice', false)
+            ->assertJsonPath('setting.allowBackdateBooking', false);
+
+        $this->assertGreaterThanOrEqual(1, $committedCount);
     }
 
     public function test_activity_logs_immutable_create_admin_list_newest_first_clamping_and_monthly_purge(): void

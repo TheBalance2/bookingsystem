@@ -100,6 +100,11 @@ class BladePagesAndZeroFirebaseTest extends TestCase
         $this->assertStringContainsString('d.resetBy', $activityLogJs);
         $this->assertStringNotContainsString('Sent Password Reset Email', $activityLogJs);
         $this->assertStringNotContainsString('Sent password reset link', $activityLogJs);
+
+        $dmJs = file_get_contents(resource_path('js/controllers/data-management-controller.js'));
+        $this->assertIsString($dmJs);
+        $this->assertStringContainsString('isSavingBookingPolicy', $dmJs);
+        $this->assertStringContainsString('setPolicySwitchesDisabled', $dmJs);
     }
 
     public function test_legacy_html_directory_is_removed_and_all_dist_bundles_exist(): void

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Setting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
@@ -177,18 +178,24 @@ class SettingController extends Controller
             'allowBackdateBooking' => ['sometimes', 'required', 'boolean'],
         ])->validate();
 
-        $current = Setting::getBookingPolicy();
+        $updated = DB::transaction(function () use ($allowedFields, $validated, $request): array {
+            $row = Setting::query()->where('key', 'system')->lockForUpdate()->first();
+            $stored = ($row && is_array($row->value)) ? $row->value : [];
+            $current = Setting::normalizeBookingPolicy($stored);
 
-        foreach ($allowedFields as $field) {
-            if (array_key_exists($field, $validated)) {
-                $current[$field] = (bool) $validated[$field];
+            foreach ($allowedFields as $field) {
+                if (array_key_exists($field, $validated)) {
+                    $current[$field] = (bool) $validated[$field];
+                }
             }
-        }
 
-        Setting::putValue('system', $current, $request->user()?->id);
+            Setting::putValue('system', $current, $request->user()?->id);
+
+            return $current;
+        });
 
         return response()->json([
-            'setting' => $current,
+            'setting' => $updated,
         ]);
     }
 
