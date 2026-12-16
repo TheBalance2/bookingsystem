@@ -432,7 +432,7 @@ CREATE TABLE `settings` (
 
 LOCK TABLES `settings` WRITE;
 /*!40000 ALTER TABLE `settings` DISABLE KEYS */;
-INSERT INTO `settings` VALUES ('bookingId','{\"prefix\":\"SIC\",\"year\":\"2026\",\"nextSequence\":1}',1,'2026-12-13 05:27:05'),('signatories','{\"facilitiesInCharge\":\"\",\"comptroller\":\"\",\"generalAdminCoordinator\":\"\",\"vpAdminFinance\":\"\",\"ficContactEmail\":\"rgantalao@sic.edu.ph\"}',1,'2026-12-13 05:27:05'),('system','{\"testingMode\":true}',1,'2026-12-13 05:27:05');
+INSERT INTO `settings` VALUES ('bookingId','{\"prefix\":\"SIC\",\"year\":\"2026\",\"nextSequence\":1}',1,'2026-12-13 05:27:05'),('signatories','{\"facilitiesInCharge\":\"\",\"comptroller\":\"\",\"generalAdminCoordinator\":\"\",\"vpAdminFinance\":\"\",\"ficContactEmail\":\"rgantalao@sic.edu.ph\"}',1,'2026-12-13 05:27:05'),('system','{\"enforceWorkingHours\":true,\"enforceAdvanceNotice\":true,\"allowBackdateBooking\":false}',1,'2026-12-13 05:27:05');
 /*!40000 ALTER TABLE `settings` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `users`;

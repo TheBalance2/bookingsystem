@@ -117,7 +117,16 @@ class SchemaAndSeederTest extends TestCase
         $this->assertSame('SIC', Setting::getValue('bookingId')['prefix']);
         $this->assertSame('2026', Setting::getValue('bookingId')['year']);
         $this->assertSame('rgantalao@sic.edu.ph', Setting::getValue('signatories')['ficContactEmail']);
-        $this->assertTrue(Setting::getValue('system')['testingMode']);
+        $this->assertSame([
+            'enforceWorkingHours' => true,
+            'enforceAdvanceNotice' => true,
+            'allowBackdateBooking' => false,
+        ], Setting::getValue('system'));
+        $this->assertSame([
+            'enforceWorkingHours' => true,
+            'enforceAdvanceNotice' => true,
+            'allowBackdateBooking' => false,
+        ], Setting::getBookingPolicy());
         $this->assertSame(['fallback' => true], Setting::getValue('missing_key', ['fallback' => true]));
 
         $facility = Facility::orderBy('sort_order')->firstOrFail();
@@ -231,8 +240,12 @@ class SchemaAndSeederTest extends TestCase
         $this->assertSame($creator->id, $log->actor->id);
         $this->assertCount(1, $creator->activityLogs);
 
-        $savedSetting = Setting::putValue('system', ['testingMode' => false], $creator->id);
-        $this->assertFalse($savedSetting->value['testingMode']);
+        $savedSetting = Setting::putValue('system', [
+            'enforceWorkingHours' => false,
+            'enforceAdvanceNotice' => true,
+            'allowBackdateBooking' => false,
+        ], $creator->id);
+        $this->assertFalse($savedSetting->value['enforceWorkingHours']);
         $this->assertSame($creator->id, $savedSetting->updated_by_user_id);
 
         $facility = Facility::firstOrFail();

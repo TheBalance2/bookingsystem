@@ -6,6 +6,7 @@ use App\Models\Setting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 
 class SettingController extends Controller
 {
@@ -31,7 +32,7 @@ class SettingController extends Controller
             $setting['year'] = (string) ($setting['year'] ?? date('Y'));
             $setting['nextSequence'] = max(1, (int) ($setting['nextSequence'] ?? 1));
         } elseif ($key === 'system') {
-            $setting['testingMode'] = (bool) ($setting['testingMode'] ?? true);
+            $setting = Setting::normalizeBookingPolicy($stored);
         } elseif ($key === 'signatories') {
             $email = trim((string) ($setting['ficContactEmail'] ?? ''));
             $setting['ficContactEmail'] = $email !== '' ? $email : self::DEFAULT_FIC_CONTACT_EMAIL;
@@ -150,23 +151,44 @@ class SettingController extends Controller
     }
 
     /**
-     * Update system submission mode (testingMode) flag (True Admin only).
+     * Update booking policy controls (True Admin only).
      */
     public function updateSystem(Request $request): JsonResponse
     {
-        $validated = Validator::make(
-            ['testingMode' => $request->input('testingMode')],
-            ['testingMode' => ['required', 'boolean']]
-        )->validate();
+        $all = $request->all();
+        $allowedFields = ['enforceWorkingHours', 'enforceAdvanceNotice', 'allowBackdateBooking'];
+        $raw = [];
 
-        $value = [
-            'testingMode' => (bool) $validated['testingMode'],
-        ];
+        foreach ($allowedFields as $field) {
+            if (array_key_exists($field, $all)) {
+                $raw[$field] = $all[$field];
+            }
+        }
 
-        Setting::putValue('system', $value, $request->user()?->id);
+        if ($raw === []) {
+            throw ValidationException::withMessages([
+                'policy' => ['At least one booking policy setting is required.'],
+            ]);
+        }
+
+        $validated = Validator::make($raw, [
+            'enforceWorkingHours' => ['sometimes', 'required', 'boolean'],
+            'enforceAdvanceNotice' => ['sometimes', 'required', 'boolean'],
+            'allowBackdateBooking' => ['sometimes', 'required', 'boolean'],
+        ])->validate();
+
+        $current = Setting::getBookingPolicy();
+
+        foreach ($allowedFields as $field) {
+            if (array_key_exists($field, $validated)) {
+                $current[$field] = (bool) $validated[$field];
+            }
+        }
+
+        Setting::putValue('system', $current, $request->user()?->id);
 
         return response()->json([
-            'setting' => $value,
+            'setting' => $current,
         ]);
     }
 
@@ -188,9 +210,7 @@ class SettingController extends Controller
                 'vpAdminFinance' => '',
                 'ficContactEmail' => self::DEFAULT_FIC_CONTACT_EMAIL,
             ],
-            'system' => [
-                'testingMode' => true,
-            ],
+            'system' => Setting::DEFAULT_BOOKING_POLICY,
             default => [],
         };
     }
