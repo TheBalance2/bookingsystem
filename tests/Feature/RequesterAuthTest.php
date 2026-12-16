@@ -67,8 +67,7 @@ class RequesterAuthTest extends TestCase
                 'requesterType',
             ]);
 
-        // Enforce Internal @sic.edu.ph / @gmail.com domain when testingMode === false
-        Setting::putValue('system', ['testingMode' => false]);
+        // Internal @sic.edu.ph / @gmail.com domain is always enforced under default policy
 
         $this->postJson('/api/requester/register', [
             'email' => 'faculty.user@yahoo.com',
@@ -207,8 +206,12 @@ class RequesterAuthTest extends TestCase
         ])->assertStatus(422)
             ->assertJsonValidationErrors(['email']);
 
-        // When testingMode === true, arbitrary domain is allowed for Internal registration
-        Setting::putValue('system', ['testingMode' => true]);
+        // Internal email domain stays enforced even when all scheduling rules are relaxed
+        Setting::putValue('system', [
+            'enforceWorkingHours' => false,
+            'enforceAdvanceNotice' => false,
+            'allowBackdateBooking' => true,
+        ]);
         $this->postJson('/api/requester/register', [
             'email' => 'tester@yahoo.com',
             'password' => 'TesterPass1',
@@ -217,8 +220,8 @@ class RequesterAuthTest extends TestCase
             'lastName' => 'USER',
             'contactNumber' => '09175551234',
             'requesterType' => 'Internal',
-        ])->assertStatus(201)
-            ->assertJsonPath('user.requesterType', 'Internal');
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['email']);
     }
 
     public function test_requester_registration_endpoint_is_throttled_at_ten_requests_per_minute(): void

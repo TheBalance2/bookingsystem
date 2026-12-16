@@ -30,6 +30,7 @@ class BookingLifecycleTest extends TestCase
         parent::setUp();
         $this->seed(SicDefaultDataSeeder::class);
         Cache::flush();
+        $this->travelTo(Carbon::create(2026, 12, 10, 10, 0, 0, 'Asia/Manila'));
     }
 
     private function loginAsInternalRequester(): User
@@ -741,25 +742,26 @@ class BookingLifecycleTest extends TestCase
         }
     }
 
-    public function test_production_testing_mode_false_enforces_manila_hours_advance_notice_and_internal_email_domain(): void
+    public function test_booking_policy_rules_are_enforced_independently_and_internal_email_is_always_enforced(): void
     {
-        Setting::putValue('system', ['testingMode' => false]);
-
         $this->loginAsInternalRequester();
 
+        // 1. Strict defaults (working hours ON, 3-day notice ON, backdate OFF)
         // Outside working hours (07:59 Asia/Manila) -> 422
         $this->travelTo(Carbon::create(2026, 12, 10, 7, 59, 0, 'Asia/Manila'));
         $this->postJson('/api/public/bookings', $this->internalBookingPayload([
             'startDate' => '2026-12-20',
             'endDate' => '2026-12-20',
-        ]))->assertStatus(422);
+        ]))->assertStatus(422)
+            ->assertJsonValidationErrors(['startTime']);
 
         // Outside working hours (17:00 Asia/Manila) -> 422
         $this->travelTo(Carbon::create(2026, 12, 10, 17, 0, 0, 'Asia/Manila'));
         $this->postJson('/api/public/bookings', $this->internalBookingPayload([
             'startDate' => '2026-12-20',
             'endDate' => '2026-12-20',
-        ]))->assertStatus(422);
+        ]))->assertStatus(422)
+            ->assertJsonValidationErrors(['startTime']);
 
         // Inside working hours (10:00 Asia/Manila)
         $this->travelTo(Carbon::create(2026, 12, 10, 10, 0, 0, 'Asia/Manila'));
@@ -799,7 +801,96 @@ class BookingLifecycleTest extends TestCase
             'endDate' => '2026-12-13',
         ]))->assertStatus(201);
 
-        // Non-@sic.edu.ph/@gmail.com Internal requester attempting Internal booking fails 422 on email
+        // 2. Working hours OFF only -> 24/7 booking works, but past & <3-day dates remain blocked
+        Setting::putValue('system', [
+            'enforceWorkingHours' => false,
+            'enforceAdvanceNotice' => true,
+            'allowBackdateBooking' => false,
+        ]);
+        $this->travelTo(Carbon::create(2026, 12, 10, 22, 0, 0, 'Asia/Manila'));
+
+        $this->postJson('/api/public/bookings', $this->internalBookingPayload([
+            'startDate' => '2026-12-14',
+            'endDate' => '2026-12-14',
+        ]))->assertStatus(201);
+
+        $this->postJson('/api/public/bookings', $this->internalBookingPayload([
+            'startDate' => '2026-12-09',
+            'endDate' => '2026-12-09',
+        ]))->assertStatus(422)
+            ->assertJsonValidationErrors(['startDate']);
+
+        $this->postJson('/api/public/bookings', $this->internalBookingPayload([
+            'startDate' => '2026-12-12',
+            'endDate' => '2026-12-12',
+        ]))->assertStatus(422)
+            ->assertJsonValidationErrors(['startDate']);
+
+        // 3. 3-day notice OFF only -> today & tomorrow work during office hours, past & off-hours remain blocked
+        Setting::putValue('system', [
+            'enforceWorkingHours' => true,
+            'enforceAdvanceNotice' => false,
+            'allowBackdateBooking' => false,
+        ]);
+        $this->travelTo(Carbon::create(2026, 12, 10, 10, 0, 0, 'Asia/Manila'));
+
+        $this->postJson('/api/public/bookings', $this->internalBookingPayload([
+            'startDate' => '2026-12-10',
+            'endDate' => '2026-12-10',
+        ]))->assertStatus(201);
+
+        $this->postJson('/api/public/bookings', $this->internalBookingPayload([
+            'startDate' => '2026-12-11',
+            'endDate' => '2026-12-11',
+        ]))->assertStatus(201);
+
+        $this->postJson('/api/public/bookings', $this->internalBookingPayload([
+            'startDate' => '2026-12-09',
+            'endDate' => '2026-12-09',
+        ]))->assertStatus(422)
+            ->assertJsonValidationErrors(['startDate']);
+
+        $this->travelTo(Carbon::create(2026, 12, 10, 18, 0, 0, 'Asia/Manila'));
+        $this->postJson('/api/public/bookings', $this->internalBookingPayload([
+            'startDate' => '2026-12-10',
+            'endDate' => '2026-12-10',
+            'startTime' => '13:00',
+            'endTime' => '15:00',
+        ]))->assertStatus(422)
+            ->assertJsonValidationErrors(['startTime']);
+
+        // 4. Backdate ON + 3-day notice ON -> past dates allowed, upcoming <3 days still blocked
+        Setting::putValue('system', [
+            'enforceWorkingHours' => true,
+            'enforceAdvanceNotice' => true,
+            'allowBackdateBooking' => true,
+        ]);
+        $this->travelTo(Carbon::create(2026, 12, 10, 10, 0, 0, 'Asia/Manila'));
+
+        $this->postJson('/api/public/bookings', $this->internalBookingPayload([
+            'startDate' => '2026-12-08',
+            'endDate' => '2026-12-08',
+        ]))->assertStatus(201);
+
+        $this->postJson('/api/public/bookings', $this->internalBookingPayload([
+            'startDate' => '2026-12-12',
+            'endDate' => '2026-12-12',
+        ]))->assertStatus(422)
+            ->assertJsonValidationErrors(['startDate']);
+
+        // 5. All three relaxed -> off-hours past booking succeeds, but Internal email domain is STILL enforced
+        Setting::putValue('system', [
+            'enforceWorkingHours' => false,
+            'enforceAdvanceNotice' => false,
+            'allowBackdateBooking' => true,
+        ]);
+        $this->travelTo(Carbon::create(2026, 12, 10, 22, 0, 0, 'Asia/Manila'));
+
+        $this->postJson('/api/public/bookings', $this->internalBookingPayload([
+            'startDate' => '2026-12-07',
+            'endDate' => '2026-12-07',
+        ]))->assertStatus(201);
+
         $nonSicInternal = User::create([
             'first_name' => 'OUTSIDE',
             'last_name' => 'FACULTY',
@@ -828,14 +919,15 @@ class BookingLifecycleTest extends TestCase
         ]))->assertStatus(422)
             ->assertJsonValidationErrors(['email']);
 
-        // Special booking bypasses working hours and 3-day notice even when testingMode === false
+        // 6. Special booking bypasses all three scheduling rules even under strict defaults
+        Setting::putValue('system', Setting::DEFAULT_BOOKING_POLICY);
         $this->travelTo(Carbon::create(2026, 12, 10, 22, 0, 0, 'Asia/Manila'));
         $admin = $this->loginAsAdmin();
 
         $specialRes = $this->postJson('/api/bookings/special', $this->internalBookingPayload([
             'email' => 'dean@sic.edu.ph',
-            'startDate' => '2026-12-10',
-            'endDate' => '2026-12-10',
+            'startDate' => '2026-12-05',
+            'endDate' => '2026-12-05',
             'startTime' => '18:00',
             'endTime' => '20:00',
         ]))->assertStatus(201)

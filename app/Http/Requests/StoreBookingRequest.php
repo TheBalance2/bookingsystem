@@ -344,38 +344,42 @@ class StoreBookingRequest extends FormRequest
                 }
             }
 
-            // 3. Production rules when settings/system.testingMode === false
-            $testingMode = (bool) (Setting::getValue('system', ['testingMode' => true])['testingMode'] ?? true);
+            // 3. Internal email domain rule (always enforced) & independent booking scheduling policies
             $userType = $data['userType'] ?? null;
 
-            if (! $testingMode) {
-                if (
-                    ! $errors->has('email')
-                    && ! $errors->has('userType')
-                    && $userType === 'Internal'
-                    && is_string($data['email'] ?? null)
-                    && preg_match('/^[^\s@]+@(sic\.edu\.ph|gmail\.com)\z/i', $data['email']) !== 1
-                ) {
-                    $v->errors()->add('email', 'Internal reservations require an @sic.edu.ph or @gmail.com email address.');
-                }
+            if (
+                ! $errors->has('email')
+                && ! $errors->has('userType')
+                && $userType === 'Internal'
+                && is_string($data['email'] ?? null)
+                && preg_match('/^[^\s@]+@(sic\.edu\.ph|gmail\.com)\z/i', $data['email']) !== 1
+            ) {
+                $v->errors()->add('email', 'Internal reservations require an @sic.edu.ph or @gmail.com email address.');
+            }
 
-                if (! $this->isSpecialBookingRequest()) {
-                    $nowManila = now('Asia/Manila');
+            if (! $this->isSpecialBookingRequest()) {
+                $policy = Setting::getBookingPolicy();
+                $nowManila = now('Asia/Manila');
+
+                if ($policy['enforceWorkingHours']) {
                     $hour = (int) $nowManila->format('G');
-
                     if ($hour < 8 || $hour >= 17) {
                         $v->errors()->add('startTime', 'Bookings can only be submitted during working hours (8:00 AM - 5:00 PM Asia/Manila).');
                     }
+                }
 
-                    if (! $errors->has('startDate') && is_string($data['startDate'] ?? null)) {
-                        $todayManila = $nowManila->format('Y-m-d');
-                        $minNoticeDate = $nowManila->copy()->addDays(3)->format('Y-m-d');
+                if (! $errors->has('startDate') && is_string($data['startDate'] ?? null)) {
+                    $todayManila = $nowManila->format('Y-m-d');
+                    $minNoticeDate = $nowManila->copy()->addDays(3)->format('Y-m-d');
 
-                        if ($data['startDate'] < $todayManila) {
-                            $v->errors()->add('startDate', 'Start date cannot be in the past.');
-                        } elseif ($data['startDate'] < $minNoticeDate) {
-                            $v->errors()->add('startDate', 'Reservations must be submitted at least 3 days in advance.');
-                        }
+                    if (! $policy['allowBackdateBooking'] && $data['startDate'] < $todayManila) {
+                        $v->errors()->add('startDate', 'Start date cannot be in the past.');
+                    } elseif (
+                        $policy['enforceAdvanceNotice']
+                        && $data['startDate'] >= $todayManila
+                        && $data['startDate'] < $minNoticeDate
+                    ) {
+                        $v->errors()->add('startDate', 'Reservations must be submitted at least 3 days in advance.');
                     }
                 }
             }
