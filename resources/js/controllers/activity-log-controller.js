@@ -93,6 +93,7 @@
     LOGS_EXPORT:                { label: 'Exported Activity Logs',    badge: 'approved' },
     LOGS_DELETE_MONTH:          { label: 'Purged Monthly Logs',       badge: 'rejected' },
     DATA_SYNC_PUBLIC_SCHEDULE:  { label: 'Synced Public Schedule',    badge: 'approved' },
+    SETTINGS_BOOKING_POLICY_UPDATE: { label: 'Updated Booking Policy', badge: 'pending' },
     SETTINGS_TESTING_MODE_TOGGLE:{ label: 'Toggled Testing Mode',     badge: 'pending' }
   };
 
@@ -140,6 +141,11 @@
     resetBy:                 'Reset By',
     requesterType:           'Account Type',
     nextSequence:            'Next Number',
+    rule:                    'Policy Rule',
+    enabled:                 'Enabled',
+    enforceWorkingHours:     'Working Hours Rule',
+    enforceAdvanceNotice:    '3-Day Advance Notice',
+    allowBackdateBooking:    'Backdate Booking',
     testingMode:             'Testing Mode',
     monthKey:                'Month',
     purgedMonth:             'Month',
@@ -426,6 +432,18 @@
         if (d.vpAdminFinance)          bits.push(`VP Admin & Finance: ${d.vpAdminFinance}`);
         if (d.ficContactEmail)         bits.push(`FIC Email: ${d.ficContactEmail}`);
         return bits.length ? `Updated signatories (${bits.join(', ')})` : 'Updated PDF signatories and contact email';
+      }
+
+      case 'SETTINGS_BOOKING_POLICY_UPDATE': {
+        if (d.rule) {
+          const stateWord = d.enabled ? 'Enabled' : 'Disabled';
+          return `${stateWord} ${d.rule}`;
+        }
+        const bits = [];
+        if (d.enforceWorkingHours !== undefined) bits.push(`Working Hours: ${d.enforceWorkingHours ? 'ON' : 'OFF'}`);
+        if (d.enforceAdvanceNotice !== undefined) bits.push(`3-Day Notice: ${d.enforceAdvanceNotice ? 'ON' : 'OFF'}`);
+        if (d.allowBackdateBooking !== undefined) bits.push(`Backdate Booking: ${d.allowBackdateBooking ? 'ON' : 'OFF'}`);
+        return bits.length ? `Updated booking policy (${bits.join(', ')})` : 'Updated booking policy controls';
       }
 
       case 'SETTINGS_TESTING_MODE_TOGGLE':

@@ -80,7 +80,7 @@ class RequesterAuthTest extends TestCase
         ])->assertStatus(422)
             ->assertJsonValidationErrors(['email']);
 
-        // External registration with @yahoo.com is allowed even when testingMode === false
+        // External registration with @yahoo.com is always allowed
         $externalRes = $this->postJson('/api/requester/register', [
             'email' => '  External.Client@Yahoo.com  ',
             'password' => 'ExternalPass1',
@@ -114,7 +114,7 @@ class RequesterAuthTest extends TestCase
         $this->assertIsString($externalRes->json('user.uid'));
         $this->postJson('/api/requester/logout')->assertOk();
 
-        // Internal registration with @sic.edu.ph succeeds when testingMode === false
+        // Internal registration with @sic.edu.ph succeeds under strict domain enforcement
         $internalRes = $this->postJson('/api/requester/register', [
             'email' => 'New.Faculty@SIC.EDU.PH',
             'password' => 'InternalPass1',

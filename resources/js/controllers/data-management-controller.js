@@ -1442,70 +1442,171 @@
     });
   }
 
-  // ---- System Security Controls: Testing Mode Switch ----
-  const testingModeStatusBadge        = document.getElementById('testingModeStatusBadge');
-  const testingModeDescText           = document.getElementById('testingModeDescText');
-  const toggleTestingModeBtn          = document.getElementById('toggleTestingModeBtn');
+  // ---- Scheduling & Booking Policy Controls ----
+  const bookingPolicySummaryBadge = document.getElementById('bookingPolicySummaryBadge');
+  const policyControlsMeta = {
+    enforceWorkingHours: {
+      label: 'Working Hours Rule',
+      btn: document.getElementById('toggleWorkingHoursRule'),
+      badge: document.getElementById('workingHoursStatusBadge'),
+      desc: document.getElementById('workingHoursDescText'),
+      row: document.querySelector('[data-policy-row="enforceWorkingHours"]'),
+      isRelaxed: (val) => !val,
+      render(val) {
+        return {
+          badgeClass: val ? 'approved' : 'pending',
+          badgeText: val ? 'Enforced (8 AM – 5 PM)' : '24/7 Open',
+          descText: val
+            ? 'Active: Public submissions are restricted to 8:00 AM – 5:00 PM (Asia/Manila). Turn OFF to allow 24/7 booking.'
+            : 'Lifted: Public users can submit reservations at any hour (24/7). Turn ON to restore 8:00 AM – 5:00 PM enforcement.',
+          toastType: val ? 'success' : 'warning',
+          toastTitle: val ? 'Working Hours Rule Enabled' : '24/7 Booking Submissions Enabled',
+          toastBody: val
+            ? 'Public bookings are now restricted to 8:00 AM – 5:00 PM (Asia/Manila).'
+            : 'Public users can now submit reservations at any hour of the day.'
+        };
+      }
+    },
+    enforceAdvanceNotice: {
+      label: '3-Day Advance Notice Rule',
+      btn: document.getElementById('toggleAdvanceNoticeRule'),
+      badge: document.getElementById('advanceNoticeStatusBadge'),
+      desc: document.getElementById('advanceNoticeDescText'),
+      row: document.querySelector('[data-policy-row="enforceAdvanceNotice"]'),
+      isRelaxed: (val) => !val,
+      render(val) {
+        return {
+          badgeClass: val ? 'approved' : 'pending',
+          badgeText: val ? 'Enforced (3+ Days)' : 'Rule Lifted',
+          descText: val
+            ? 'Active: Public reservations must be scheduled at least 3 days in advance. Turn OFF to allow same-day or short-notice dates.'
+            : 'Lifted: Public users can book starting today without the 3-day waiting period. Turn ON to restore 3-day notice enforcement.',
+          toastType: val ? 'success' : 'warning',
+          toastTitle: val ? '3-Day Advance Notice Enabled' : '3-Day Advance Notice Lifted',
+          toastBody: val
+            ? 'Public reservations now require at least 3 days of advance notice.'
+            : 'Public users can now submit same-day and short-notice reservations.'
+        };
+      }
+    },
+    allowBackdateBooking: {
+      label: 'Backdate Booking',
+      btn: document.getElementById('toggleBackdateBooking'),
+      badge: document.getElementById('backdateBookingStatusBadge'),
+      desc: document.getElementById('backdateBookingDescText'),
+      row: document.querySelector('[data-policy-row="allowBackdateBooking"]'),
+      isRelaxed: (val) => Boolean(val),
+      render(val) {
+        return {
+          badgeClass: val ? 'pending' : 'approved',
+          badgeText: val ? 'Allowed' : 'Blocked',
+          descText: val
+            ? 'Enabled: Public users can select past dates on the booking form and calendar. Turn OFF to block past-dated submissions.'
+            : 'Protected: Past dates before today cannot be selected on public booking forms or calendars. Turn ON only when allowing past-dated entries.',
+          toastType: val ? 'warning' : 'success',
+          toastTitle: val ? 'Backdate Booking Enabled' : 'Backdate Booking Blocked',
+          toastBody: val
+            ? 'Public users can now select past dates for late or historical booking entries.'
+            : 'Past dates are now blocked on public booking forms and availability calendars.'
+        };
+      }
+    }
+  };
 
-  let currentTestingMode = Boolean(window.SIC_TESTING_MODE);
+  let currentBookingPolicy = (window.SettingsModel && typeof SettingsModel.normalizeBookingPolicy === 'function')
+    ? SettingsModel.normalizeBookingPolicy(window.SIC_BOOKING_POLICY)
+    : { enforceWorkingHours: true, enforceAdvanceNotice: true, allowBackdateBooking: false };
 
-  function renderTestingModeUi(isTesting) {
-    currentTestingMode = Boolean(isTesting);
-    if (testingModeStatusBadge) {
-      testingModeStatusBadge.className = 'status-badge ' + (currentTestingMode ? 'pending' : 'approved');
-      testingModeStatusBadge.innerHTML = `<span class="status-dot"></span> ${currentTestingMode ? 'Testing Mode: ON (24/7 & Backdating Enabled)' : 'Production Mode: ON (8AM–5PM & 3-Day Notice Enforced)'}`;
+  function renderBookingPolicyUi(policy) {
+    currentBookingPolicy = (window.SettingsModel && typeof SettingsModel.normalizeBookingPolicy === 'function')
+      ? SettingsModel.normalizeBookingPolicy(policy)
+      : {
+          enforceWorkingHours: policy && policy.enforceWorkingHours !== undefined ? Boolean(policy.enforceWorkingHours) : true,
+          enforceAdvanceNotice: policy && policy.enforceAdvanceNotice !== undefined ? Boolean(policy.enforceAdvanceNotice) : true,
+          allowBackdateBooking: Boolean(policy && policy.allowBackdateBooking)
+        };
+
+    const isStandardStrict = (
+      currentBookingPolicy.enforceWorkingHours &&
+      currentBookingPolicy.enforceAdvanceNotice &&
+      !currentBookingPolicy.allowBackdateBooking
+    );
+
+    if (bookingPolicySummaryBadge) {
+      bookingPolicySummaryBadge.className = 'status-badge ' + (isStandardStrict ? 'approved' : 'pending');
+      bookingPolicySummaryBadge.innerHTML = `<span class="status-dot"></span> ${isStandardStrict ? 'Standard Policy Active' : 'Custom Policy Active'}`;
     }
-    if (testingModeDescText) {
-      testingModeDescText.innerHTML = currentTestingMode
-        ? 'Currently <strong>ON</strong>: Public users can submit bookings 24/7 and pick any date for capstone testing/seeding. Turn this <strong>OFF</strong> before live deployment.'
-        : 'Currently <strong>OFF (Production Strict Mode)</strong>: Public bookings are restricted to working hours (8:00 AM – 5:00 PM PHT) and require 3-day advance notice.';
-    }
-    if (toggleTestingModeBtn) {
-      toggleTestingModeBtn.textContent = currentTestingMode
-        ? 'Switch to Production Strict Mode (Turn OFF Testing Mode)'
-        : 'Enable Testing / Backdate Mode';
-      toggleTestingModeBtn.className = currentTestingMode ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
-    }
+
+    Object.keys(policyControlsMeta).forEach(key => {
+      const meta = policyControlsMeta[key];
+      const val = Boolean(currentBookingPolicy[key]);
+      const view = meta.render(val);
+
+      if (meta.badge) {
+        meta.badge.className = 'status-badge ' + view.badgeClass;
+        meta.badge.innerHTML = `<span class="status-dot"></span> ${Utils.escapeHtml(view.badgeText)}`;
+      }
+      if (meta.desc) {
+        meta.desc.textContent = view.descText;
+      }
+      if (meta.row) {
+        meta.row.classList.toggle('is-relaxed', meta.isRelaxed(val));
+      }
+      if (meta.btn) {
+        meta.btn.setAttribute('aria-checked', String(val));
+        const labelEl = meta.btn.querySelector('.dm-switch-label');
+        if (labelEl) labelEl.textContent = val ? 'ON' : 'OFF';
+      }
+    });
   }
 
   if (window.SettingsModel && typeof SettingsModel.listenSystemConfig === 'function') {
     SettingsModel.listenSystemConfig(cfg => {
-      renderTestingModeUi(cfg && cfg.testingMode);
+      renderBookingPolicyUi(cfg);
     });
   } else {
-    renderTestingModeUi(currentTestingMode);
+    renderBookingPolicyUi(currentBookingPolicy);
   }
 
-  if (toggleTestingModeBtn) {
-    toggleTestingModeBtn.addEventListener('click', async () => {
-      if (!Session.requireAdmin('change system testing mode')) return;
-      const nextState = !currentTestingMode;
-      toggleTestingModeBtn.disabled = true;
+  Object.keys(policyControlsMeta).forEach(key => {
+    const meta = policyControlsMeta[key];
+    if (!meta.btn) return;
+
+    meta.btn.addEventListener('click', async () => {
+      if (!Session.requireAdmin('update booking policy controls')) return;
+      const previousPolicy = { ...currentBookingPolicy };
+      const nextVal = !Boolean(currentBookingPolicy[key]);
+      meta.btn.disabled = true;
+
       try {
-        await SettingsModel.setTestingMode(nextState);
-        renderTestingModeUi(nextState);
+        const updatedPolicy = await SettingsModel.updateSystemPolicy({ [key]: nextVal });
+        renderBookingPolicyUi(updatedPolicy);
+        const view = meta.render(Boolean(updatedPolicy[key]));
+
         if (window.ActivityLogModel) {
-          await ActivityLogModel.log('SETTINGS_TESTING_MODE_TOGGLE', 'Settings', {
+          await ActivityLogModel.log('SETTINGS_BOOKING_POLICY_UPDATE', 'Settings', {
             targetId:    'system',
-            targetLabel: nextState ? 'Testing Mode ON' : 'Production Mode ON (Testing OFF)',
-            details:     { testingMode: nextState }
+            targetLabel: `${meta.label} ${nextVal ? 'ON' : 'OFF'}`,
+            details:     {
+              rule:                 meta.label,
+              enabled:              Boolean(updatedPolicy[key]),
+              enforceWorkingHours:  Boolean(updatedPolicy.enforceWorkingHours),
+              enforceAdvanceNotice: Boolean(updatedPolicy.enforceAdvanceNotice),
+              allowBackdateBooking: Boolean(updatedPolicy.allowBackdateBooking)
+            }
           });
         }
-        UiView.showToast(
-          nextState ? 'warning' : 'success',
-          nextState ? 'Testing Mode Enabled' : 'Production Mode Enabled',
-          nextState
-            ? '24/7 submissions and past-date backdating are now enabled for testing.'
-            : '8:00 AM – 5:00 PM working hours and 3-day advance notice are now strictly enforced.'
-        );
+
+        UiView.showToast(view.toastType, view.toastTitle, view.toastBody);
       } catch (err) {
-        Logger.error(LAYER, 'Toggle testing mode failed:', err);
-        UiView.showToast('error', 'Update Failed', (err && err.message) || 'Could not update system settings.');
+        renderBookingPolicyUi(previousPolicy);
+        Logger.error(LAYER, `Update booking policy (${key}) failed:`, err);
+        UiView.showToast('error', 'Update Failed', (err && err.message) || 'Could not update booking policy settings.');
       } finally {
-        toggleTestingModeBtn.disabled = false;
+        meta.btn.disabled = false;
       }
     });
-  }
+  });
 
   function refreshView(options = {}) {
     populateYearOptions();

@@ -310,6 +310,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js"></script>
-  <script src="{{ asset('dist/home.min.js?v=28') }}"></script>
+  <script src="{{ asset('dist/home.min.js?v=29') }}"></script>
 </body>
 </html>

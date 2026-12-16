@@ -64,6 +64,14 @@ class BladePagesAndZeroFirebaseTest extends TestCase
         $this->assertStringContainsString('id="staffAccountsCard"', $dashboardHtml);
         $this->assertStringContainsString('id="requesterAccountsCard"', $dashboardHtml);
         $this->assertStringContainsString('id="resetAccountPasswordModal"', $dashboardHtml);
+        $this->assertStringContainsString('id="bookingPolicyCard"', $dashboardHtml);
+        $this->assertStringContainsString('id="bookingPolicySummaryBadge"', $dashboardHtml);
+        $this->assertStringContainsString('id="toggleWorkingHoursRule"', $dashboardHtml);
+        $this->assertStringContainsString('id="toggleAdvanceNoticeRule"', $dashboardHtml);
+        $this->assertStringContainsString('id="toggleBackdateBooking"', $dashboardHtml);
+        $this->assertStringNotContainsStringIgnoringCase('Testing Mode', $dashboardHtml);
+        $this->assertStringNotContainsString('toggleTestingModeBtn', $dashboardHtml);
+        $this->assertStringNotContainsString('settings/system.testingMode', $dashboardHtml);
         $this->assertStringNotContainsString('registerExistingLoginBtn', $dashboardHtml);
         $this->assertStringNotContainsString('registerExistingModal', $dashboardHtml);
         $this->assertStringNotContainsString('syncPublicScheduleBtn', $dashboardHtml);
@@ -87,6 +95,7 @@ class BladePagesAndZeroFirebaseTest extends TestCase
         $activityLogJs = file_get_contents(resource_path('js/controllers/activity-log-controller.js'));
         $this->assertIsString($activityLogJs);
         $this->assertStringContainsString('REQUESTER_REGISTERED', $activityLogJs);
+        $this->assertStringContainsString('SETTINGS_BOOKING_POLICY_UPDATE', $activityLogJs);
         $this->assertStringContainsString("actorRole === 'requester'", $activityLogJs);
         $this->assertStringContainsString('d.resetBy', $activityLogJs);
         $this->assertStringNotContainsString('Sent Password Reset Email', $activityLogJs);
