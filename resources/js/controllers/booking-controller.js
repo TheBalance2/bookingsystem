@@ -10,7 +10,9 @@
   'use strict';
 
   const LAYER = 'BookingController';
-  let TESTING_MODE = Boolean(window.SIC_TESTING_MODE);
+  let bookingPolicy = (window.SettingsModel && typeof SettingsModel.normalizeBookingPolicy === 'function')
+    ? SettingsModel.normalizeBookingPolicy(window.SIC_BOOKING_POLICY)
+    : { enforceWorkingHours: true, enforceAdvanceNotice: true, allowBackdateBooking: false };
   const VEHICLE_OPTION = BookingFormView.VEHICLE_OPTION;
   const isEmbeddedInPortal = Boolean(document.getElementById('portalDashboard'));
 
@@ -381,7 +383,7 @@
 
   if (window.SettingsModel && typeof SettingsModel.listenSystemConfig === 'function') {
     SettingsModel.listenSystemConfig(cfg => {
-      TESTING_MODE = Boolean(cfg && cfg.testingMode);
+      bookingPolicy = SettingsModel.normalizeBookingPolicy(cfg);
       applyDateRangeMinConstraints('intStartDate', 'intEndDate');
       applyDateRangeMinConstraints('extStartDate', 'extEndDate');
     });
@@ -484,25 +486,64 @@
   })();
 
   // ---- Schedule & Input Validation Helpers ----
-  function isAllowedDate(dateStr) {
-    if (!dateStr) return false;
-    const parsed = new Date(dateStr + 'T00:00:00');
-    if (Number.isNaN(parsed.getTime())) return false;
-    if (TESTING_MODE) return true;
+  function getManilaClock() {
+    try {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Manila',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        hourCycle: 'h23'
+      }).formatToParts(new Date());
+      const map = {};
+      parts.forEach(p => { if (p.type !== 'literal') map[p.type] = p.value; });
+      if (map.year && map.month && map.day) {
+        const rawHour = parseInt(map.hour, 10);
+        return {
+          todayStr: `${map.year}-${map.month}-${map.day}`,
+          hour: Number.isFinite(rawHour) ? (rawHour === 24 ? 0 : rawHour) : new Date().getHours()
+        };
+      }
+    } catch (_) {}
+    const now = new Date();
+    return { todayStr: Utils.getLocalDateStr(now), hour: now.getHours() };
+  }
 
-    const minDate = new Date();
-    minDate.setDate(minDate.getDate() + 3);
-    minDate.setHours(0, 0, 0, 0);
-    return parsed >= minDate;
+  function addDaysToYmd(ymd, days) {
+    const parts = String(ymd || '').split('-').map(Number);
+    if (parts.length !== 3 || parts.some(Number.isNaN)) return '';
+    const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + days));
+    return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+  }
+
+  function getStartDateError(dateStr) {
+    if (!dateStr) return 'Please select a start date';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return 'Please select a valid start date';
+    const parsed = new Date(dateStr + 'T00:00:00');
+    if (Number.isNaN(parsed.getTime())) return 'Please select a valid start date';
+
+    const { todayStr } = getManilaClock();
+    const minNoticeStr = addDaysToYmd(todayStr, 3);
+
+    if (!bookingPolicy.allowBackdateBooking && dateStr < todayStr) {
+      return 'Start date cannot be in the past';
+    }
+    if (bookingPolicy.enforceAdvanceNotice && dateStr >= todayStr && dateStr < minNoticeStr) {
+      return 'Please select a start date at least 3 days in the future';
+    }
+    return null;
+  }
+
+  function isAllowedDate(dateStr) {
+    return getStartDateError(dateStr) === null;
   }
 
   function validateSchedule(prefix, startDate, endDate, startTime, endTime) {
     let ok = true;
-    if (!startDate) {
-      BookingFormView.showError(prefix + 'StartDateError', TESTING_MODE ? 'Please select a start date' : undefined);
-      ok = false;
-    } else if (!isAllowedDate(startDate)) {
-      BookingFormView.showError(prefix + 'StartDateError');
+    const startDateErr = getStartDateError(startDate);
+    if (startDateErr) {
+      BookingFormView.showError(prefix + 'StartDateError', startDateErr);
       ok = false;
     }
 
@@ -551,16 +592,19 @@
   });
 
   // ---- Date Range Linking & Conflict Checking ----
-  const minDateObj = new Date();
-  minDateObj.setDate(minDateObj.getDate() + 3);
-  const minDateStr = Utils.getLocalDateStr(minDateObj);
+  function getEffectiveStartMinDateStr() {
+    if (bookingPolicy.allowBackdateBooking) return '';
+    const { todayStr } = getManilaClock();
+    return bookingPolicy.enforceAdvanceNotice ? addDaysToYmd(todayStr, 3) : todayStr;
+  }
 
   function applyDateRangeMinConstraints(startId, endId) {
     const startEl = document.getElementById(startId);
     const endEl   = document.getElementById(endId);
     if (!startEl || !endEl) return;
 
-    if (TESTING_MODE) {
+    const minStartStr = getEffectiveStartMinDateStr();
+    if (!minStartStr) {
       startEl.removeAttribute('min');
       if (startEl.value) {
         endEl.min = startEl.value;
@@ -568,8 +612,8 @@
         endEl.removeAttribute('min');
       }
     } else {
-      startEl.setAttribute('min', minDateStr);
-      endEl.setAttribute('min', startEl.value && startEl.value > minDateStr ? startEl.value : minDateStr);
+      startEl.setAttribute('min', minStartStr);
+      endEl.setAttribute('min', startEl.value && startEl.value > minStartStr ? startEl.value : minStartStr);
     }
   }
 
@@ -581,13 +625,14 @@
     applyDateRangeMinConstraints(startId, endId);
 
     startEl.addEventListener('change', () => {
+      const minStartStr = getEffectiveStartMinDateStr();
       if (startEl.value) {
         endEl.min = startEl.value;
         if (!endEl.value || endEl.value < startEl.value) endEl.value = startEl.value;
-      } else if (TESTING_MODE) {
+      } else if (!minStartStr) {
         endEl.removeAttribute('min');
       } else {
-        endEl.min = minDateStr;
+        endEl.min = minStartStr;
       }
     });
 
@@ -1042,7 +1087,7 @@
   bindLiveFieldClear('intContact', 'intContactError', () => Utils.isValidPhMobile(document.getElementById('intContact').value.trim()));
   bindLiveFieldClear('intEmail', 'intEmailError', () => {
     const val = document.getElementById('intEmail').value.trim();
-    return TESTING_MODE ? Utils.isValidEmail(val) : Utils.isAllowedInternalEmail(val);
+    return Utils.isAllowedInternalEmail(val);
   });
   bindLiveFieldClear('intFacility', 'intFacilityError', () => Boolean(document.getElementById('intFacility').value));
   bindLiveFieldClear(['intFacility', 'intClassroom'], 'intClassroomError', () => {
@@ -1148,9 +1193,9 @@
       e.preventDefault();
       if (isIntSubmitting) return;
 
-      const currentHour = new Date().getHours();
-      if (!TESTING_MODE && (currentHour < 8 || currentHour >= 17)) {
-        alert('Bookings can only be submitted during working hours (8:00 AM - 5:00 PM).');
+      const { hour: currentHour } = getManilaClock();
+      if (bookingPolicy.enforceWorkingHours && (currentHour < 8 || currentHour >= 17)) {
+        alert('Bookings can only be submitted during working hours (8:00 AM - 5:00 PM PHT).');
         return;
       }
 
@@ -1210,8 +1255,8 @@
       if (!position)                      { BookingFormView.showError('intPositionError');      valid = false; }
       if (!contact)                       { BookingFormView.showError('intContactError', 'Please enter your 11-digit contact number (e.g. 09171234567)'); valid = false; }
       else if (!Utils.isValidPhMobile(contact)) { BookingFormView.showError('intContactError', 'Contact number must be 11 digits starting with 09 (e.g. 09171234567)'); valid = false; }
-      if (!email || !Utils.isValidEmail(email) || (!TESTING_MODE && !Utils.isAllowedInternalEmail(email))) {
-        BookingFormView.showError('intEmailError', TESTING_MODE ? 'Please enter a valid email address' : 'Please enter a valid @sic.edu.ph or @gmail.com email address');
+      if (!email || !Utils.isValidEmail(email) || !Utils.isAllowedInternalEmail(email)) {
+        BookingFormView.showError('intEmailError', 'Please enter a valid @sic.edu.ph or @gmail.com email address');
         valid = false;
       }
       if (!facilityChoice)                    { BookingFormView.showError('intFacilityError');   valid = false; }
@@ -1375,9 +1420,9 @@
       e.preventDefault();
       if (isExtSubmitting) return;
 
-      const currentHour = new Date().getHours();
-      if (!TESTING_MODE && (currentHour < 8 || currentHour >= 17)) {
-        alert('Bookings can only be submitted during working hours (8:00 AM - 5:00 PM).');
+      const { hour: currentHour } = getManilaClock();
+      if (bookingPolicy.enforceWorkingHours && (currentHour < 8 || currentHour >= 17)) {
+        alert('Bookings can only be submitted during working hours (8:00 AM - 5:00 PM PHT).');
         return;
       }
 
@@ -2657,7 +2702,7 @@
       if (!firstName) { showRequesterAlert('Please enter your first name.'); if (reqRegFirstName) reqRegFirstName.focus(); return; }
       if (!lastName)  { showRequesterAlert('Please enter your last name.'); if (reqRegLastName) reqRegLastName.focus(); return; }
       if (!email || !Utils.isValidEmail(email)) { showRequesterAlert('Please enter a valid email address.'); if (reqRegEmail) reqRegEmail.focus(); return; }
-      if (!TESTING_MODE && requesterType === 'Internal' && !Utils.isAllowedInternalEmail(email)) {
+      if (requesterType === 'Internal' && !Utils.isAllowedInternalEmail(email)) {
         showRequesterAlert('Internal requester accounts require an @sic.edu.ph or @gmail.com email address.');
         if (reqRegEmail) reqRegEmail.focus();
         return;

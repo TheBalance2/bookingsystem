@@ -14,6 +14,35 @@
   const SIGNATORIES_DOC           = 'signatories';
   const SYSTEM_DOC                = 'system';
   const DEFAULT_FIC_CONTACT_EMAIL = 'rgantalao@sic.edu.ph';
+  const DEFAULT_BOOKING_POLICY    = Object.freeze({
+    enforceWorkingHours:  true,
+    enforceAdvanceNotice: true,
+    allowBackdateBooking: false
+  });
+
+  function normalizeBookingPolicy(d) {
+    const src = (d && typeof d === 'object') ? d : {};
+    const hasNewKeys = (
+      src.enforceWorkingHours !== undefined ||
+      src.enforceAdvanceNotice !== undefined ||
+      src.allowBackdateBooking !== undefined
+    );
+
+    if (!hasNewKeys && src.testingMode !== undefined) {
+      const legacyTesting = Boolean(src.testingMode);
+      return {
+        enforceWorkingHours:  !legacyTesting,
+        enforceAdvanceNotice: !legacyTesting,
+        allowBackdateBooking: legacyTesting
+      };
+    }
+
+    return {
+      enforceWorkingHours:  src.enforceWorkingHours !== undefined ? Boolean(src.enforceWorkingHours) : DEFAULT_BOOKING_POLICY.enforceWorkingHours,
+      enforceAdvanceNotice: src.enforceAdvanceNotice !== undefined ? Boolean(src.enforceAdvanceNotice) : DEFAULT_BOOKING_POLICY.enforceAdvanceNotice,
+      allowBackdateBooking: src.allowBackdateBooking !== undefined ? Boolean(src.allowBackdateBooking) : DEFAULT_BOOKING_POLICY.allowBackdateBooking
+    };
+  }
 
   function normalizeSignatories(d) {
     const src = d || {};
@@ -42,17 +71,19 @@
     SIGNATORIES_DOC,
     SYSTEM_DOC,
     DEFAULT_FIC_CONTACT_EMAIL,
+    DEFAULT_BOOKING_POLICY,
+    normalizeBookingPolicy,
 
     async getSystemConfig() {
       try {
         const res = await ApiClient.get('/api/settings/system', { skipStaffRedirect: true });
         const d = (res && res.setting) || {};
-        const testingMode = d.testingMode !== undefined ? Boolean(d.testingMode) : true;
-        window.SIC_TESTING_MODE = testingMode;
-        return { testingMode, updatedAt: d.updatedAt || null };
+        const policy = normalizeBookingPolicy(d);
+        window.SIC_BOOKING_POLICY = { ...policy };
+        return { ...policy, updatedAt: d.updatedAt || null };
       } catch (err) {
         Logger.warn(LAYER, 'Could not fetch settings/system config:', err);
-        return { testingMode: Boolean(window.SIC_TESTING_MODE) };
+        return normalizeBookingPolicy(window.SIC_BOOKING_POLICY);
       }
     },
 
@@ -74,15 +105,27 @@
       );
     },
 
-    async setTestingMode(testingMode) {
-      const cleanFlag = Boolean(testingMode);
+    async updateSystemPolicy(patch) {
+      const src = (patch && typeof patch === 'object') ? patch : {};
+      const payload = {};
+      ['enforceWorkingHours', 'enforceAdvanceNotice', 'allowBackdateBooking'].forEach(key => {
+        if (src[key] !== undefined) {
+          payload[key] = Boolean(src[key]);
+        }
+      });
+
+      if (Object.keys(payload).length === 0) {
+        throw new Error('At least one booking policy setting is required.');
+      }
+
       try {
-        await ApiClient.put('/api/settings/system', { testingMode: cleanFlag });
-        window.SIC_TESTING_MODE = cleanFlag;
+        const res = await ApiClient.put('/api/settings/system', payload);
+        const policy = normalizeBookingPolicy((res && res.setting) || { ...normalizeBookingPolicy(window.SIC_BOOKING_POLICY), ...payload });
+        window.SIC_BOOKING_POLICY = { ...policy };
         ApiClient.invalidate('settings-system');
-        return cleanFlag;
+        return policy;
       } catch (err) {
-        Logger.error(LAYER, 'Failed to update testingMode in settings/system:', err);
+        Logger.error(LAYER, 'Failed to update booking policy in settings/system:', err);
         throw err;
       }
     },

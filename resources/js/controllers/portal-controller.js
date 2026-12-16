@@ -26,7 +26,9 @@
   let calendarColorMap = null;
   let campusScheduleBookings = [];
   let calendarScope = 'all'; // 'all' | 'mine'
-  let testingMode = Boolean(window.SIC_TESTING_MODE);
+  let bookingPolicy = (window.SettingsModel && typeof SettingsModel.normalizeBookingPolicy === 'function')
+    ? SettingsModel.normalizeBookingPolicy(window.SIC_BOOKING_POLICY)
+    : { enforceWorkingHours: true, enforceAdvanceNotice: true, allowBackdateBooking: false };
   let unsubCampusSchedule = null;
 
   // ---- Safe Post-Login Redirect Whitelist & Deep-Link Params ----
@@ -178,13 +180,13 @@
   const profNewPwdEl     = document.getElementById('profNewPassword');
   const profConfPwdEl    = document.getElementById('profConfirmPassword');
 
-  // Initialize signatories & testing mode
+  // Initialize signatories & booking policy
   if (window.PdfService && typeof PdfService.initSignatoriesListener === 'function') {
     PdfService.initSignatoriesListener();
   }
   if (window.SettingsModel && typeof SettingsModel.listenSystemConfig === 'function') {
     SettingsModel.listenSystemConfig(cfg => {
-      testingMode = Boolean(cfg && cfg.testingMode);
+      bookingPolicy = SettingsModel.normalizeBookingPolicy(cfg);
     });
   }
 
@@ -852,7 +854,7 @@
       },
       onDateClick(dateStr) {
         const approvedCampus = campusScheduleBookings.filter(b => b && b.status === 'Approved' && b.archived !== true);
-        CalendarView.renderDateAvailabilityModal(dateStr, approvedCampus, activeFacilities, calendarColorMap, testingMode);
+        CalendarView.renderDateAvailabilityModal(dateStr, approvedCampus, activeFacilities, calendarColorMap, bookingPolicy);
       }
     });
 
@@ -1240,6 +1242,10 @@
       }
       if (!Utils.isValidEmail(email)) {
         showAuthAlert('Please enter a valid email address.');
+        return;
+      }
+      if (requesterType === 'Internal' && !Utils.isAllowedInternalEmail(email)) {
+        showAuthAlert('Internal requester accounts require an @sic.edu.ph or @gmail.com email address.');
         return;
       }
       if (!Utils.isValidPhMobile(contactNumber)) {
