@@ -46,6 +46,46 @@ class Setting extends Model
         return $setting->value;
     }
 
+    public const DEFAULT_BOOKING_POLICY = [
+        'enforceWorkingHours' => true,
+        'enforceAdvanceNotice' => true,
+        'allowBackdateBooking' => false,
+    ];
+
+    public static function normalizeBookingPolicy(array $stored): array
+    {
+        $hasNewKeys = array_key_exists('enforceWorkingHours', $stored)
+            || array_key_exists('enforceAdvanceNotice', $stored)
+            || array_key_exists('allowBackdateBooking', $stored);
+
+        if (! $hasNewKeys && array_key_exists('testingMode', $stored)) {
+            $legacyTestingMode = (bool) $stored['testingMode'];
+
+            return [
+                'enforceWorkingHours' => ! $legacyTestingMode,
+                'enforceAdvanceNotice' => ! $legacyTestingMode,
+                'allowBackdateBooking' => $legacyTestingMode,
+            ];
+        }
+
+        return [
+            'enforceWorkingHours' => array_key_exists('enforceWorkingHours', $stored)
+                ? (bool) $stored['enforceWorkingHours']
+                : self::DEFAULT_BOOKING_POLICY['enforceWorkingHours'],
+            'enforceAdvanceNotice' => array_key_exists('enforceAdvanceNotice', $stored)
+                ? (bool) $stored['enforceAdvanceNotice']
+                : self::DEFAULT_BOOKING_POLICY['enforceAdvanceNotice'],
+            'allowBackdateBooking' => array_key_exists('allowBackdateBooking', $stored)
+                ? (bool) $stored['allowBackdateBooking']
+                : self::DEFAULT_BOOKING_POLICY['allowBackdateBooking'],
+        ];
+    }
+
+    public static function getBookingPolicy(): array
+    {
+        return static::normalizeBookingPolicy(static::getValue('system', []));
+    }
+
     public static function putValue(string $key, array $value, ?int $userId = null): self
     {
         return static::updateOrCreate(

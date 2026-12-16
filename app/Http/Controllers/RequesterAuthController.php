@@ -86,11 +86,9 @@ class RequesterAuthController extends Controller
 
             $requesterType = $input['requesterType'] ?? null;
             $email = $input['email'] ?? null;
-            $testingMode = (bool) (Setting::getValue('system', ['testingMode' => true])['testingMode'] ?? true);
 
             if (
-                ! $testingMode
-                && $requesterType === 'Internal'
+                $requesterType === 'Internal'
                 && is_string($email)
                 && preg_match('/^[^\s@]+@(sic\.edu\.ph|gmail\.com)$/i', $email) !== 1
             ) {

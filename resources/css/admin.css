@@ -2124,6 +2124,132 @@ body:not(.role-fic) .fic-only {
   line-height: 1.45;
 }
 
+.dm-policy-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.dm-policy-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.1rem;
+  padding: 0.95rem 1.1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--gray-200);
+  background: var(--off-white);
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.dm-policy-row.is-relaxed {
+  border-color: rgba(180, 83, 9, 0.28);
+  background: var(--warning-light);
+}
+
+.dm-policy-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.dm-policy-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-bottom: 4px;
+}
+
+.dm-policy-heading h5 {
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--navy);
+  margin: 0;
+}
+
+.dm-policy-info p {
+  font-size: 0.82rem;
+  color: var(--gray-500);
+  line-height: 1.48;
+  margin: 0;
+}
+
+.dm-policy-control {
+  flex-shrink: 0;
+}
+
+.dm-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.35rem 0.6rem 0.35rem 0.4rem;
+  border-radius: 999px;
+  border: 1px solid var(--gray-200);
+  background: var(--white);
+  color: var(--navy);
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), opacity var(--transition-fast);
+}
+
+.dm-switch:hover:not(:disabled) {
+  border-color: rgba(15, 29, 53, 0.35);
+}
+
+.dm-switch:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 2px;
+}
+
+.dm-switch:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.dm-switch-track {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--gray-300);
+  transition: background-color var(--transition-fast);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.dm-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--white);
+  box-shadow: 0 1px 3px rgba(15, 29, 53, 0.28);
+  transition: transform var(--transition-fast);
+}
+
+.dm-switch[aria-checked="true"] .dm-switch-track {
+  background: var(--navy);
+}
+
+.dm-switch.dm-switch-caution[aria-checked="true"] .dm-switch-track {
+  background: #b45309;
+}
+
+.dm-switch[aria-checked="true"] .dm-switch-thumb {
+  transform: translateX(18px);
+}
+
+.dm-switch-label {
+  min-width: 24px;
+  text-align: left;
+}
+
 .dm-preview-headline {
   font-size: 0.84rem;
   color: var(--navy);
@@ -2596,6 +2722,13 @@ body:not(.role-fic) .fic-only {
 }
 
 @media (max-width: 576px) {
+  .dm-policy-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .dm-policy-control {
+    align-self: flex-end;
+  }
   .dm-backup-schedule-grid {
     grid-template-columns: 1fr;
   }

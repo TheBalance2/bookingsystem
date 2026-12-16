@@ -277,7 +277,31 @@
     });
   }
 
-  function renderDateAvailabilityModal(dateStr, allApprovedBookings, activeFacilities, colorMap, testingMode) {
+  function getManilaTodayStr() {
+    try {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Manila',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).formatToParts(new Date());
+      const map = {};
+      parts.forEach(p => { if (p.type !== 'literal') map[p.type] = p.value; });
+      if (map.year && map.month && map.day) {
+        return `${map.year}-${map.month}-${map.day}`;
+      }
+    } catch (_) {}
+    return Utils.getLocalDateStr(new Date());
+  }
+
+  function addDaysToYmd(ymd, days) {
+    const parts = String(ymd || '').split('-').map(Number);
+    if (parts.length !== 3 || parts.some(Number.isNaN)) return '';
+    const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + days));
+    return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+  }
+
+  function renderDateAvailabilityModal(dateStr, allApprovedBookings, activeFacilities, colorMap, bookingPolicy) {
     const modal   = document.getElementById('dateAvailModal');
     const title   = document.getElementById('dateAvailTitle');
     const content = document.getElementById('dateAvailContent');
@@ -287,14 +311,18 @@
     const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
     title.textContent = dateObj.toLocaleDateString('en-US', options);
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const isPast = !testingMode && (dateObj < today);
+    const policy = (window.SettingsModel && typeof SettingsModel.normalizeBookingPolicy === 'function')
+      ? SettingsModel.normalizeBookingPolicy(bookingPolicy)
+      : {
+          enforceWorkingHours: true,
+          enforceAdvanceNotice: bookingPolicy && bookingPolicy.enforceAdvanceNotice !== undefined ? Boolean(bookingPolicy.enforceAdvanceNotice) : true,
+          allowBackdateBooking: Boolean(bookingPolicy && bookingPolicy.allowBackdateBooking)
+        };
 
-    const minDate = new Date();
-    minDate.setDate(minDate.getDate() + 3);
-    minDate.setHours(0, 0, 0, 0);
-    const isTooClose = !testingMode && (dateObj >= today && dateObj < minDate);
+    const todayStr = getManilaTodayStr();
+    const minNoticeStr = addDaysToYmd(todayStr, 3);
+    const isPast = !policy.allowBackdateBooking && (dateStr < todayStr);
+    const isTooClose = policy.enforceAdvanceNotice && (dateStr >= todayStr && dateStr < minNoticeStr);
 
     const dayBookings = allApprovedBookings.filter(b => {
       if (!b || b.archived === true) return false;

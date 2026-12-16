@@ -13,8 +13,10 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Models\Vehicle;
 use Database\Seeders\SicDefaultDataSeeder;
+use Illuminate\Database\Events\TransactionCommitted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -359,19 +361,46 @@ class CatalogSettingsAndAuditLogTest extends TestCase
         // Public GET works for the 3 allowed keys and returns 404 for unknown key
         $this->getJson('/api/settings/bookingId')->assertOk()->assertJsonPath('setting.prefix', 'SIC');
         $this->getJson('/api/settings/signatories')->assertOk()->assertJsonPath('setting.ficContactEmail', 'rgantalao@sic.edu.ph');
-        $this->getJson('/api/settings/system')->assertOk()->assertJsonPath('setting.testingMode', true);
+        $this->getJson('/api/settings/system')
+            ->assertOk()
+            ->assertJsonPath('setting.enforceWorkingHours', true)
+            ->assertJsonPath('setting.enforceAdvanceNotice', true)
+            ->assertJsonPath('setting.allowBackdateBooking', false)
+            ->assertJsonMissingPath('setting.testingMode');
         $this->getJson('/api/settings/nonexistent')->assertStatus(404);
 
-        // Falls back to defaults when rows are absent
+        // Falls back to strict production defaults when rows are absent
         Setting::query()->delete();
         $this->getJson('/api/settings/bookingId')->assertOk()->assertJsonPath('setting.nextSequence', 1);
         $this->getJson('/api/settings/signatories')->assertOk()->assertJsonPath('setting.ficContactEmail', 'rgantalao@sic.edu.ph');
-        $this->getJson('/api/settings/system')->assertOk()->assertJsonPath('setting.testingMode', true);
+        $this->getJson('/api/settings/system')
+            ->assertOk()
+            ->assertJsonPath('setting.enforceWorkingHours', true)
+            ->assertJsonPath('setting.enforceAdvanceNotice', true)
+            ->assertJsonPath('setting.allowBackdateBooking', false)
+            ->assertJsonMissingPath('setting.testingMode');
+
+        // Legacy testingMode rows normalize cleanly on read without breaking deployed databases
+        Setting::putValue('system', ['testingMode' => true]);
+        $this->getJson('/api/settings/system')
+            ->assertOk()
+            ->assertJsonPath('setting.enforceWorkingHours', false)
+            ->assertJsonPath('setting.enforceAdvanceNotice', false)
+            ->assertJsonPath('setting.allowBackdateBooking', true)
+            ->assertJsonMissingPath('setting.testingMode');
+
+        Setting::putValue('system', ['testingMode' => false]);
+        $this->getJson('/api/settings/system')
+            ->assertOk()
+            ->assertJsonPath('setting.enforceWorkingHours', true)
+            ->assertJsonPath('setting.enforceAdvanceNotice', true)
+            ->assertJsonPath('setting.allowBackdateBooking', false)
+            ->assertJsonMissingPath('setting.testingMode');
 
         // Unauthenticated writes fail with 401
         $this->putJson('/api/settings/signatories', ['facilitiesInCharge' => 'Test'])->assertStatus(401);
         $this->putJson('/api/settings/bookingId', ['prefix' => 'SIC', 'year' => '2026', 'nextSequence' => 1])->assertStatus(401);
-        $this->putJson('/api/settings/system', ['testingMode' => false])->assertStatus(401);
+        $this->putJson('/api/settings/system', ['enforceWorkingHours' => false])->assertStatus(401);
 
         // FIC can update signatories, but gets 403 on system & bookingId
         $this->loginAsFic();
@@ -394,7 +423,7 @@ class CatalogSettingsAndAuditLogTest extends TestCase
             'facilitiesInCharge' => ['array'],
         ])->assertStatus(422);
 
-        $this->putJson('/api/settings/system', ['testingMode' => false])->assertStatus(403);
+        $this->putJson('/api/settings/system', ['enforceWorkingHours' => false])->assertStatus(403);
         $this->putJson('/api/settings/bookingId', ['prefix' => 'SIC', 'year' => '2027', 'nextSequence' => 10])->assertStatus(403);
         $this->postJson('/api/auth/logout')->assertOk();
 
@@ -416,16 +445,66 @@ class CatalogSettingsAndAuditLogTest extends TestCase
             'nextSequence' => 0,
         ])->assertStatus(422);
 
+        // Admin partial update cleanly replaces legacy row and preserves untouched flags
         $this->putJson('/api/settings/system', [
-            'testingMode' => false,
+            'enforceWorkingHours' => false,
         ])->assertOk()
-            ->assertJsonPath('setting.testingMode', false);
+            ->assertJsonPath('setting.enforceWorkingHours', false)
+            ->assertJsonPath('setting.enforceAdvanceNotice', true)
+            ->assertJsonPath('setting.allowBackdateBooking', false)
+            ->assertJsonMissingPath('setting.testingMode');
+
+        $this->assertSame([
+            'enforceWorkingHours' => false,
+            'enforceAdvanceNotice' => true,
+            'allowBackdateBooking' => false,
+        ], Setting::getValue('system'));
 
         $this->putJson('/api/settings/system', [
-            'testingMode' => ['invalid'],
-        ])->assertStatus(422);
+            'allowBackdateBooking' => true,
+        ])->assertOk()
+            ->assertJsonPath('setting.enforceWorkingHours', false)
+            ->assertJsonPath('setting.enforceAdvanceNotice', true)
+            ->assertJsonPath('setting.allowBackdateBooking', true);
+
+        // Empty, unknown-only, and non-boolean payloads fail with 422
+        $this->putJson('/api/settings/system', [])->assertStatus(422);
+        $this->putJson('/api/settings/system', ['testingMode' => false])->assertStatus(422);
+        $this->putJson('/api/settings/system', ['enforceWorkingHours' => ['invalid']])->assertStatus(422);
+        $this->putJson('/api/settings/system', ['enforceAdvanceNotice' => 'not-bool'])->assertStatus(422);
 
         $this->putJson('/api/settings/unknown', ['foo' => 'bar'])->assertStatus(404);
+    }
+
+    public function test_system_booking_policy_update_executes_inside_database_transaction(): void
+    {
+        $this->loginAsAdmin();
+
+        $committedCount = 0;
+        Event::listen(TransactionCommitted::class, function () use (&$committedCount): void {
+            $committedCount++;
+        });
+
+        // Works cleanly inside a transaction both when the row is absent and when updating an existing row
+        Setting::query()->where('key', 'system')->delete();
+
+        $this->putJson('/api/settings/system', [
+            'enforceWorkingHours' => false,
+        ])->assertOk()
+            ->assertJsonPath('setting.enforceWorkingHours', false)
+            ->assertJsonPath('setting.enforceAdvanceNotice', true)
+            ->assertJsonPath('setting.allowBackdateBooking', false);
+
+        $committedCount = 0;
+
+        $this->putJson('/api/settings/system', [
+            'enforceAdvanceNotice' => false,
+        ])->assertOk()
+            ->assertJsonPath('setting.enforceWorkingHours', false)
+            ->assertJsonPath('setting.enforceAdvanceNotice', false)
+            ->assertJsonPath('setting.allowBackdateBooking', false);
+
+        $this->assertGreaterThanOrEqual(1, $committedCount);
     }
 
     public function test_activity_logs_immutable_create_admin_list_newest_first_clamping_and_monthly_purge(): void
@@ -507,11 +586,11 @@ class CatalogSettingsAndAuditLogTest extends TestCase
             'actor_email' => $admin->email,
             'actor_name' => $admin->full_name,
             'actor_role' => $admin->role,
-            'action' => 'SETTINGS_SYSTEM_UPDATE',
+            'action' => 'SETTINGS_BOOKING_POLICY_UPDATE',
             'category' => 'Settings',
             'target_id' => 'system',
-            'target_label' => 'System Mode',
-            'details' => ['testingMode' => false],
+            'target_label' => 'Booking Policy Controls',
+            'details' => ['rule' => 'Working Hours Rule', 'enabled' => false],
             'month_key' => '2026-12',
             'created_at' => now()->addSeconds(20),
         ]);
@@ -534,7 +613,7 @@ class CatalogSettingsAndAuditLogTest extends TestCase
         $listResponse = $this->getJson('/api/activity-logs?month=2026-12')->assertOk();
         $returnedIds = array_column($listResponse->json('logs'), 'id');
         $this->assertSame([(string) $thirdLog->id, (string) $secondLog->id, (string) $firstLogId], $returnedIds);
-        $this->assertSame('SETTINGS_SYSTEM_UPDATE', $listResponse->json('logs.0.action'));
+        $this->assertSame('SETTINGS_BOOKING_POLICY_UPDATE', $listResponse->json('logs.0.action'));
         $this->assertNotNull($listResponse->json('logs.0.createdAt'));
 
         // Invalid month filters/deletes return 422

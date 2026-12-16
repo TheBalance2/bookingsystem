@@ -16,7 +16,7 @@
   <!-- Bootstrap 5 Grid & Utilities -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-grid.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-utilities.min.css">
-  <link rel="stylesheet" href="{{ asset('dist/dashboard.min.css?v=37') }}">
+  <link rel="stylesheet" href="{{ asset('dist/dashboard.min.css?v=38') }}">
 </head>
 <body>
   <a href="#dashboardMain" class="skip-link">Skip to dashboard content</a>
@@ -1296,52 +1296,96 @@
           <div class="dm-page-title-group">
             <span class="dm-eyebrow">Administration &bull; Data Governance</span>
             <h2 class="facility-mgmt-title">Backup, Restore &amp; Mass Cleanup</h2>
-            <p class="dm-page-subtitle">Manage system submission mode, export or restore reservation backups, and perform yearly archiving and denied-booking cleanup.</p>
+            <p class="dm-page-subtitle">Manage public booking scheduling policies, export or restore reservation backups, and perform yearly archiving and denied-booking cleanup.</p>
           </div>
         </div>
 
-        <!-- Group 1: Security & Privacy Controls -->
+        <!-- Group 1: Scheduling & Booking Policy Controls -->
         <div class="dm-section-block">
           <div class="dm-section-heading">
             <span class="dm-section-num">01</span>
             <div>
-              <h3>Security &amp; Scheduling Controls</h3>
-              <p>Control public form submission hours and 3-day advance notice enforcement.</p>
+              <h3>Scheduling &amp; Booking Policy Controls</h3>
+              <p>Independently manage working hours, 3-day advance notice, and backdate booking rules for public reservations.</p>
             </div>
           </div>
 
-          <div class="dm-grid">
-            <!-- Card A: Single-Switch Testing / Backdate Mode -->
-            <section class="dm-card" aria-labelledby="dmTitleSubmissionMode">
-              <div class="dm-card-head">
-                <div class="dm-card-title-row">
-                  <div class="dm-card-icon dm-icon-amber" aria-hidden="true">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <section class="dm-card dm-card-full" id="bookingPolicyCard" aria-labelledby="dmTitleBookingPolicy">
+            <div class="dm-card-head">
+              <div class="dm-card-title-row">
+                <div class="dm-card-icon dm-icon-amber" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                </div>
+                <div class="dm-card-title-wrap">
+                  <div class="dm-title-badge-flex">
+                    <h4 id="dmTitleBookingPolicy">Booking Policy Controls</h4>
+                    <span class="status-badge pending" id="bookingPolicySummaryBadge" aria-live="polite"><span class="status-dot"></span> Loading&hellip;</span>
                   </div>
-                  <div class="dm-card-title-wrap">
-                    <div class="dm-title-badge-flex">
-                      <h4 id="dmTitleSubmissionMode">System Submission Mode</h4>
-                      <span class="status-badge pending" id="testingModeStatusBadge" aria-live="polite"><span class="status-dot"></span> Loading&hellip;</span>
+                  <p>Applied immediately to the public booking form, availability calendars, and server validation. Staff Special Bookings always bypass these rules.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="dm-card-body">
+              <div class="dm-policy-list">
+                <!-- Rule 1: Working Hours Rule -->
+                <div class="dm-policy-row" data-policy-row="enforceWorkingHours">
+                  <div class="dm-policy-info">
+                    <div class="dm-policy-heading">
+                      <h5 id="policyWorkingHoursLabel">Working Hours Rule (8:00 AM &ndash; 5:00 PM PHT)</h5>
+                      <span class="status-badge approved" id="workingHoursStatusBadge" aria-live="polite"><span class="status-dot"></span> Enforced</span>
                     </div>
-                    <p>Enforced simultaneously in the browser and Laravel backend (<code>settings/system.testingMode</code>).</p>
+                    <p id="workingHoursDescText">Active: Public submissions are restricted to 8:00 AM &ndash; 5:00 PM (Asia/Manila). Turn OFF to allow 24/7 booking.</p>
+                  </div>
+                  <div class="dm-policy-control">
+                    <button type="button" class="dm-switch" id="toggleWorkingHoursRule" role="switch" aria-checked="true" aria-labelledby="policyWorkingHoursLabel" data-policy-key="enforceWorkingHours">
+                      <span class="dm-switch-track" aria-hidden="true"><span class="dm-switch-thumb"></span></span>
+                      <span class="dm-switch-label">ON</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Rule 2: 3-Day Advance Notice Rule -->
+                <div class="dm-policy-row" data-policy-row="enforceAdvanceNotice">
+                  <div class="dm-policy-info">
+                    <div class="dm-policy-heading">
+                      <h5 id="policyAdvanceNoticeLabel">3-Day Advance Notice Rule</h5>
+                      <span class="status-badge approved" id="advanceNoticeStatusBadge" aria-live="polite"><span class="status-dot"></span> Enforced</span>
+                    </div>
+                    <p id="advanceNoticeDescText">Active: Public reservations must be scheduled at least 3 days in advance. Turn OFF to allow same-day or short-notice dates.</p>
+                  </div>
+                  <div class="dm-policy-control">
+                    <button type="button" class="dm-switch" id="toggleAdvanceNoticeRule" role="switch" aria-checked="true" aria-labelledby="policyAdvanceNoticeLabel" data-policy-key="enforceAdvanceNotice">
+                      <span class="dm-switch-track" aria-hidden="true"><span class="dm-switch-thumb"></span></span>
+                      <span class="dm-switch-label">ON</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Rule 3: Backdate Booking -->
+                <div class="dm-policy-row" data-policy-row="allowBackdateBooking">
+                  <div class="dm-policy-info">
+                    <div class="dm-policy-heading">
+                      <h5 id="policyBackdateLabel">Backdate Booking (Past Dates)</h5>
+                      <span class="status-badge approved" id="backdateBookingStatusBadge" aria-live="polite"><span class="status-dot"></span> Blocked</span>
+                    </div>
+                    <p id="backdateBookingDescText">Protected: Past dates before today cannot be selected on public booking forms or calendars. Turn ON only when allowing past-dated entries.</p>
+                  </div>
+                  <div class="dm-policy-control">
+                    <button type="button" class="dm-switch dm-switch-caution" id="toggleBackdateBooking" role="switch" aria-checked="false" aria-labelledby="policyBackdateLabel" data-policy-key="allowBackdateBooking">
+                      <span class="dm-switch-track" aria-hidden="true"><span class="dm-switch-thumb"></span></span>
+                      <span class="dm-switch-label">OFF</span>
+                    </button>
                   </div>
                 </div>
               </div>
+            </div>
 
-              <div class="dm-card-body">
-                <div class="dm-callout dm-callout-gold" aria-live="polite">
-                  <p id="testingModeDescText">Checking current system mode&hellip;</p>
-                </div>
-              </div>
-
-              <div class="dm-card-footer">
-                <span class="dm-footer-hint">Changes apply immediately across all clients</span>
-                <button type="button" class="btn btn-primary btn-sm" id="toggleTestingModeBtn">
-                  Toggle Testing Mode
-                </button>
-              </div>
-            </section>
-          </div>
+            <div class="dm-card-footer">
+              <span class="dm-footer-hint">Changes save immediately and apply across all active clients</span>
+              <span class="dm-footer-hint">Internal <code>@sic.edu.ph</code> / <code>@gmail.com</code> email validation remains always enforced</span>
+            </div>
+          </section>
         </div>
 
         <!-- Group 2: Database Backup & Recovery -->
@@ -2556,6 +2600,6 @@
   <!-- Vue.js 3 -->
   <script src="https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js"></script>
 
-  <script src="{{ asset('dist/dashboard.min.js?v=37') }}"></script>
+  <script src="{{ asset('dist/dashboard.min.js?v=38') }}"></script>
 </body>
 </html>

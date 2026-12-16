@@ -228,9 +228,7 @@ class SicDefaultDataSeeder extends Seeder
                 'vpAdminFinance' => '',
                 'ficContactEmail' => 'rgantalao@sic.edu.ph',
             ],
-            'system' => [
-                'testingMode' => true,
-            ],
+            'system' => Setting::DEFAULT_BOOKING_POLICY,
         ];
 
         foreach ($defaultSettings as $key => $value) {

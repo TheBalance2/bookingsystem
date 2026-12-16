@@ -10,11 +10,13 @@
   'use strict';
 
   const LAYER = 'CalendarController';
-  let testingMode = Boolean(window.SIC_TESTING_MODE);
+  let bookingPolicy = (window.SettingsModel && typeof SettingsModel.normalizeBookingPolicy === 'function')
+    ? SettingsModel.normalizeBookingPolicy(window.SIC_BOOKING_POLICY)
+    : { enforceWorkingHours: true, enforceAdvanceNotice: true, allowBackdateBooking: false };
 
   if (window.SettingsModel && typeof SettingsModel.listenSystemConfig === 'function') {
     SettingsModel.listenSystemConfig(cfg => {
-      testingMode = Boolean(cfg && cfg.testingMode);
+      bookingPolicy = SettingsModel.normalizeBookingPolicy(cfg);
     });
   }
 
@@ -126,7 +128,7 @@
       allApprovedBookings,
       activeFacilities,
       colorMap,
-      testingMode
+      bookingPolicy
     );
   }
 

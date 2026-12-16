@@ -25,8 +25,12 @@
   const BASE_URL = resolveBaseUrl();
   if (typeof window !== 'undefined') {
     window.APP_PUBLIC_BASE_URL = BASE_URL ? `${BASE_URL}/` : '/';
-    if (typeof window.SIC_TESTING_MODE === 'undefined') {
-      window.SIC_TESTING_MODE = true;
+    if (!window.SIC_BOOKING_POLICY || typeof window.SIC_BOOKING_POLICY !== 'object') {
+      window.SIC_BOOKING_POLICY = {
+        enforceWorkingHours: true,
+        enforceAdvanceNotice: true,
+        allowBackdateBooking: false
+      };
     }
   }
 
