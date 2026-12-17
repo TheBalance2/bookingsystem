@@ -481,6 +481,46 @@
     }
   }
 
+  function notifySystem(options) {
+    const opts = (options && typeof options === 'object') ? options : {};
+    const title = String(opts.title || 'San Isidro College Portal').trim();
+    const body  = String(opts.body || '').trim();
+
+    if (opts.playSound !== false) {
+      playChime();
+    }
+
+    if (!isNotificationSupported() || Notification.permission !== 'granted') {
+      return null;
+    }
+
+    try {
+      const iconUrl = window.ApiClient ? ApiClient.url('images/sic-header-logo.png') : 'images/sic-header-logo.png';
+      const notif = new Notification(title, {
+        body: body,
+        icon: iconUrl,
+        badge: iconUrl,
+        tag: opts.tag || `sic-system-${Date.now()}`,
+        renotify: true,
+        requireInteraction: Boolean(opts.requireInteraction)
+      });
+
+      notif.onclick = function (e) {
+        if (e && typeof e.preventDefault === 'function') e.preventDefault();
+        try { window.focus(); } catch (_) {}
+        try { notif.close(); } catch (_) {}
+        if (typeof opts.onClick === 'function') {
+          try { opts.onClick(); } catch (_) {}
+        }
+      };
+
+      return notif;
+    } catch (err) {
+      Logger.warn(LAYER, 'Could not display system desktop notification:', err);
+      return null;
+    }
+  }
+
   function notify(booking, kind) {
     if (!booking || !booking.id) return;
 
@@ -684,6 +724,7 @@
     init,
     processSnapshot,
     notify,
+    notifySystem,
     isUnreadBooking: (docId) => unreadBookingIds.has(docId),
     markBookingRead,
     markAllRead

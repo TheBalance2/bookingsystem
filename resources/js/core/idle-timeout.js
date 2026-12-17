@@ -20,8 +20,9 @@
   let lastWriteMs     = 0;
   let checkTimer      = null;
   let countdownTimer  = null;
-  let warningVisible  = false;
-  let loggingOut      = false;
+  let warningVisible     = false;
+  let loggingOut         = false;
+  let activeDesktopNotif = null;
 
   function recordActivity() {
     if (loggingOut || warningVisible) return;
@@ -35,8 +36,15 @@
     }
   }
 
+  function closeDesktopWarning() {
+    if (!activeDesktopNotif) return;
+    try { activeDesktopNotif.close(); } catch (_) {}
+    activeDesktopNotif = null;
+  }
+
   function hideWarningModal() {
     warningVisible = false;
+    closeDesktopWarning();
     if (countdownTimer) {
       clearInterval(countdownTimer);
       countdownTimer = null;
@@ -63,6 +71,23 @@
     warningVisible = true;
     updateCountdownDisplay();
     modal.classList.add('visible');
+
+    closeDesktopWarning();
+    if (window.BookingNotifier && typeof BookingNotifier.notifySystem === 'function') {
+      const remainingMins = Math.max(1, Math.round(WARNING_BEFORE_MS / 60000));
+      activeDesktopNotif = BookingNotifier.notifySystem({
+        title: 'Session Expiring Soon',
+        body: `You will be automatically signed out in ${remainingMins} minute${remainingMins === 1 ? '' : 's'} due to inactivity. Click to return and stay signed in.`,
+        tag: 'sic-idle-warning',
+        requireInteraction: true,
+        onClick: () => {
+          const stayBtn = document.getElementById('idleStaySignedInBtn');
+          if (stayBtn && typeof stayBtn.focus === 'function') {
+            stayBtn.focus();
+          }
+        }
+      });
+    }
 
     if (countdownTimer) clearInterval(countdownTimer);
     countdownTimer = setInterval(() => {
@@ -161,6 +186,8 @@
         triggerIdleLogout();
       });
     }
+
+    window.addEventListener('beforeunload', closeDesktopWarning);
 
     if (checkTimer) clearInterval(checkTimer);
     checkTimer = setInterval(evaluateIdleState, CHECK_INTERVAL_MS);

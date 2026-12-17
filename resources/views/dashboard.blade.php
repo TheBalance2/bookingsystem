@@ -2600,6 +2600,6 @@
   <!-- Vue.js 3 -->
   <script src="https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js"></script>
 
-  <script src="{{ asset('dist/dashboard.min.js?v=38') }}"></script>
+  <script src="{{ asset('dist/dashboard.min.js?v=39') }}"></script>
 </body>
 </html>

@@ -105,6 +105,18 @@ class BladePagesAndZeroFirebaseTest extends TestCase
         $this->assertIsString($dmJs);
         $this->assertStringContainsString('isSavingBookingPolicy', $dmJs);
         $this->assertStringContainsString('setPolicySwitchesDisabled', $dmJs);
+
+        $notifJs = file_get_contents(resource_path('js/services/notification-service.js'));
+        $this->assertIsString($notifJs);
+        $this->assertStringContainsString('notifySystem', $notifJs);
+
+        $idleJs = file_get_contents(resource_path('js/core/idle-timeout.js'));
+        $this->assertIsString($idleJs);
+        $this->assertStringContainsString('30 * 60 * 1000', $idleJs);
+        $this->assertStringContainsString('2 * 60 * 1000', $idleJs);
+        $this->assertStringContainsString('CHECK_INTERVAL_MS  = 5000', $idleJs);
+        $this->assertStringContainsString('notifySystem', $idleJs);
+        $this->assertStringContainsString('sic-idle-warning', $idleJs);
     }
 
     public function test_legacy_html_directory_is_removed_and_all_dist_bundles_exist(): void
